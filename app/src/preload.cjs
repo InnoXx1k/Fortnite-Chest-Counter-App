@@ -1,0 +1,16 @@
+// Bridge between the side panel (deck.html) and the app. The panel can only send these few messages.
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("cc", {
+  ready: () => ipcRenderer.send("ready"),
+  down: (id) => ipcRenderer.send("down", String(id)),
+  up: (id) => ipcRenderer.send("up", String(id)),
+  remove: (id) => ipcRenderer.send("remove", String(id)),
+  setKeys: (list) => ipcRenderer.send("setKeys", list),
+  command: (p) => ipcRenderer.send("command", p),
+  app: (cmd, v) => ipcRenderer.send("app", String(cmd), v),
+  on: (ch, fn) => {
+    if (!["keys", "image", "flash", "state", "mini", "miniFlash"].includes(ch)) return;
+    ipcRenderer.on(ch, (_e, ...a) => fn(...a));
+  },
+});

@@ -1,0 +1,305 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Chest Counter</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#14162a;color:#d8dae8;font:13px "Segoe UI",system-ui,Arial,sans-serif;user-select:none}
+body{display:flex;flex-direction:column;border-right:1px solid #262a48}
+header{display:flex;align-items:center;gap:6px;padding:12px 14px 8px}
+header b{flex:1;min-width:0;color:#f5c542;font-size:14px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:#22264a;color:#c9cce0;border:1px solid #333a66;border-radius:6px;height:28px;padding:0 9px;font:inherit;cursor:pointer}
+.ib:hover{border-color:#5a63a8;color:#fff}
+.ib.on{background:#f5c542;border-color:#f5c542;color:#1b1b1b;font-weight:600}
+main{flex:1;overflow:auto;padding:4px 14px 14px}
+#grid{display:grid;grid-template-columns:repeat(2,100px);gap:10px;justify-content:center}
+.key{position:relative;width:100px;height:100px;border-radius:18px;background:#0b0d1c;cursor:pointer;transition:transform .06s;box-shadow:0 2px 0 #05060e}
+.key img{width:100%;height:100%;display:block;border-radius:18px;pointer-events:none}
+.key.down{transform:scale(.94)}
+.key .fx{position:absolute;inset:0;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:52px;opacity:0;pointer-events:none;transition:opacity .2s}
+.key .fx.show{opacity:1}
+.key .fx.ok{background:rgba(20,120,60,.55);color:#4ade80}
+.key .fx.alert{background:rgba(120,90,0,.55);color:#facc15}
+.edit .key{cursor:grab;outline:1px dashed #5a63a8;outline-offset:2px}
+.edit .key img{opacity:.75}
+.key .x{display:none;position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#7a2323;color:#fff;border:0;font:12px/22px Arial;cursor:pointer;padding:0}
+.key select{display:none;position:absolute;left:4px;right:4px;bottom:4px;font:11px "Segoe UI",Arial;background:#22264a;color:#fff;border:1px solid #5a63a8;border-radius:5px;padding:2px}
+.edit .key .x,.edit .key select{display:block}
+.key.drag{opacity:.35}
+.add{display:none;width:100px;height:100px;border-radius:18px;border:2px dashed #39407a;background:none;color:#8b91c4;font-size:34px;cursor:pointer}
+.add:hover{border-color:#f5c542;color:#f5c542}
+.edit .add{display:block}
+.hint{color:#8b8fb0;font-size:11.5px;line-height:1.4;margin:12px 2px 0;text-align:center}
+details{margin-top:14px;border-top:1px solid #262a48;padding-top:10px}
+summary{cursor:pointer;color:#c9cce0;font-weight:600;padding:4px 0;list-style:none}
+summary::before{content:"▸ ";color:#8b8fb0}
+details[open] summary::before{content:"▾ "}
+.lbl{color:#a9adc9;margin:10px 0 4px;font-size:12px}
+.hk{display:flex;gap:6px}
+.cap{flex:1;min-width:0;background:#22264a;color:#fff;border:1px solid #333a66;border-radius:6px;padding:5px 8px;text-align:left;font:inherit;cursor:pointer;height:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cap:hover{border-color:#5a63a8}
+.cap.rec{border-color:#f5c542;color:#f5c542;box-shadow:0 0 0 1px #f5c542 inset}
+.cap.empty{color:#8b8fb0}
+.x2{background:#22264a;color:#c9cce0;border:1px solid #333a66;border-radius:6px;width:30px;height:30px;cursor:pointer;font:inherit;padding:0}
+.note{color:#8b8fb0;font-size:11.5px;line-height:1.4;margin:6px 0}
+.warn{color:#ffb4a0}
+.col{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.col .ib{text-align:left;height:30px}
+.danger.armed{background:#7a2323;border-color:#c44;color:#fff}
+.langSw{display:inline-flex;border:1px solid #333a66;border-radius:6px;overflow:hidden}
+.langSw button{background:#22264a;color:#a9adc9;border:0;padding:5px 14px;font:inherit;font-weight:600;cursor:pointer}
+.langSw button.on{background:#f5c542;color:#1b1b1b}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer}
+.ver{color:#5d6188;font-size:11px;margin-top:12px}
+.bar{display:grid;grid-template-columns:40px 40px 1fr;gap:6px;margin:0 0 12px;max-width:210px;margin-left:auto;margin-right:auto}
+.bar button{height:34px;border-radius:8px;border:1px solid #333a66;background:#22264a;color:#fff;font:600 13px "Segoe UI",Arial;cursor:pointer}
+.bar button:hover{border-color:#f5c542}
+.bar .pm{font-size:20px;line-height:1;padding:0}
+.bar .save{background:#2a2a14;border-color:#6b5a1a;color:#f5c542;white-space:nowrap;font-size:12px;padding:0 4px}
+.bar button:active{transform:scale(.95)}
+.sec{margin-top:14px;padding-top:10px;border-top:1px solid #262a48}
+.sec h4{margin:0 0 4px;font-size:12px;color:#c9cce0}
+.path{color:#a9adc9;font-size:11px;word-break:break-all;margin:4px 0}
+.row2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.row2 .ib{height:28px;font-size:12px}
+.upd{display:none;margin:0 14px 10px;padding:8px 10px;border-radius:8px;background:#163a26;border:1px solid #2f7a4b;color:#c9f5d8;font-size:12px}
+.upd button{margin-top:6px;width:100%}
+</style>
+</head>
+<body>
+<header><b>Chest Counter</b><button class="ib" id="compactBtn">⇔</button><button class="ib" id="editBtn"></button></header>
+<div class="upd" id="upd"><span id="updTxt"></span><button class="ib on" id="updBtn"></button></div>
+<main>
+<div class="bar"><button class="pm" id="bMinus">−</button><button class="pm" id="bPlus">+</button><button class="save" id="bSave"></button></div>
+<div id="grid"></div>
+<div class="hint" id="hint"></div>
+<details id="set">
+<summary id="t-set"></summary>
+<div class="lbl" id="t-plus"></div>
+<div class="hk"><button class="cap empty" id="cap-plus"></button><button class="x2" id="x-plus">✕</button></div>
+<div class="lbl" id="t-minus"></div>
+<div class="hk"><button class="cap empty" id="cap-minus"></button><button class="x2" id="x-minus">✕</button></div>
+<div class="note" id="note"></div>
+<div class="note warn" id="status" style="display:none"></div>
+<div class="lbl" id="t-lang"></div>
+<div class="langSw" id="langSw"><button data-l="cs">CZ</button><button data-l="en">EN</button></div>
+<label class="chk" id="autoRow"><input type="checkbox" id="auto"><span id="t-auto"></span></label>
+<label class="chk"><input type="checkbox" id="mini"><span id="t-mini"></span></label>
+<label class="chk"><input type="checkbox" id="notify"><span id="t-notify"></span></label>
+<div class="sec"><h4 id="t-bk"></h4>
+<label class="chk" style="margin-top:4px"><input type="checkbox" id="backup"><span id="t-backup"></span></label>
+<div class="path" id="bkPath"></div><div class="note" id="bkLast"></div>
+<div class="row2"><button class="ib" id="bkDir"></button><button class="ib" id="bkOpen"></button><button class="ib" id="bkNow"></button></div></div>
+<div class="sec"><h4 id="t-up"></h4>
+<label class="chk" style="margin-top:4px" id="updRow"><input type="checkbox" id="updates"><span id="t-updates"></span></label>
+<div class="note" id="upState"></div>
+<div class="row2"><button class="ib" id="upCheck"></button></div></div>
+<div class="col">
+<button class="ib" id="browser"></button>
+<button class="ib" id="overlay"></button>
+<button class="ib" id="import"></button>
+<button class="ib" id="folder"></button>
+<button class="ib danger" id="reset"></button>
+</div>
+<div class="ver" id="ver"></div>
+</details>
+</main>
+<script>
+(function(){
+var D={
+cs:{edit:"Upravit",done:"Hotovo",set:"Nastavení",plus:"Klávesa +1",minus:"Klávesa −1",press:"Stiskni klávesy…",none:"Nenastaveno",clear:"Smazat",
+note:"Klikni do pole a stiskni klávesu (volitelně s Ctrl / Alt / Shift). Funguje i když je hra v popředí. Krátký stisk = +1 chestka. PODRŽENÍ klávesy +1 (cca 0,7 s) uloží hru a začne novou.",
+mac:"Globální klávesy fungují jen ve Windows. Tlačítka v aplikaci fungují všude.",err:"Globální klávesy se nepodařilo spustit. Zkus je nastavit znovu, případně restartuj aplikaci.",
+lang:"Jazyk",auto:"Spouštět s Windows",browser:"Otevřít statistiky v prohlížeči",overlay:"Zkopírovat adresu OBS overlaye",copied:"Zkopírováno ✓",imp:"Načíst data ze Stream Deck pluginu",folder:"Otevřít složku s daty",
+reset:"Vynulovat vše",sure:"Opravdu? Klikni znovu",
+hint:"Levé kliknutí = přidat, pravé = odebrat. Podržení levého na chestce = uložit hru a začít novou.",
+hintEdit:"Přetažením změníš pořadí, dole vybereš, co klávesa dělá, ✕ ji odebere.",
+counter:"📦 Počítadlo chestek",save:"💾 Uložit hru",tPlus:"+1 chestka",tMinus:"−1 chestka",tSave:"Uloží aktuální hru do historie a začne novou",compact:"Kompaktní režim: jen klávesy, bez statistik (klikni znovu pro návrat)",
+mini:"Mini okno navrchu (počet chestek přes hru)",notify:"Upozornění Windows (rekord, milník, vzácný poklad)",bk:"Zálohy",backup:"Automaticky zálohovat jednou denně",bkDir:"Změnit složku",bkOpen:"Otevřít",bkNow:"Zálohovat teď",bkLast:"Poslední záloha: ",bkNever:"Zatím žádná záloha.",bkKeep:" Ukládá se posledních 30 dní.",
+up:"Aktualizace",updates:"Automaticky stahovat aktualizace",upCheck:"Zkontrolovat teď",upNo:"Automatické aktualizace fungují jen v nainstalované verzi (instalátor). Tahle verze z zipu se neaktualizuje sama.",
+upIdle:"",upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",tipC:"Levé kliknutí = +1 chestka · pravé = −1 · podržení levého = uložit hru a začít novou",tipT:"Levé kliknutí = poklad padl · pravé = vzít poslední zpět",ver:"verze"},
+en:{edit:"Edit",done:"Done",set:"Settings",plus:"+1 hotkey",minus:"−1 hotkey",press:"Press keys…",none:"Not set",clear:"Clear",
+note:"Click a field and press a key (optionally with Ctrl / Alt / Shift). Works while your game is focused. Tap = +1 chest. HOLD the +1 hotkey (about 0.7 s) to save the game and start a new one.",
+mac:"Global hotkeys work on Windows only. The buttons in the app work everywhere.",err:"Global hotkeys could not be started. Try setting them again or restart the app.",
+lang:"Language",auto:"Start with Windows",browser:"Open stats in the browser",overlay:"Copy OBS overlay URL",copied:"Copied ✓",imp:"Load data from the Stream Deck plugin",folder:"Open data folder",
+reset:"Reset all",sure:"Sure? Click again",
+hint:"Left click = add, right click = remove. Hold left click on the chest = save the game and start a new one.",
+hintEdit:"Drag to reorder, pick what a key does below it, ✕ removes it.",
+counter:"📦 Chest counter",save:"💾 Save game",tPlus:"+1 chest",tMinus:"−1 chest",tSave:"Saves the current game to the history and starts a new one",compact:"Compact mode: keys only, no stats (click again to go back)",
+mini:"Mini window on top (chest count over the game)",notify:"Windows notifications (record, milestone, rare treasure)",bk:"Backups",backup:"Back up automatically once a day",bkDir:"Change folder",bkOpen:"Open",bkNow:"Back up now",bkLast:"Last backup: ",bkNever:"No backup yet.",bkKeep:" The last 30 days are kept.",
+up:"Updates",updates:"Download updates automatically",upCheck:"Check now",upNo:"Automatic updates work only in the installed version (setup). This zip version doesn't update itself.",
+upIdle:"",upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",tipC:"Left click = +1 chest · right click = −1 · hold left click = save the game and start a new one",tipT:"Left click = treasure dropped · right click = take the last one back",ver:"version"}};
+var lang="en",T=D.en,keys=[],treasures=[],imgs={},editing=false,lastS=null,recording=null,hk={plus:null,minus:null};
+function $(id){return document.getElementById(id)}
+
+// ---- keys ----
+function keyTip(k){return k.type==="counter"?T.tipC:T.tipT}
+function render(){
+  var g=$("grid");g.textContent="";
+  keys.forEach(function(k,i){
+    var el=document.createElement("div");el.className="key";el.dataset.id=k.id;el.title=editing?"":keyTip(k);
+    var img=document.createElement("img");img.alt="";if(imgs[k.id])img.src=imgs[k.id];el.appendChild(img);
+    var fx=document.createElement("div");fx.className="fx";el.appendChild(fx);
+    var x=document.createElement("button");x.className="x";x.textContent="✕";x.title=T.clear;
+    x.addEventListener("pointerdown",function(e){e.stopPropagation()});
+    x.addEventListener("click",function(e){e.stopPropagation();keys.splice(i,1);save()});
+    el.appendChild(x);
+    var sel=document.createElement("select");
+    var o=document.createElement("option");o.value="counter";o.textContent=T.counter;sel.appendChild(o);
+    treasures.forEach(function(t){var o=document.createElement("option");o.value=t.id;o.textContent=t.icon+" "+(lang==="cs"?t.cs:t.en);sel.appendChild(o)});
+    sel.value=k.type==="counter"?"counter":k.treasure;
+    sel.addEventListener("pointerdown",function(e){e.stopPropagation()});
+    sel.addEventListener("change",function(){keys[i]=sel.value==="counter"?{id:k.id,type:"counter"}:{id:k.id,type:"treasure",treasure:sel.value};save()});
+    el.appendChild(sel);
+    // press: tap / hold like a Stream Deck key
+    el.addEventListener("pointerdown",function(e){
+      if(editing||e.button!==0)return;
+      el.setPointerCapture(e.pointerId);el.classList.add("down");cc.down(k.id);
+    });
+    el.addEventListener("contextmenu",function(e){
+      e.preventDefault();if(editing)return;
+      el.classList.add("down");setTimeout(function(){el.classList.remove("down")},90);cc.remove(k.id);
+    });
+    var up=function(){if(!el.classList.contains("down"))return;el.classList.remove("down");cc.up(k.id)};
+    el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);el.addEventListener("lostpointercapture",up);
+    // reorder in edit mode
+    el.draggable=editing;
+    el.addEventListener("dragstart",function(e){el.classList.add("drag");e.dataTransfer.setData("text/plain",String(i))});
+    el.addEventListener("dragend",function(){el.classList.remove("drag")});
+    el.addEventListener("dragover",function(e){if(editing)e.preventDefault()});
+    el.addEventListener("drop",function(e){e.preventDefault();var from=Number(e.dataTransfer.getData("text/plain"));if(isNaN(from)||from===i)return;var m=keys.splice(from,1)[0];keys.splice(i,0,m);save()});
+    g.appendChild(el);
+  });
+  if(keys.length<15){
+    var a=document.createElement("button");a.className="add";a.textContent="+";
+    a.addEventListener("click",function(){
+      var n=1;while(keys.some(function(k){return k.id==="k"+n}))n++;
+      keys.push(keys.some(function(k){return k.type==="counter"})?{id:"k"+n,type:"treasure",treasure:"gizmo"}:{id:"k"+n,type:"counter"});save();
+    });
+    g.appendChild(a);
+  }
+  g.classList.toggle("edit",editing);
+  $("hint").textContent=editing?T.hintEdit:T.hint;
+}
+function save(){cc.setKeys(keys);render()}
+function setImage(id,url){imgs[id]=url;var el=document.querySelector('.key[data-id="'+id+'"] img');if(el)el.src=url}
+function flash(id,kind){
+  var el=document.querySelector('.key[data-id="'+id+'"] .fx');if(!el)return;
+  el.className="fx show "+kind;el.textContent=kind==="ok"?"✓":"⚠";
+  clearTimeout(el._t);el._t=setTimeout(function(){el.className="fx "+kind},900);
+}
+$("editBtn").addEventListener("click",function(){editing=!editing;$("editBtn").classList.toggle("on",editing);texts();render()});
+
+// ---- settings (same as the Stream Deck key settings) ----
+function show(which){
+  var el=$("cap-"+which),h=hk[which];
+  el.classList.toggle("rec",recording===which);
+  if(recording===which){el.textContent=T.press;el.classList.remove("empty")}
+  else if(h){el.textContent=h.label;el.classList.remove("empty")}
+  else{el.textContent=T.none;el.classList.add("empty")}
+}
+function stopRec(){var r=recording;recording=null;if(r)show(r)}
+var NAMES={8:"Backspace",9:"Tab",13:"Enter",19:"Pause",20:"CapsLock",27:"Esc",32:"Space",33:"PageUp",34:"PageDown",35:"End",36:"Home",37:"←",38:"↑",39:"→",40:"↓",45:"Insert",46:"Delete",106:"Num *",107:"Num +",109:"Num -",110:"Num .",111:"Num /",144:"NumLock",145:"ScrollLock",186:";",187:"=",188:",",189:"-",190:".",191:"/",192:"`",219:"[",220:"\\",221:"]",222:"'"};
+function keyName(e){
+  var k=e.keyCode;
+  if(k>=65&&k<=90)return String.fromCharCode(k);
+  if(k>=48&&k<=57)return String.fromCharCode(k);
+  if(k>=96&&k<=105)return "Num "+(k-96);
+  if(k>=112&&k<=135)return "F"+(k-111);
+  return NAMES[k]||("Key "+k);
+}
+var MODS={16:1,17:1,18:1,91:1,92:1,93:1,229:1};
+document.addEventListener("keydown",function(e){
+  if(!recording)return;
+  e.preventDefault();e.stopPropagation();
+  if(MODS[e.keyCode])return;
+  if(e.keyCode===27){stopRec();return}
+  var h={vk:e.keyCode,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey};
+  var parts=[];if(h.ctrl)parts.push("Ctrl");if(h.alt)parts.push("Alt");if(h.shift)parts.push("Shift");
+  parts.push(keyName(e));h.label=parts.join(" + ");
+  var w=recording;recording=null;hk[w]=h;show(w);
+  cc.command({cmd:"setHotkey",which:w,hotkey:h});
+},true);
+["plus","minus"].forEach(function(w){
+  $("cap-"+w).addEventListener("click",function(){var o=recording;recording=w;if(o)show(o);show(w);this.focus()});
+  $("cap-"+w).addEventListener("blur",function(){if(recording===w)stopRec()});
+  $("x-"+w).addEventListener("click",function(){recording=null;hk[w]=null;show(w);cc.command({cmd:"setHotkey",which:w,hotkey:null})});
+});
+[].forEach.call(document.querySelectorAll("#langSw button"),function(b){b.addEventListener("click",function(){cc.command({cmd:"lang",lang:b.getAttribute("data-l")})})});
+$("auto").addEventListener("change",function(){cc.app("autostart",this.checked)});
+$("bPlus").addEventListener("click",function(){cc.app("plus")});
+$("bMinus").addEventListener("click",function(){cc.app("minus")});
+$("bSave").addEventListener("click",function(){cc.app("endGame")});
+$("compactBtn").addEventListener("click",function(){cc.app("compact")});
+$("mini").addEventListener("change",function(){cc.app("mini",this.checked)});
+$("notify").addEventListener("change",function(){cc.app("notify",this.checked)});
+$("backup").addEventListener("change",function(){cc.app("backup",this.checked)});
+$("updates").addEventListener("change",function(){cc.app("updates",this.checked)});
+$("bkDir").addEventListener("click",function(){cc.app("backupDir")});
+$("bkOpen").addEventListener("click",function(){cc.app("backupOpen")});
+$("bkNow").addEventListener("click",function(){cc.app("backupNow")});
+$("upCheck").addEventListener("click",function(){cc.app("updateCheck")});
+$("updBtn").addEventListener("click",function(){cc.app("updateInstall")});
+$("browser").addEventListener("click",function(){cc.app("browser")});
+$("overlay").addEventListener("click",function(){cc.app("overlay");var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.overlay},1500)});
+$("import").addEventListener("click",function(){cc.app("import")});
+$("folder").addEventListener("click",function(){cc.app("folder")});
+var armTimer=null;
+$("reset").addEventListener("click",function(){
+  var b=$("reset");
+  if(b.classList.contains("armed")){clearTimeout(armTimer);b.classList.remove("armed");b.textContent=T.reset;cc.command({cmd:"reset"})}
+  else{b.classList.add("armed");b.textContent=T.sure;armTimer=setTimeout(function(){b.classList.remove("armed");b.textContent=T.reset},4000)}
+});
+function texts(){
+  $("editBtn").textContent=editing?T.done:"✎ "+T.edit;$("t-set").textContent="⚙ "+T.set;
+  $("t-plus").textContent=T.plus;$("t-minus").textContent=T.minus;$("note").textContent=T.note;
+  $("x-plus").title=$("x-minus").title=T.clear;$("t-lang").textContent=T.lang;$("t-auto").textContent=T.auto;
+  $("browser").textContent=T.browser;$("overlay").textContent=T.overlay;$("import").textContent=T.imp;$("folder").textContent=T.folder;
+  if(!$("reset").classList.contains("armed"))$("reset").textContent=T.reset;
+  [].forEach.call(document.querySelectorAll("#langSw button"),function(b){b.classList.toggle("on",b.getAttribute("data-l")===lang)});
+  show("plus");show("minus");
+  $("bSave").textContent=T.save;$("bSave").title=T.tSave;$("bPlus").title=T.tPlus;$("bMinus").title=T.tMinus;$("compactBtn").title=T.compact;
+  $("t-mini").textContent=T.mini;$("t-notify").textContent=T.notify;$("t-bk").textContent=T.bk;$("t-backup").textContent=T.backup;
+  $("bkDir").textContent=T.bkDir;$("bkOpen").textContent=T.bkOpen;$("bkNow").textContent=T.bkNow;
+  $("t-up").textContent=T.up;$("t-updates").textContent=T.updates;$("upCheck").textContent=T.upCheck;$("updBtn").textContent=T.upBtn;
+  if(lastS)appSettings(lastS);
+}
+function appSettings(s){
+  $("compactBtn").classList.toggle("on",!!s.compact);
+  $("mini").checked=!!s.mini;$("notify").checked=!!s.notify;$("backup").checked=!!s.backup;
+  $("bkPath").textContent=s.backupDir||"";
+  $("bkLast").textContent=(s.backupLast?T.bkLast+new Date(s.backupLast).toLocaleString(lang==="cs"?"cs-CZ":"en-GB"):T.bkNever)+T.bkKeep;
+  $("updates").checked=!!s.updates;$("updRow").style.display=s.canUpdate?"":"none";$("upCheck").style.display=s.canUpdate&&s.updates?"":"none";
+  var u=s.update||{},txt="";
+  if(!s.canUpdate)txt=T.upNo;
+  else if(u.state==="checking")txt=T.upChecking;else if(u.state==="latest")txt=T.upLatest;else if(u.state==="error")txt=T.upErr;
+  else if(u.state==="downloading")txt=T.upDown.replace("{v}",u.version||"").replace("{p}",u.pct||0);
+  else if(u.state==="ready")txt=T.upReady.replace("{v}",u.version||"");
+  $("upState").textContent=txt;
+  $("upd").style.display=u.state==="ready"?"block":"none";$("updTxt").textContent=T.upReady.replace("{v}",u.version||"");
+}
+function apply(s){
+  lastS=s;
+  if(s.lang&&s.lang!==lang){lang=s.lang;T=D[lang]||D.en;document.documentElement.lang=lang;texts();render()}
+  if(!recording){hk.plus=s.hotkeys.plus;hk.minus=s.hotkeys.minus;show("plus");show("minus")}
+  var st=$("status");
+  if(s.platform!=="win32"){st.textContent=T.mac;st.style.display=""}
+  else if(s.hotkeyStatus==="error"){st.textContent=T.err;st.style.display=""}
+  else st.style.display="none";
+  $("auto").checked=!!s.autostart;$("autoRow").style.display=s.canAutostart?"":"none";
+  $("ver").textContent="Fortnite Chest Counter · "+T.ver+" "+s.version;
+  appSettings(s);
+}
+
+cc.on("keys",function(list,tr){keys=list.slice();treasures=tr;render()});
+cc.on("image",setImage);
+cc.on("flash",flash);
+cc.on("state",apply);
+texts();
+cc.ready();
+})();
+</script>
+</body>
+</html>

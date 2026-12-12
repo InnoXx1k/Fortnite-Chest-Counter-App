@@ -1,0 +1,52 @@
+# Desktop app release (separate from the Stream Deck plugin, which has its own versions).
+# Push a tag app-vX.Y.Z (the same version as app/package.json) and this:
+#   1. builds the Windows installer + portable .exe on GitHub's Windows machines,
+#   2. makes the release "Desktop app X.Y.Z" (marked as Latest),
+#   3. refreshes the fixed release "app-latest", which the installed app checks for automatic updates.
+name: Desktop app
+on:
+  push:
+    tags: ["app-v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm ci
+        working-directory: app
+      - name: Tag matches app version
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        run: test "app-v$(node -p "require('./app/package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm run dist
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chestcounter-app
+          path: |
+            app/release/*.exe
+            app/release/latest.yml
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${GITHUB_REF_NAME#app-v}"
+          cd app/release
+          FILES=$(ls *.exe *.blockmap latest.yml)
+          gh release create "$GITHUB_REF_NAME" $FILES --title "Desktop app $VER" --latest \
+            --notes "Fortnite Chest Counter desktop app $VER for Windows. Get FortniteChestCounter-Setup-$VER.exe (installs and updates itself) or the portable .exe."
+          gh release delete app-latest --yes --cleanup-tag || true
+          gh release create app-latest $FILES --title "Desktop app (auto-update channel)" --latest=false --prerelease \
+            --notes "Used by the installed app to find updates. Download the app from the release Desktop app $VER." --target "$GITHUB_SHA"

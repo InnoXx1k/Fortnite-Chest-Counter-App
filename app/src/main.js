@@ -1,0 +1,528 @@
+// Fortnite Chest Counter as a desktop app. The counting, stats page, overlay, Twitch and hotkeys are the
+// same code as the Stream Deck plugin (../../src). Here the Stream Deck keys become on-screen keys in a side
+// panel, the stats page opens inside the app window, and the app keeps running in the tray.
+import { app, BaseWindow, WebContentsView, Tray, Menu, ipcMain, shell, nativeImage, dialog, Notification, clipboard } from "electron";
+import fs from "node:fs";
+import path from "node:path";
+import http from "node:http";
+import { setHost } from "../../src/host.js";
+import { Deck } from "../../src/deck.js";
+import { loadGetAsyncKeyState } from "../../src/hotkeys.js";
+import { TREASURES } from "../../src/rewards.js";
+import { texts } from "./texts.js";
+import { MiniWindow, TrayIcon, notifyFor, writeBackup, defaultBackupDir, Updater, canUpdate } from "./features.js";
+
+const SIDE_W = 240;
+const PLUGIN_PORT = 28999; // the Stream Deck plugin (and this app) prefer this port for the stats page
+const MAX_KEYS = 15;
+const DEFAULT_KEYS = [
+  { id: "k1", type: "counter" },
+  { id: "k2", type: "treasure", treasure: "gizmo" },
+  { id: "k3", type: "treasure", treasure: "loading" },
+  { id: "k4", type: "treasure", treasure: "jam" },
+  { id: "k5", type: "treasure", treasure: "pickaxe" },
+  { id: "k6", type: "treasure", treasure: "vehicle" },
+  { id: "k7", type: "treasure", treasure: "shop" },
+  { id: "k8", type: "treasure", treasure: "gold" },
+];
+
+// tests (and anyone who wants a portable copy) can point the data somewhere else
+if (process.env.CHESTCOUNTER_DATA) app.setPath("userData", path.resolve(process.env.CHESTCOUNTER_DATA));
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+  process.exit(0);
+}
+
+const dir = app.getPath("userData");
+const DATA = path.join(dir, "data.json");
+const CONFIG = path.join(dir, "app.json");
+const ROOT = app.getAppPath();
+const ASSETS = path.join(ROOT, "assets");
+fs.mkdirSync(path.join(dir, "logs"), { recursive: true });
+
+// ---------- log + files ----------
+
+const logFile = path.join(dir, "logs", "app.log");
+try { if (fs.statSync(logFile).size > 1_000_000) fs.renameSync(logFile, logFile + ".old"); } catch {}
+function log(level, m, e) {
+  const line = `${new Date().toISOString()} ${level} ${m}${e ? " " + (e?.stack || e) : ""}\n`;
+  try { fs.appendFileSync(logFile, line); } catch {}
+  if (!app.isPackaged) process.stdout.write(line);
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (e) {
+    if (e.code !== "ENOENT") log("error", "read " + file, e);
+    return null;
+  }
+}
+
+/** Writes through a temp file, so a crash or power cut never leaves half a file. The last good one stays as .bak. */
+function writeJson(file, obj) {
+  const tmp = file + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(obj));
+  try { fs.copyFileSync(file, file + ".bak"); } catch {}
+  fs.renameSync(tmp, file);
+}
+
+let firstRun = !fs.existsSync(DATA);
+setHost({
+  log: { error: (m, e) => log("error", m, e), warn: (m, e) => log("warn", m, e) },
+  load: async () => readJson(DATA) || readJson(DATA + ".bak") || {},
+  save: async (d) => writeJson(DATA, d),
+});
+
+const config = Object.assign(
+  { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true },
+  readJson(CONFIG) || {},
+);
+const saveConfig = () => { try { writeJson(CONFIG, config); } catch (e) { log("error", "config", e); } };
+
+// ---------- on-screen keys ----------
+
+const images = new Map(); // key id -> last image (so a reloaded panel gets them back)
+let side = null, stats = null, win = null, tray = null, quitting = false;
+const toSide = (ch, ...a) => { if (side && !side.webContents.isDestroyed()) side.webContents.send(ch, ...a); };
+
+function makeKey(k) {
+  return {
+    id: k.id,
+    treasure: k.treasure,
+    setImage: async (url) => { images.set(k.id, url); toSide("image", k.id, url); },
+    showAlert: async () => toSide("flash", k.id, "alert"),
+    showOk: async () => toSide("flash", k.id, "ok"),
+  };
+}
+let keys = [];
+function buildKeys() {
+  keys = config.keys.map(makeKey);
+}
+buildKeys();
+const keyOf = (id) => keys.find((k) => k.id === id);
+const isCounter = (k) => config.keys.find((c) => c.id === k.id)?.type === "counter";
+
+const binDir = app.isPackaged ? process.resourcesPath : path.join(ROOT, "build");
+const deck = new Deck({
+  counterKeys: () => keys.filter(isCounter),
+  treasureKeys: () => keys.filter((k) => !isCounter(k)),
+  treasureOf: (k) => k.treasure,
+  openUrl: async () => { showWindow.stats = true; showWindow(); },
+  onState: (s) => {
+    toSide("state", { ...s, ...appState() });
+    updateTray(s);
+    mini.update();
+  },
+  loadHotkeys: () => loadGetAsyncKeyState(binDir),
+});
+const T = () => texts(deck.isCs() ? "cs" : "en");
+const ICON = path.join(ASSETS, "icon.png");
+const ICON_DATA = (() => { try { return "data:image/png;base64," + fs.readFileSync(path.join(ASSETS, "mini.png")).toString("base64"); } catch { return ""; } })();
+
+/** The app's own settings, shown in the side panel next to the plugin's. */
+function appState() {
+  return {
+    autostart: autostart(),
+    canAutostart: process.platform !== "linux",
+    version: app.getVersion(),
+    compact: !!config.compact,
+    mini: !!config.mini,
+    notify: !!config.notify,
+    backup: !!config.backup,
+    backupDir: config.backupDir || defaultBackupDir(),
+    backupLast: config.backupLast,
+    updates: !!config.updates,
+    canUpdate: canUpdate(),
+    update: updater?.status || { state: "unsupported" },
+  };
+}
+
+const mini = new MiniWindow({
+  config,
+  saveConfig,
+  preload: path.join(ROOT, "src", "preload.cjs"),
+  file: path.join(ROOT, "src", "mini.html"),
+  icon: ICON,
+  data: () => ({ icon: ICON_DATA, game: deck.store.game, today: deck.store.today, total: deck.store.total, lang: deck.isCs() ? "cs" : "en" }),
+});
+const trayIcon = new TrayIcon();
+const updater = new Updater({ log, onStatus: () => { deck.pushState(); updateTray(); } });
+
+// celebrations reach the mini window, and (if on) Windows notifications
+deck.store.onChange((info) => {
+  if (info.treasure) {
+    const c = TREASURES.find((x) => x.id === info.treasure);
+    if (c) mini.flash(c.color, (deck.isCs() ? c.scs || c.cs : c.sen || c.en).toUpperCase());
+  }
+  for (const e of info.events || []) mini.flash("#facc15", e.kind === "record" ? T().miniRecord : e.n + "!");
+  if (config.notify) { try { notifyFor(info, T(), ICON); } catch (e) { log("warn", "notify", e); } }
+});
+
+// ---------- daily backups ----------
+
+function backupNow(manual) {
+  try {
+    const file = writeBackup(deck.store, config.backupDir || defaultBackupDir(), deck.isCs());
+    config.backupLast = new Date().toISOString();
+    saveConfig();
+    deck.pushState();
+    if (manual) shell.showItemInFolder(file);
+    return file;
+  } catch (e) {
+    log("error", "backup", e);
+    if (manual) dialog.showMessageBox(win, { type: "error", title: "Fortnite Chest Counter", message: T().backupFail, detail: String(e.message || e) });
+  }
+}
+// one file per day (the newest 30 stay); today's file is refreshed a minute after the data changes
+function backupDaily() {
+  if (!config.backup) return;
+  if (deck.store.total <= 0 && !deck.store.games.length) return; // nothing to keep yet
+  backupNow(false);
+}
+let backupTimer = null;
+deck.store.onChange(() => {
+  if (!config.backup) return;
+  clearTimeout(backupTimer);
+  backupTimer = setTimeout(backupDaily, Number(process.env.CHESTCOUNTER_BACKUP_MS) || 60000);
+});
+async function pickBackupDir() {
+  const r = await dialog.showOpenDialog(win, { title: T().backupPick, defaultPath: config.backupDir || defaultBackupDir(), properties: ["openDirectory", "createDirectory"] });
+  if (r.canceled || !r.filePaths[0]) return;
+  config.backupDir = r.filePaths[0];
+  config.backupLast = "";
+  saveConfig();
+  backupDaily();
+  deck.pushState();
+}
+
+// ---------- compact mode: just the key panel ----------
+
+function setCompact(on) {
+  config.compact = !!on;
+  saveConfig();
+  if (!win) return;
+  if (win.isMaximized()) win.unmaximize();
+  const b = win.getBounds();
+  const frame = b.width - win.getContentBounds().width;
+  if (on) {
+    config.bounds = b;
+    win.setMinimumSize(SIDE_W + frame, 420);
+    win.setBounds({ x: b.x, y: b.y, width: SIDE_W + frame, height: b.height });
+  } else {
+    win.setMinimumSize(900, 560);
+    const w = Math.max(900, config.bounds?.width || 1360);
+    win.setBounds({ x: b.x, y: b.y, width: w, height: b.height });
+  }
+  layout();
+  deck.pushState();
+  updateTray();
+}
+
+async function repaintKeys() {
+  images.clear();
+  for (const k of keys) {
+    if (isCounter(k)) await deck.counterShown(k);
+    else await deck.treasureShown(k);
+  }
+}
+
+function sendKeys() {
+  toSide("keys", config.keys, TREASURES.map((t) => ({ id: t.id, cs: t.cs, en: t.en, icon: t.icon })));
+  for (const [id, url] of images) toSide("image", id, url);
+}
+
+ipcMain.on("ready", () => { sendKeys(); deck.pushState(); });
+ipcMain.on("down", (_e, id) => {
+  const k = keyOf(id);
+  if (!k) return;
+  // left click: chest = +1 (hold = save the game), treasure = dropped
+  if (isCounter(k)) deck.counterDown(k);
+  else deck.treasureLog(k);
+});
+ipcMain.on("up", (_e, id) => {
+  const k = keyOf(id);
+  if (k && isCounter(k)) deck.counterUp(k);
+});
+ipcMain.on("remove", (_e, id) => {
+  // right click: chest = −1, treasure = take the last one back
+  const k = keyOf(id);
+  if (!k) return;
+  if (isCounter(k)) deck.store.add(-1);
+  else deck.treasureUndo(k);
+});
+ipcMain.on("setKeys", async (_e, list) => {
+  if (!Array.isArray(list)) return;
+  const ids = new Set(TREASURES.map((t) => t.id));
+  const clean = [];
+  for (const k of list.slice(0, MAX_KEYS)) {
+    if (!k || typeof k.id !== "string" || !/^[\w-]{1,20}$/.test(k.id) || clean.some((c) => c.id === k.id)) continue;
+    if (k.type === "counter") clean.push({ id: k.id, type: "counter" });
+    else if (k.type === "treasure" && ids.has(k.treasure)) clean.push({ id: k.id, type: "treasure", treasure: k.treasure });
+  }
+  config.keys = clean;
+  saveConfig();
+  for (const k of keys) { deck.counterHidden(k); deck.treasureHidden(k); }
+  buildKeys();
+  await repaintKeys();
+  sendKeys();
+});
+ipcMain.on("command", (_e, p) => deck.command(p && typeof p === "object" ? p : {}));
+ipcMain.on("app", (_e, cmd, v) => {
+  if (cmd === "autostart") setAutostart(!!v);
+  else if (cmd === "browser") openInBrowser();
+  else if (cmd === "overlay") copyOverlay();
+  else if (cmd === "import") importFromPlugin(false);
+  else if (cmd === "folder") shell.openPath(dir);
+  else if (cmd === "compact") setCompact(!config.compact);
+  else if (cmd === "mini") { mini.set(!!v); deck.pushState(); updateTray(); }
+  else if (cmd === "notify") { config.notify = !!v; saveConfig(); deck.pushState(); }
+  else if (cmd === "backup") { config.backup = !!v; saveConfig(); backupDaily(); deck.pushState(); }
+  else if (cmd === "backupDir") pickBackupDir();
+  else if (cmd === "backupNow") backupNow(true);
+  else if (cmd === "backupOpen") { const d = config.backupDir || defaultBackupDir(); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); }
+  else if (cmd === "updates") { config.updates = !!v; saveConfig(); if (config.updates) { updater.start().catch((e) => log("warn", "updater", e)); updater.check(); } else updater.stop(); deck.pushState(); }
+  else if (cmd === "updateCheck") updater.check();
+  else if (cmd === "updateInstall") { quitting = true; updater.install(); }
+  else if (cmd === "plus") deck.store.add(1);
+  else if (cmd === "minus") deck.store.add(-1);
+  else if (cmd === "endGame") { if (!deck.store.endGame()) for (const k of keys.filter(isCounter)) k.showAlert(); }
+});
+
+// ---------- autostart ----------
+
+// the portable .exe unpacks itself to a temp folder on every start, so Windows must start the .exe itself
+const loginOpts = () => ({ args: ["--hidden"], ...(process.env.PORTABLE_EXECUTABLE_FILE ? { path: process.env.PORTABLE_EXECUTABLE_FILE } : {}) });
+function autostart() {
+  try { return app.getLoginItemSettings(loginOpts()).openAtLogin; } catch { return false; }
+}
+function setAutostart(on) {
+  try { app.setLoginItemSettings({ openAtLogin: on, ...loginOpts() }); } catch (e) { log("warn", "autostart", e); }
+  deck.pushState();
+  updateTray();
+}
+
+// ---------- window ----------
+
+function layout() {
+  if (!win) return;
+  const { width, height } = win.getContentBounds();
+  const compact = !!config.compact;
+  side.setBounds({ x: 0, y: 0, width: compact ? width : SIDE_W, height });
+  stats.setVisible(!compact);
+  stats.setBounds({ x: SIDE_W, y: 0, width: compact ? 0 : Math.max(0, width - SIDE_W), height });
+}
+
+function isAppUrl(url) {
+  return url.startsWith(deck.statsUrl("/"));
+}
+
+function guardLinks(wc) {
+  // links to other sites (Twitch, guides, the OBS test page) open in the normal browser
+  wc.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  wc.on("will-navigate", (e, url) => {
+    if (wc === stats.webContents && isAppUrl(url)) return;
+    e.preventDefault();
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+  });
+}
+
+function createWindow(hidden) {
+  const b = config.bounds || {};
+  win = new BaseWindow({
+    width: config.compact ? SIDE_W + 16 : b.width || 1360,
+    height: b.height || 860,
+    x: b.x, y: b.y,
+    minWidth: config.compact ? 250 : 900,
+    minHeight: 560,
+    backgroundColor: "#0f1020",
+    title: "Fortnite Chest Counter",
+    icon: path.join(ASSETS, "icon.png"),
+    autoHideMenuBar: true,
+    show: false,
+  });
+  win.setMenu?.(null);
+  side = new WebContentsView({
+    webPreferences: { preload: path.join(ROOT, "src", "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+  stats = new WebContentsView({
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: "no-user-gesture-required", backgroundThrottling: false },
+  });
+  side.setBackgroundColor("#14162a");
+  stats.setBackgroundColor("#0f1020");
+  win.contentView.addChildView(side);
+  win.contentView.addChildView(stats);
+  guardLinks(side.webContents);
+  guardLinks(stats.webContents);
+  side.webContents.loadFile(path.join(ROOT, "src", "deck.html"));
+  stats.webContents.loadURL(deck.statsUrl("/"));
+  stats.webContents.on("did-fail-load", () => setTimeout(() => stats.webContents.loadURL(deck.statsUrl("/")), 1500));
+  layout();
+  win.on("resize", layout);
+  if (config.maximized) win.maximize();
+  const remember = () => {
+    if (!win.isMaximized() && !win.isMinimized() && !config.compact) config.bounds = win.getBounds();
+    config.maximized = win.isMaximized();
+    saveConfig();
+  };
+  win.on("resized", remember);
+  win.on("moved", remember);
+  win.on("close", (e) => {
+    remember();
+    if (quitting) return;
+    // closing keeps the app in the tray: hotkeys, overlay and Twitch go on working
+    e.preventDefault();
+    win.hide();
+    if (!config.trayHint && Notification.isSupported()) {
+      config.trayHint = true;
+      saveConfig();
+      new Notification({ title: "Fortnite Chest Counter", body: T().trayHint, icon: path.join(ASSETS, "icon.png") }).show();
+    }
+  });
+  if (!hidden) win.show();
+}
+
+function showWindow() {
+  if (!win) createWindow(false);
+  if (config.compact && showWindow.stats) setCompact(false);
+  showWindow.stats = false;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function openInBrowser() {
+  shell.openExternal(deck.statsUrl("/"));
+}
+function copyOverlay() {
+  clipboard.writeText(deck.statsUrl("/overlay"));
+}
+
+// ---------- tray ----------
+
+function updateTray(s = deck.state()) {
+  if (!tray) return;
+  const t = T();
+  tray.setToolTip(`Fortnite Chest Counter\n${t.game}: ${s.game} · ${t.today}: ${s.today} · ${t.total}: ${s.total}`);
+  if (tray._n !== s.game) {
+    tray._n = s.game;
+    trayIcon.image(s.game).then((img) => { if (tray && tray._n === s.game && !img.isEmpty()) tray.setImage(img); }).catch((e) => log("warn", "tray icon", e));
+  }
+  const up = updater.status;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: t.show, click: showWindow },
+    { type: "separator" },
+    { label: t.plus, click: () => deck.store.add(1) },
+    { label: t.minus, click: () => deck.store.add(-1) },
+    { label: t.endGame, click: () => deck.store.endGame() },
+    { type: "separator" },
+    { label: t.compact, type: "checkbox", checked: !!config.compact, click: (i) => { showWindow(); setCompact(i.checked); } },
+    { label: t.mini, type: "checkbox", checked: !!config.mini, click: (i) => { mini.set(i.checked); deck.pushState(); } },
+    { type: "separator" },
+    { label: t.browser, click: openInBrowser },
+    { label: t.overlay, click: copyOverlay },
+    { label: t.importPlugin, click: () => importFromPlugin(false) },
+    { type: "separator" },
+    ...(process.platform !== "linux" ? [{ label: t.autostart, type: "checkbox", checked: autostart(), click: (i) => setAutostart(i.checked) }] : []),
+    ...(up.state === "ready" ? [{ label: t.updateInstall(up.version), click: () => { quitting = true; updater.install(); } }] : []),
+    { label: t.quit, click: () => { quitting = true; app.quit(); } },
+  ]));
+}
+
+function createTray() {
+  const img = nativeImage.createFromPath(path.join(ASSETS, "tray.png"));
+  tray = new Tray(img);
+  tray.on("click", showWindow);
+  tray.on("double-click", showWindow);
+  updateTray();
+}
+
+// ---------- data from the Stream Deck plugin ----------
+
+/** The plugin's stats page serves a full backup; if the plugin runs, its data can be taken over in one click. */
+function fetchPluginBackup() {
+  return new Promise((resolve) => {
+    const r = http.get({ host: "127.0.0.1", port: PLUGIN_PORT, path: "/api/export?format=json", timeout: 1500 }, (res) => {
+      let d = "";
+      res.setEncoding("utf8");
+      res.on("data", (c) => { d += c; if (d.length > 20_000_000) r.destroy(); });
+      res.on("end", () => {
+        try {
+          const j = JSON.parse(d);
+          resolve(j && j.app === "chestcounter" && j.data ? j : null);
+        } catch { resolve(null); }
+      });
+    });
+    r.on("timeout", () => r.destroy());
+    r.on("error", () => resolve(null));
+  });
+}
+
+/** Before start (first run): the backup becomes the data file. Later: imported into the running app. */
+async function importFromPlugin(beforeStart) {
+  const t = T();
+  // while this app holds the port itself, the plugin can't be reached there (we would read our own data)
+  const b = beforeStart || deck.server.port !== PLUGIN_PORT ? await fetchPluginBackup() : null;
+  if (!b) {
+    if (!beforeStart) dialog.showMessageBox(win, { type: "info", title: t.importTitle, message: t.importNone });
+    return false;
+  }
+  const n = Number(b.data.total) || 0;
+  const r = await dialog.showMessageBox(win?.isVisible() ? win : undefined, {
+    type: "question",
+    title: t.importTitle,
+    message: t.importAsk(n),
+    detail: t.importDetail,
+    buttons: [t.importYes, t.importNo],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (r.response !== 0) return false;
+  if (beforeStart) {
+    writeJson(DATA, b.data);
+  } else if (!deck.store.importData(b)) {
+    dialog.showMessageBox(win, { type: "error", title: t.importTitle, message: t.importFail });
+    return false;
+  }
+  dialog.showMessageBox(win?.isVisible() ? win : undefined, { type: "info", title: t.importTitle, message: t.importDone, detail: t.pluginOff });
+  return true;
+}
+
+// ---------- start ----------
+
+app.on("second-instance", showWindow);
+app.on("window-all-closed", () => {}); // stays in the tray
+app.on("before-quit", () => { quitting = true; });
+app.on("will-quit", () => {
+  try { deck.stop(); } catch {}
+  try { trayIcon.destroy(); mini.close(); } catch {}
+  if (backupTimer) { clearTimeout(backupTimer); backupDaily(); }
+});
+
+app.whenReady().then(async () => {
+  if (process.platform === "win32") app.setAppUserModelId("com.fonko.chestcounter.app");
+  // first start: take over the data of a running Stream Deck plugin
+  if (firstRun) await importFromPlugin(true).catch((e) => log("warn", "import", e));
+  await deck.start();
+  await repaintKeys();
+  createTray();
+  createWindow(process.argv.includes("--hidden"));
+  if (config.mini) mini.open();
+  backupDaily();
+  if (config.updates) updater.start().catch((e) => log("warn", "updater", e));
+  if (deck.server.port !== PLUGIN_PORT) {
+    log("warn", `port ${PLUGIN_PORT} busy, stats on ${deck.server.port}`);
+    const t = T();
+    dialog.showMessageBox(win?.isVisible() ? win : undefined, { type: "warning", title: "Fortnite Chest Counter", message: t.portBusy, detail: t.portDetail(deck.statsUrl("/overlay")) });
+  }
+  log("info", `started ${app.getVersion()} on port ${deck.server.port}`);
+}).catch((e) => {
+  log("error", "start failed", e);
+  dialog.showErrorBox("Fortnite Chest Counter", String(e?.stack || e));
+  app.exit(1);
+});
+

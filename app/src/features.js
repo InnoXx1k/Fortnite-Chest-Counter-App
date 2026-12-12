@@ -1,0 +1,194 @@
+// Extras only the desktop app has: mini window over the game, chest count on the tray icon,
+// Windows notifications, daily backups and automatic updates.
+import { app, BrowserWindow, Notification, nativeImage, screen } from "electron";
+import fs from "node:fs";
+import path from "node:path";
+import { dayKey } from "../../src/time.js";
+import { TREASURES } from "../../src/rewards.js";
+
+// ---------- mini window (always on top) ----------
+
+export class MiniWindow {
+  constructor(ctx) {
+    this.ctx = ctx; // { config, saveConfig, preload, file, icon, data() }
+    this.win = null;
+  }
+
+  get on() {
+    return !!this.ctx.config.mini;
+  }
+
+  set(on) {
+    this.ctx.config.mini = !!on;
+    this.ctx.saveConfig();
+    if (on) this.open();
+    else this.close();
+  }
+
+  open() {
+    if (this.win) return this.win.showInactive();
+    const { config } = this.ctx;
+    const W = 210, H = 92;
+    let b = config.miniBounds;
+    // back on screen if the monitor it was on is gone
+    if (b && !screen.getAllDisplays().some((d) => b.x >= d.bounds.x - 50 && b.y >= d.bounds.y - 50 && b.x < d.bounds.x + d.bounds.width - 50 && b.y < d.bounds.y + d.bounds.height - 50)) b = null;
+    const wa = screen.getPrimaryDisplay().workArea;
+    this.win = new BrowserWindow({
+      width: W, height: H,
+      x: b ? b.x : wa.x + wa.width - W - 24,
+      y: b ? b.y : wa.y + 24,
+      frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
+      skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false,
+      title: "Chest Counter mini", icon: this.ctx.icon,
+      webPreferences: { preload: this.ctx.preload, contextIsolation: true, sandbox: true },
+    });
+    this.win.setAlwaysOnTop(true, "screen-saver");
+    this.win.setVisibleOnAllWorkspaces?.(true);
+    this.win.loadFile(this.ctx.file);
+    this.win.once("ready-to-show", () => this.win?.showInactive());
+    this.win.webContents.on("did-finish-load", () => this.update());
+    this.win.on("moved", () => { config.miniBounds = this.win.getBounds(); this.ctx.saveConfig(); });
+    this.win.on("closed", () => { this.win = null; });
+  }
+
+  close() {
+    if (this.win) this.win.destroy();
+    this.win = null;
+  }
+
+  update() {
+    if (this.win && !this.win.webContents.isDestroyed()) this.win.webContents.send("mini", this.ctx.data());
+  }
+
+  flash(color, label) {
+    if (this.win && !this.win.webContents.isDestroyed()) this.win.webContents.send("miniFlash", color, label);
+  }
+}
+
+// ---------- tray icon with the chest count ----------
+
+/** Draws the count of the current game on the tray icon. Uses a hidden canvas page (no extra libraries). */
+export class TrayIcon {
+  constructor() {
+    this.win = null;
+    this.ready = null;
+    this.cache = new Map();
+  }
+
+  _page() {
+    if (this.ready) return this.ready;
+    this.win = new BrowserWindow({ show: false, width: 64, height: 64, webPreferences: { offscreen: true, sandbox: true, contextIsolation: true } });
+    const html = `<canvas id=c width=64 height=64></canvas><script>
+function draw(n,big){var c=document.getElementById("c"),s=big?64:32;c.width=c.height=s;var x=c.getContext("2d"),k=s/32;
+x.clearRect(0,0,s,s);var g=x.createLinearGradient(0,0,0,s);g.addColorStop(0,"#ffe27a");g.addColorStop(1,"#e0a21b");
+x.fillStyle=g;x.beginPath();x.roundRect(1*k,1*k,30*k,30*k,7*k);x.fill();x.lineWidth=2*k;x.strokeStyle="#8a5a00";x.stroke();
+var t=String(n);if(n>=10000)t=Math.floor(n/1000)+"k";var f=t.length<=2?22:t.length===3?16:12;
+x.fillStyle="#2b1a00";x.font="900 "+f*k+"px Arial, sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(t,16*k,17*k);
+return c.toDataURL("image/png")}</script>`;
+    this.ready = this.win.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html));
+    return this.ready;
+  }
+
+  async image(n) {
+    n = Math.max(0, Number(n) || 0);
+    if (this.cache.has(n)) return this.cache.get(n);
+    await this._page();
+    const [small, big] = await Promise.all([this.win.webContents.executeJavaScript(`draw(${n},false)`), this.win.webContents.executeJavaScript(`draw(${n},true)`)]);
+    const img = nativeImage.createEmpty();
+    img.addRepresentation({ scaleFactor: 1, dataURL: small });
+    img.addRepresentation({ scaleFactor: 2, dataURL: big });
+    if (this.cache.size > 50) this.cache.clear();
+    this.cache.set(n, img);
+    return img;
+  }
+
+  destroy() {
+    if (this.win) this.win.destroy();
+  }
+}
+
+// ---------- Windows notifications ----------
+
+export function notifyFor(info, t, icon) {
+  if (!Notification.isSupported()) return;
+  const out = [];
+  for (const e of info.events || []) {
+    if (e.kind === "milestone") out.push([t.nMilestone(e.n), t.nMilestoneSub]);
+    else if (e.kind === "record") out.push(t.nRecord(e.rec || "game", e.n, e.prev));
+  }
+  if (info.treasure) {
+    const c = TREASURES.find((x) => x.id === info.treasure);
+    if (c?.rare) out.push(t.nTreasure(c));
+  }
+  for (const [title, body] of out) new Notification({ title, body, icon, silent: false }).show();
+}
+
+// ---------- daily backups ----------
+
+export const defaultBackupDir = () => path.join(app.getPath("documents"), "Fortnite Chest Counter", "Backups");
+const KEEP = 30;
+
+/** Writes today's backup (same file as Export → Backup on the stats page). Returns the file path. */
+export function writeBackup(store, dir, cs) {
+  fs.mkdirSync(dir, { recursive: true });
+  const prefix = cs ? "chestcounter-zaloha-" : "chestcounter-backup-";
+  const file = path.join(dir, `${prefix}${dayKey()}.json`);
+  const { twitch, ...data } = store.data();
+  fs.writeFileSync(file, JSON.stringify({ app: "chestcounter", version: 1, exported: new Date().toISOString(), data }, null, 1));
+  // keep the newest 30
+  const old = fs.readdirSync(dir).filter((f) => /^chestcounter-(zaloha|backup)-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort((a, b) => b.slice(-15).localeCompare(a.slice(-15)));
+  for (const f of old.slice(KEEP)) { try { fs.unlinkSync(path.join(dir, f)); } catch {} }
+  return file;
+}
+
+// ---------- automatic updates ----------
+
+/** Only an installed app (setup .exe) can update itself; the zip / portable versions just say so. */
+export function canUpdate() {
+  return app.isPackaged && process.platform === "win32" && fs.existsSync(path.join(process.resourcesPath, "app-update.yml"));
+}
+
+export class Updater {
+  constructor(ctx) {
+    this.ctx = ctx; // { log, onStatus(status) }
+    this.status = { state: canUpdate() ? "idle" : "unsupported" };
+    this.u = null;
+    this.timer = null;
+  }
+
+  _set(s) {
+    this.status = s;
+    this.ctx.onStatus(s);
+  }
+
+  async start() {
+    if (!canUpdate() || this.u) return;
+    const { autoUpdater } = await import("electron-updater");
+    this.u = autoUpdater;
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.logger = { info: () => {}, warn: (m) => this.ctx.log("warn", "update " + m), error: (m) => this.ctx.log("warn", "update " + m), debug: () => {} };
+    autoUpdater.on("checking-for-update", () => this._set({ state: "checking" }));
+    autoUpdater.on("update-not-available", () => this._set({ state: "latest", at: Date.now() }));
+    autoUpdater.on("update-available", (i) => this._set({ state: "downloading", version: i.version, pct: 0 }));
+    autoUpdater.on("download-progress", (p) => this._set({ state: "downloading", version: this.status.version, pct: Math.round(p.percent || 0) }));
+    autoUpdater.on("update-downloaded", (i) => this._set({ state: "ready", version: i.version }));
+    autoUpdater.on("error", (e) => { this.ctx.log("warn", "update", e); this._set({ state: "error" }); });
+    setTimeout(() => this.check(), 15000);
+    this.timer = setInterval(() => this.check(), 6 * 3600 * 1000);
+  }
+
+  stop() {
+    clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  check() {
+    if (!this.u || this.status.state === "ready" || this.status.state === "downloading") return;
+    this.u.checkForUpdates().catch((e) => { this.ctx.log("warn", "update check", e); this._set({ state: "error" }); });
+  }
+
+  install() {
+    if (this.u && this.status.state === "ready") this.u.quitAndInstall(false, true);
+  }
+}

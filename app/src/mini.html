@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Chest Counter mini</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Segoe UI",system-ui,Arial,sans-serif;user-select:none}
+.box{position:absolute;inset:6px;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:16px;background:rgba(15,16,32,.72);border:2px solid rgba(245,197,66,.55);color:#fff;-webkit-app-region:drag;cursor:move;transition:border-color .3s,box-shadow .3s}
+.chest{width:44px;height:44px;border-radius:10px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.n{font-size:40px;font-weight:900;color:#f5c542;line-height:1;text-shadow:0 2px 3px rgba(0,0,0,.6);min-width:40px}
+.sub{font-size:12px;color:#c9cce0;line-height:1.35}
+.sub b{color:#fff}
+.lbl{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.5px;opacity:0;transition:opacity .3s}
+.box.fx .lbl{opacity:1}
+</style>
+</head>
+<body>
+<div class="box" id="box" title="">
+<img class="chest" id="ico" alt="" width="44" height="44">
+<div class="n" id="n">0</div>
+<div class="sub"><span id="t-today"></span> <b id="today">0</b><br><span id="t-total"></span> <b id="total">0</b></div>
+<div class="lbl" id="lbl"></div>
+</div>
+<script>
+(function(){
+function $(id){return document.getElementById(id)}
+var T={cs:{today:"dnes",total:"celkem",tip:"Přetáhni kamkoli. Vypneš v aplikaci v Nastavení."},en:{today:"today",total:"total",tip:"Drag it anywhere. Turn it off in the app's Settings."}};
+var fmt=function(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ")};
+cc.on("mini",function(d){
+  var t=T[d.lang]||T.en;
+  if(d.icon&&$("ico").getAttribute("src")!==d.icon)$("ico").src=d.icon;
+  $("n").textContent=fmt(d.game);$("today").textContent=fmt(d.today);$("total").textContent=fmt(d.total);
+  $("t-today").textContent=t.today;$("t-total").textContent=t.total;$("box").title=t.tip;
+});
+var ft=null;
+cc.on("miniFlash",function(color,label){
+  var b=$("box");b.style.borderColor=color;b.style.boxShadow="0 0 18px "+color;$("lbl").textContent=label;$("lbl").style.color=color;b.classList.add("fx");
+  clearTimeout(ft);ft=setTimeout(function(){b.style.borderColor="";b.style.boxShadow="";b.classList.remove("fx")},2600);
+});
+})();
+</script>
+</body>
+</html>

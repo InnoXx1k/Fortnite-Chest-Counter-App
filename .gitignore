@@ -1,0 +1,10 @@
+node_modules/
+dist/
+logs/
+*.log
+com.fonko.chestcounter.sdPlugin/bin/plugin.js
+com.fonko.chestcounter.sdPlugin/bin/koffi/
+app/node_modules/
+app/dist/
+app/build/
+app/release/
