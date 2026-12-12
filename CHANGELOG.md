@@ -2,6 +2,9 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.2.3
+- The update pop-up now shows right after start, as soon as a new version is found (before, the installed app first downloaded the update in the background and only then asked). "Update" downloads it and restarts into the new version; "Later" downloads it quietly and installs it when you close the app (if automatic updates are on).
+
 ## 1.2.2
 - **Update pop-up**: when a newer version exists, the app asks on start. The installed app downloads it and restarts into the new version; the zip version opens the download page.
 - Updates never touch your data: it lives in `%APPDATA%\Fortnite Chest Counter`, which the installer and uninstaller leave alone. On top of that every profile is backed up to `update-backups` right before an update installs (the last 10 are kept).

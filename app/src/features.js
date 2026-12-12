@@ -184,25 +184,24 @@ export class Updater {
     }
     const { autoUpdater } = await import("electron-updater");
     this.u = autoUpdater;
-    autoUpdater.autoDownload = !!this.ctx.auto();
+    // never downloads on its own: the pop-up comes first, as soon as a new version is found
+    autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.logger = { info: () => {}, warn: (m) => this.ctx.log("warn", "update " + m), error: (m) => this.ctx.log("warn", "update " + m), debug: () => {} };
     autoUpdater.on("checking-for-update", () => { if (this.status.state !== "downloading") this._set({ state: "checking" }); });
     autoUpdater.on("update-not-available", () => this._set({ state: "latest", at: Date.now() }));
     autoUpdater.on("update-available", async (i) => {
-      if (autoUpdater.autoDownload) return this._set({ state: "downloading", version: i.version, pct: 0 });
       this._set({ state: "available", version: i.version });
       if (this.asked.has("d" + i.version)) return;
       this.asked.add("d" + i.version);
       if (await this.ctx.askDownload(i.version)) this.download(true);
+      // "Later": with automatic updates on, it downloads quietly and installs when the app closes
+      else if (this.ctx.auto()) this.download(false);
     });
     autoUpdater.on("download-progress", (p) => this._set({ state: "downloading", version: this.status.version, pct: Math.round(p.percent || 0) }));
-    autoUpdater.on("update-downloaded", async (i) => {
+    autoUpdater.on("update-downloaded", (i) => {
       this._set({ state: "ready", version: i.version });
-      if (this.installWhenReady) return this.install();
-      if (this.asked.has("i" + i.version)) return;
-      this.asked.add("i" + i.version);
-      if (await this.ctx.askInstall(i.version)) this.install();
+      if (this.installWhenReady) this.install(); // the user already said yes
     });
     autoUpdater.on("error", (e) => { this.ctx.log("warn", "update", e); if (this.status.state !== "ready") this._set({ state: "error" }); });
     setTimeout(() => this.check(), 3000);
@@ -214,7 +213,7 @@ export class Updater {
   }
 
   setAuto(on) {
-    if (this.u) this.u.autoDownload = !!on;
+    if (on && this.status.state === "available") this.download(false);
   }
 
   check() {

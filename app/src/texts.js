@@ -3,7 +3,7 @@ const D = {
   cs: {
     upAsk: (v, cur) => `Je dostupná nová verze ${v} (máš ${cur}). Aktualizovat?`,
     upReadyAsk: (v) => `Verze ${v} je stažená. Restartovat a aktualizovat teď?`,
-    upSafe: "Tvoje data (hry, chestky, poklady, profily i nastavení) zůstanou, jak jsou. Před instalací se navíc udělá záloha.",
+    upSafe: "Stáhne se a aplikace se sama restartuje do nové verze. Tvoje data (hry, chestky, poklady, profily i nastavení) zůstanou, jak jsou. Před instalací se navíc udělá záloha.",
     upManual: "Stáhni nový zip z GitHubu a rozbal ho přes tu starou složku (nebo vedle). Data jsou uložená zvlášť v AppData, takže o nic nepřijdeš.",
     upYes: "Aktualizovat",
     upRestart: "Restartovat a aktualizovat",
@@ -55,7 +55,7 @@ const D = {
   en: {
     upAsk: (v, cur) => `A new version ${v} is available (you have ${cur}). Update?`,
     upReadyAsk: (v) => `Version ${v} is downloaded. Restart and update now?`,
-    upSafe: "Your data (games, chests, treasures, profiles and settings) stays as it is. A backup is made right before installing, too.",
+    upSafe: "It downloads and the app restarts into the new version by itself. Your data (games, chests, treasures, profiles and settings) stays as it is. A backup is made right before installing, too.",
     upManual: "Download the new zip from GitHub and extract it over the old folder (or next to it). Your data is kept separately in AppData, so nothing is lost.",
     upYes: "Update",
     upRestart: "Restart and update",
