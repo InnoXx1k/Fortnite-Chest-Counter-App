@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Store } from "../../src/state.js";
 
-// ---------- profiles (solo / duo / trio / squad / other accounts) ----------
+// ---------- tags (solo / duo / trio / squad / own); were separate profiles before 1.4 ----------
 
 export const DEFAULT_PROFILES = [
   { id: "main", name: "Solo" },
@@ -12,11 +12,6 @@ export const DEFAULT_PROFILES = [
   { id: "squad", name: "Squad" },
 ];
 export const MAX_PROFILES = 12;
-
-/** Each profile has its own data file. The first one ("main") keeps the old data.json, so nothing moves on update. */
-export function profileFile(dir, id) {
-  return id === "main" ? path.join(dir, "data.json") : path.join(dir, "profiles", `${id}.json`);
-}
 
 export function cleanProfileName(v) {
   return String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 24);
@@ -29,20 +24,70 @@ export function newProfileId(list) {
 }
 
 /**
- * Moves a saved game from the running store into another profile's file.
- * read(file) -> data | null, write(file, data). Returns true when moved.
+ * 1.4: profiles became tags. Merges the data of every profile into one: each game keeps its old
+ * profile as its tag, totals and days add up, and treasure chest numbers are renumbered on the
+ * merged timeline. A game still running in another profile is saved as a finished game.
+ * The game running in the active profile stays running (unless the main profile has one too).
+ * main: data of the main profile (data.json); others: [{ id, data }]. Returns the merged data.
  */
-export function moveGameToFile(store, t, file, read, write) {
-  const p = store.takeGame(t);
-  if (!p) return false;
-  const other = new Store(); // not loaded: changes here never save to the running profile
-  other._apply(read(file) || {}, true);
-  if (!other.putGame(p)) {
-    store.putGame(p); // put it back
-    return false;
+export function mergeProfiles(main, others, now = Date.now(), active = "main") {
+  const load = (d) => { const st = new Store(); st._apply(d || {}, true); return st; };
+  const m = load(main);
+  const srcs = [{ id: "main", st: m, main: true }, ...others.map((o) => ({ id: o.id, st: load(o.data) }))]
+    .filter((x) => x.main || x.st.total > 0 || x.st.games.length || x.st.treasures.length);
+  const used = new Set();
+  const uniq = (t) => { while (used.has(t)) t++; used.add(t); return t; };
+  const games = [], drops = [];
+  let extra = 0, total = 0, k = 0, running = null;
+  const days = {};
+  for (const src of srcs) {
+    const st = src.st;
+    total += st.total;
+    for (const [d, n] of Object.entries(st.days)) days[d] = (days[d] || 0) + n;
+    // chest numbers inside this profile: chests outside saved games come first
+    const sum = st.games.reduce((a, g) => a + g.n, 0);
+    const own = Math.max(0, st.total - sum - st.game);
+    extra += own;
+    let cum = own;
+    const map = new Map(); // old game t -> merged game
+    for (const g of st.games) {
+      const ng = { ...g, t: uniq(g.t) };
+      if (!ng.tag) ng.tag = src.id;
+      map.set(g.t, { g: ng, from: cum });
+      cum += g.n;
+      games.push(ng);
+    }
+    let cur = null;
+    const keep = st.game > 0 && (src.main || (src.id === active && !(m.game > 0)));
+    if (keep) running = st;
+    if (st.game > 0 && !keep) {
+      const t = uniq(Math.max(now - 1000 + k++, (st.games.at(-1)?.t || 0) + 1));
+      const ng = { t, n: st.game, tag: src.id };
+      if (st.gameStart > 0 && t - st.gameStart < 86400000) ng.d = t - st.gameStart;
+      if (st.gameNote) ng.note = st.gameNote;
+      games.push(ng);
+      cur = { g: ng, from: cum };
+    } else if (keep) cur = { g: null, from: cum };
+    for (const x of st.treasures) {
+      const at = x.game === -1 ? cur : map.get(x.game);
+      drops.push({ x, at, off: at ? x.chest - at.from : 0 });
+    }
   }
-  write(file, other.data());
-  return true;
+  games.sort((a, b) => a.t - b.t);
+  // where each merged game starts on the merged timeline
+  const start = new Map();
+  let c = extra;
+  for (const g of games) { start.set(g, c); c += g.n; }
+  const treasures = drops.map(({ x, at, off }) => {
+    let chest, game = x.game;
+    if (at && at.g) { chest = start.get(at.g) + Math.min(at.g.n, Math.max(1, off)); game = at.g.t; }
+    else if (at) chest = c + Math.max(1, off); // the main profile's running game
+    else { chest = extra + games.filter((g) => g.t <= x.t).reduce((a, g) => a + g.n, 0); }
+    return { ...x, chest: Math.min(total, Math.max(0, chest)), game };
+  }).sort((a, b) => a.t - b.t);
+  const out = { ...m.data(), total, days, games, treasures };
+  if (running && running !== m) Object.assign(out, { game: running.game, gameStart: running.gameStart, gameNote: running.gameNote });
+  return out;
 }
 
 // ---------- themes ----------

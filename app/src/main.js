@@ -11,7 +11,7 @@ import { loadGetAsyncKeyState } from "../../src/hotkeys.js";
 import { TREASURES } from "../../src/rewards.js";
 import { texts } from "./texts.js";
 import { MiniWindow, TrayIcon, notifyFor, writeBackup, defaultBackupDir, Updater, canUpdate } from "./features.js";
-import { DEFAULT_PROFILES, MAX_PROFILES, profileFile, cleanProfileName, newProfileId, moveGameToFile, THEMES, ACCENTS, themeOf, statsCss, SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo, cleanWebhook, postDiscord, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
+import { DEFAULT_PROFILES, MAX_PROFILES, cleanProfileName, newProfileId, mergeProfiles, THEMES, ACCENTS, themeOf, statsCss, SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo, cleanWebhook, postDiscord, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
 
 const SIDE_W = 240;
 const SIDE_MIN = 52; // the panel folded away: just a thin strip
@@ -72,16 +72,12 @@ function writeJson(file, obj) {
 
 let firstRun = !fs.existsSync(DATA);
 fs.mkdirSync(path.join(dir, "profiles"), { recursive: true });
-const activeFile = () => profileFile(dir, config.profile);
 setHost({
   log: { error: (m, e) => log("error", m, e), warn: (m, e) => log("warn", m, e) },
-  load: async () => readJson(activeFile()) || readJson(activeFile() + ".bak") || {},
-  save: async (d) => writeJson(activeFile(), d),
+  load: async () => readJson(DATA) || readJson(DATA + ".bak") || {},
+  save: async (d) => writeJson(DATA, d),
+  // profiles are tags since 1.4: one set of stats, each game tagged solo / duo / …
   profiles: () => ({ active: config.profile, list: config.profiles.map((p) => ({ id: p.id, name: p.name })) }),
-  moveGame: async (t, to) => {
-    if (to === config.profile || !config.profiles.some((p) => p.id === to)) return false;
-    return moveGameToFile(deck.store, t, profileFile(dir, to), (f) => readJson(f) || readJson(f + ".bak"), writeJson);
-  },
   customSounds: () => Object.fromEntries(Object.entries(config.sounds).map(([id, v]) => [id, v.v])),
   soundFile: (id) => soundInfo(dir, config.sounds, id),
   discordReady: () => !!config.discord,
@@ -102,6 +98,44 @@ config.discord = cleanWebhook(config.discord);
 config.miniShow = cleanMiniShow(config.miniShow);
 config.miniOpacity = cleanMiniOpacity(config.miniOpacity);
 const saveConfig = () => { try { writeJson(CONFIG, config); } catch (e) { log("error", "config", e); } };
+
+/**
+ * 1.4: profiles became tags. The first start merges every profile file into data.json (each game keeps
+ * its profile as its tag). Everything is copied to update-backups/before-tags-… first, and the old
+ * profile files are only renamed (…-merged-….json), never deleted.
+ */
+function mergeProfilesOnce() {
+  if (config.tagsMerged) return;
+  const pdir = path.join(dir, "profiles");
+  const others = [];
+  try {
+    for (const f of fs.readdirSync(pdir)) {
+      const m = /^([a-z0-9]{1,12})\.json$/.exec(f);
+      if (!m || m[1] === "main") continue;
+      const data = readJson(path.join(pdir, f)) || readJson(path.join(pdir, f + ".bak"));
+      if (data) others.push({ id: m[1], data, file: path.join(pdir, f) });
+    }
+  } catch {}
+  const main = readJson(DATA) || readJson(DATA + ".bak");
+  if (main || others.length) {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const bdir = path.join(dir, "update-backups", "before-tags-" + stamp);
+    fs.mkdirSync(path.join(bdir, "profiles"), { recursive: true });
+    if (fs.existsSync(DATA)) fs.copyFileSync(DATA, path.join(bdir, "data.json"));
+    if (fs.existsSync(CONFIG)) fs.copyFileSync(CONFIG, path.join(bdir, "app.json"));
+    for (const o of others) fs.copyFileSync(o.file, path.join(bdir, "profiles", path.basename(o.file)));
+    // a profile that is not in the list any more still keeps its games, with a tag of its own
+    for (const o of others) {
+      if (!config.profiles.some((p) => p.id === o.id) && config.profiles.length < MAX_PROFILES) config.profiles.push({ id: o.id, name: o.id });
+    }
+    writeJson(DATA, mergeProfiles(main || {}, others, Date.now(), config.profile));
+    for (const o of others) fs.renameSync(o.file, o.file.replace(/\.json$/, `-merged-${stamp}.json`));
+    log("info", `profiles merged into tags (${others.length} profiles), backup ${bdir}`);
+  }
+  config.tagsMerged = true;
+  saveConfig();
+}
+try { mergeProfilesOnce(); } catch (e) { log("error", "merge profiles", e); }
 
 // ---------- on-screen keys ----------
 
@@ -139,6 +173,7 @@ const deck = new Deck({
   },
   loadHotkeys: () => loadGetAsyncKeyState(binDir),
 });
+deck.store.gameTag = config.profile; // the next saved game gets the chosen tag
 const T = () => texts(deck.isCs() ? "cs" : "en");
 const ICON = path.join(ASSETS, "icon.png");
 const ICON_DATA = (() => { try { return "data:image/png;base64," + fs.readFileSync(path.join(ASSETS, "mini.png")).toString("base64"); } catch { return ""; } })();
@@ -219,13 +254,10 @@ function backupBeforeUpdate() {
   const to = path.join(dir, "update-backups");
   fs.mkdirSync(to, { recursive: true });
   const stamp = `${app.getVersion()}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}`;
-  for (const p of config.profiles) {
-    const f = profileFile(dir, p.id);
-    if (fs.existsSync(f)) fs.copyFileSync(f, path.join(to, `${p.id}-${stamp}.json`));
-  }
+  if (fs.existsSync(DATA)) fs.copyFileSync(DATA, path.join(to, `data-${stamp}.json`));
   if (fs.existsSync(CONFIG)) fs.copyFileSync(CONFIG, path.join(to, `app-${stamp}.json`));
   const files = fs.readdirSync(to).sort((a, b) => fs.statSync(path.join(to, b)).mtimeMs - fs.statSync(path.join(to, a)).mtimeMs);
-  const keep = (config.profiles.length + 1) * 10;
+  const keep = 20;
   for (const f of files.slice(keep)) { try { fs.unlinkSync(path.join(to, f)); } catch {} }
   log("info", "backup before update " + stamp);
 }
@@ -244,7 +276,7 @@ deck.store.onChange((info) => {
 
 function backupNow(manual) {
   try {
-    const file = writeBackup(deck.store, config.backupDir || defaultBackupDir(), deck.isCs(), config.profile === "main" ? "" : config.profile);
+    const file = writeBackup(deck.store, config.backupDir || defaultBackupDir(), deck.isCs(), "");
     config.backupLast = new Date().toISOString();
     saveConfig();
     deck.pushState();
@@ -389,21 +421,16 @@ ipcMain.on("app", (_e, cmd, v) => {
 
 // ---------- profiles ----------
 
-async function switchProfile(id) {
+/** Picks the tag the next saved game gets (and the game being played, when it is saved). */
+function switchProfile(id) {
   if (id === config.profile || !config.profiles.some((p) => p.id === id)) return;
-  await deck.store.flush(); // the old profile's file is up to date
   config.profile = id;
+  deck.store.gameTag = id;
   saveConfig();
-  const d = readJson(activeFile()) || readJson(activeFile() + ".bak") || {};
-  if (!Number.isFinite(Number(d.total))) d.total = 0;
-  if (!d.days || typeof d.days !== "object") d.days = {};
-  // own seasons are the same for every profile
-  if (deck.store.seasons.length) d.seasons = deck.store.seasons;
-  // hotkeys, language and Twitch stay; everything else comes from the profile
-  deck.store.session = 0;
-  deck.store.importData(d);
-  log("info", "profile " + id);
+  log("info", "tag " + id);
+  deck.server.broadcast();
   deck.pushState();
+  mini.update();
   updateTray();
 }
 function addProfile(name) {
@@ -423,12 +450,11 @@ function renameProfile(id, name) {
   deck.pushState();
   updateTray();
 }
-async function deleteProfile(id) {
+function deleteProfile(id) {
   if (id === "main" || !config.profiles.some((p) => p.id === id)) return;
-  if (id === config.profile) await switchProfile("main");
-  // the file is kept aside, not deleted, so a mistake can be undone by hand
-  const f = profileFile(dir, id);
-  try { if (fs.existsSync(f)) fs.renameSync(f, f.replace(/\.json$/, `-deleted-${Date.now()}.json`)); } catch (e) { log("warn", "profile delete", e); }
+  if (id === config.profile) switchProfile("main");
+  // the games stay, they just lose the tag
+  for (const g of deck.store.games.filter((x) => x.tag === id)) deck.store.setGameTag(g.t, "");
   config.profiles = config.profiles.filter((p) => p.id !== id);
   saveConfig();
   deck.server.broadcast();

@@ -23,6 +23,12 @@ export function cleanNote(v) {
   return String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, NOTE_MAX);
 }
 
+/** A game's tag (desktop app: solo / duo / trio / squad / own): a short id, or "" for none. */
+export function cleanTag(v) {
+  const t = String(v ?? "");
+  return /^[a-z0-9]{1,12}$/.test(t) ? t : "";
+}
+
 /** The user's own seasons for the comparison chart: [{ name, start: "YYYY-MM-DD" }], sorted by start. */
 export function cleanSeasons(v) {
   if (!Array.isArray(v)) return [];
@@ -77,6 +83,7 @@ export class Store {
     this.session = 0;
     this.game = 0;
     this.gameStart = 0;
+    this.gameTag = ""; // tag the next saved game gets (set by the desktop app, not saved in the data)
     this.gameNote = ""; // note for the game being played, moves to the game when it is saved
     this.seasons = []; // the user's own seasons (the built-in ones live on the stats page)
     this.games = [];
@@ -174,6 +181,8 @@ export class Store {
               if (d > 0 && d < 86400000) x.d = d;
               const note = cleanNote(g?.note);
               if (note) x.note = note;
+              const tag = cleanTag(g?.tag);
+              if (tag) x.tag = tag;
               return x;
             })
             .filter((g) => g.t > 0 && g.n > 0)
@@ -430,6 +439,7 @@ export class Store {
     const g = { t, n: this.game };
     if (this.gameStart > 0 && t - this.gameStart < 86400000) g.d = t - this.gameStart;
     if (this.gameNote) g.note = this.gameNote;
+    if (this.gameTag) g.tag = this.gameTag;
     this.gameNote = "";
     this.games.push(g);
     this.gameStart = 0;
@@ -511,6 +521,18 @@ export class Store {
     return true;
   }
 
+  /** Sets the tag of a saved game (solo / duo / …). Empty removes it. */
+  setGameTag(t, tag) {
+    const g = this.games.find((x) => x.t === Number(t));
+    if (!g) return false;
+    const v = cleanTag(tag);
+    if ((g.tag || "") === v) return true;
+    if (v) g.tag = v;
+    else delete g.tag;
+    this._changed({ note: true });
+    return true;
+  }
+
   /** Replaces the user's own seasons. */
   setSeasons(list) {
     this.seasons = cleanSeasons(list);
@@ -541,6 +563,8 @@ export class Store {
     if (g0.d > 0 && g0.d < 86400000) g.d = Math.floor(g0.d);
     const note = cleanNote(g0.note);
     if (note) g.note = note;
+    const tag = cleanTag(g0.tag);
+    if (tag) g.tag = tag;
     this.games.push(g);
     this.games.sort((a, b) => a.t - b.t);
     if (this.games.length > MAX_GAMES) this.games.splice(0, this.games.length - MAX_GAMES);

@@ -219,6 +219,12 @@ export class StatsServer {
           else if (p.cmd === "delete") ok = this.store.deleteGame(p.t);
           else if (p.cmd === "end") ok = this.store.endGame();
           else if (p.cmd === "note") ok = this.store.setGameNote(p.t, p.note);
+          else if (p.cmd === "tag") {
+            let list = [];
+            try { list = host.profiles ? host.profiles().list.map((x) => x.id) : []; } catch {}
+            const tag = String(p.tag || "");
+            ok = (tag === "" || list.includes(tag)) && this.store.setGameTag(p.t, tag);
+          }
           else ok = false;
         } else if (p.cmd === "log") ok = this.store.logTreasure(p.id, p.game);
         else if (p.cmd === "undo") ok = this.store.undoTreasure(p.id, p.game);

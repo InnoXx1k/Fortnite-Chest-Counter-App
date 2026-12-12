@@ -45,7 +45,7 @@ function render(){
     else if(k==="total")line(sub,t.total,fmt(d.total));
     else if(k==="timer")tmEl=line(sub,"⏱","");
     else if(k==="pace"){paceEl=line(sub,"⚡","");paceEl.parentNode.appendChild(document.createTextNode(" "+t.min))}
-    else if(k==="profile"&&d.profile)line(sub,"👤",d.profile);
+    else if(k==="profile"&&d.profile)line(sub,"🏷",d.profile);
     else if(k==="token"&&d.token){if(d.token.active)line(sub,"🪙",t.tokOn);else line(sub,"🪙 "+t.token,fmt(d.token.chests)+" "+t.tokCh+(d.token.days?" · "+(d.token.days>=365?t.tokY.replace("{y}",(Math.round(d.token.days/36.5)/10).toLocaleString(d.lang==="cs"?"cs-CZ":"en-GB")):t.tokD.replace("{d}",d.token.days)):""))}
     else if(k==="hour"&&d.hour)line(sub,t.hour,d.hour.hour+":00");
   });
