@@ -1,7 +1,7 @@
 // Fortnite Chest Counter as a desktop app. The counting, stats page, overlay, Twitch and hotkeys are the
 // same code as the Stream Deck plugin (../../src). Here the Stream Deck keys become on-screen keys in a side
 // panel, the stats page opens inside the app window, and the app keeps running in the tray.
-import { app, BaseWindow, BrowserWindow, WebContentsView, Tray, Menu, ipcMain, shell, nativeImage, dialog, Notification, clipboard } from "electron";
+import { app, BaseWindow, BrowserWindow, WebContentsView, Tray, Menu, ipcMain, shell, nativeImage, dialog, Notification, clipboard, safeStorage } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -11,6 +11,8 @@ import { Deck } from "../../src/deck.js";
 import { loadGetAsyncKeyState } from "../../src/hotkeys.js";
 import { TREASURES } from "../../src/rewards.js";
 import { texts } from "./texts.js";
+import { FriendsHub, friendStats } from "./friends.js";
+import { FIREBASE } from "./firebase-config.js";
 import { MiniWindow, TrayIcon, notifyFor, writeBackup, defaultBackupDir, Updater, canUpdate } from "./features.js";
 import { DEFAULT_PROFILES, MAX_PROFILES, cleanProfileName, newProfileId, mergeProfiles, THEMES, ACCENTS, themeOf, statsCss, SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo, cleanWebhook, postDiscord, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
 
@@ -89,7 +91,7 @@ setHost({
 
 const config = Object.assign(
   { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true,
-    profiles: DEFAULT_PROFILES, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, openWithGame: true },
+    profiles: DEFAULT_PROFILES, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, openWithGame: true, friends: {} },
   readJson(CONFIG) || {},
 );
 // repair what an old or hand-edited app.json may hold
@@ -100,6 +102,7 @@ if (!config.sounds || typeof config.sounds !== "object") config.sounds = {};
 // 1.4 design: whoever had the old default look gets the new one (a theme picked on purpose stays)
 if (!config.designV2) { if (!config.theme || config.theme === "dark") config.theme = "mica"; config.designV2 = true; }
 config.discord = cleanWebhook(config.discord);
+if (!config.friends || typeof config.friends !== "object" || Array.isArray(config.friends)) config.friends = {};
 config.miniShow = cleanMiniShow(config.miniShow);
 config.miniOpacity = cleanMiniOpacity(config.miniOpacity);
 const saveConfig = () => { try { writeJson(CONFIG, config); } catch (e) { log("error", "config", e); } };
@@ -145,7 +148,7 @@ try { mergeProfilesOnce(); } catch (e) { log("error", "merge profiles", e); }
 // ---------- on-screen keys ----------
 
 const images = new Map(); // key id -> last image (so a reloaded panel gets them back)
-let side = null, stats = null, win = null, tray = null, quitting = false, welcome = null;
+let side = null, stats = null, win = null, tray = null, quitting = false, welcome = null, friendsWin = null, friends = null;
 const toSide = (ch, ...a) => { if (side && !side.webContents.isDestroyed()) side.webContents.send(ch, ...a); };
 
 function makeKey(k) {
@@ -214,6 +217,7 @@ function appState() {
     soundIds: SOUND_IDS,
     discord: !!config.discord,
     sideCollapsed: !!config.sideCollapsed,
+    friendsOn: !!friends?.on,
     gameStart: deck.store.gameStart,
     gameNote: deck.store.gameNote,
     // the side panel lists the treasure keys as rows with these numbers
@@ -326,6 +330,9 @@ deck.store.onChange((info) => {
   for (const e of info.events || []) mini.flash("#facc15", e.kind === "record" ? T().miniRecord : e.n + "!");
   if (config.notify) { try { notifyFor(info, T(), ICON); } catch (e) { log("warn", "notify", e); } }
 });
+
+// our numbers go to the friends' groups a while after they change (only when the player joined a group)
+deck.store.onChange(() => friends?.changed());
 
 // ---------- daily backups ----------
 
@@ -445,6 +452,8 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "folder") shell.openPath(dir);
   else if (cmd === "compact") setCompact(!config.compact);
   else if (cmd === "welcome") openWelcome();
+  else if (cmd === "friendsOpen") openFriends();
+  else if (cmd === "friends") friendsCommand(v);
   else if (cmd === "welcomeDone") { config.welcomeDone = true; saveConfig(); welcome?.close(); }
   else if (cmd === "openWithGame") { config.openWithGame = !!v; saveConfig(); deck.pushState(); }
   else if (cmd === "mini") { mini.set(!!v); deck.pushState(); updateTray(); }
@@ -684,6 +693,91 @@ function openWelcome() {
   });
 }
 
+// ---------- friends' leaderboards (1.6, opt-in) ----------
+
+// The anonymous Firebase account (a random id + its sign-in token) is kept encrypted by Windows when it can be.
+function friendsSession() {
+  const s = config.friends.session;
+  if (!s || typeof s.uid !== "string") return null;
+  try {
+    if (s.enc) return safeStorage.isEncryptionAvailable() ? { uid: s.uid, refresh: safeStorage.decryptString(Buffer.from(s.enc, "base64")) } : null;
+    return typeof s.refresh === "string" ? { uid: s.uid, refresh: s.refresh } : null;
+  } catch (e) {
+    log("warn", "friends session", e);
+    return null;
+  }
+}
+function keepFriendsSession(s) {
+  try {
+    config.friends.session = safeStorage.isEncryptionAvailable()
+      ? { uid: s.uid, enc: safeStorage.encryptString(s.refresh).toString("base64") }
+      : { uid: s.uid, refresh: s.refresh };
+  } catch { config.friends.session = { uid: s.uid, refresh: s.refresh }; }
+  saveConfig();
+}
+const myFriendStats = (name) => friendStats(deck.store, name);
+function friendsPayload(st = friends.state()) {
+  return { ...st, me: myFriendStats(st.name), theme: themeOf(config), lang: deck.isCs() ? "cs" : "en" };
+}
+function sendFriends(st) {
+  if (friendsWin && !friendsWin.webContents.isDestroyed()) friendsWin.webContents.send("friends", friendsPayload(st));
+}
+function startFriends() {
+  friends = new FriendsHub({
+    // tests run against the local Firebase emulator: CHESTCOUNTER_FIREBASE_EMULATOR=127.0.0.1:8085,127.0.0.1:9099
+    cfg: process.env.CHESTCOUNTER_FIREBASE_EMULATOR
+      ? (([emulator, authEmulator]) => ({ ...FIREBASE, projectId: "demo-cc", emulator, authEmulator }))(process.env.CHESTCOUNTER_FIREBASE_EMULATOR.split(","))
+      : FIREBASE,
+    conf: config.friends,
+    save: saveConfig,
+    session: friendsSession(),
+    onSession: keepFriendsSession,
+    stats: myFriendStats,
+    log: { warn: (m) => log("warn", m), info: (m) => log("info", m) },
+    onState: (st) => {
+      sendFriends(st);
+      // the side panel only shows whether sharing is on
+      const on = st.groups.length > 0;
+      if (on !== startFriends.on) { startFriends.on = on; deck.pushState(); }
+    },
+  });
+  startFriends.on = friends.on;
+  friends.changed(); // fresh numbers for the groups shortly after start
+}
+function friendsCommand(p) {
+  if (!friends || !p || typeof p !== "object") return;
+  const c = p.cmd;
+  if (c === "get") sendFriends();
+  else if (c === "name") friends.setName(p.name);
+  else if (c === "create") { if (p.name !== undefined) friends.setName(p.name); friends.create(p.group); }
+  else if (c === "join") { if (p.name !== undefined) friends.setName(p.name); friends.join(p.code); }
+  else if (c === "select") friends.select(String(p.code || ""));
+  else if (c === "refresh") friends.refresh();
+  else if (c === "leave") friends.leave(String(p.code || ""));
+  else if (c === "leaveAll") friends.leaveAll();
+  else if (c === "kick") friends.kick(String(p.code || ""), String(p.uid || ""));
+  else if (c === "rename") friends.renameGroup(String(p.code || ""), p.name);
+  else if (c === "copy") { const code = String(p.code || ""); if (/^[A-Z0-9-]{8,9}$/.test(code)) clipboard.writeText(code); }
+}
+function openFriends() {
+  if (friendsWin) { friendsWin.show(); friendsWin.focus(); return; }
+  friendsWin = new BrowserWindow({
+    width: 860, height: 660, minWidth: 680, minHeight: 520,
+    title: "Fortnite Chest Counter", icon: path.join(ASSETS, "icon.png"), backgroundColor: themeOf(config).bg, autoHideMenuBar: true, show: false,
+    webPreferences: { preload: path.join(ROOT, "src", "preload.cjs"), contextIsolation: true, sandbox: true },
+  });
+  friendsWin.setMenu(null);
+  guardLinks(friendsWin.webContents);
+  friendsWin.loadFile(path.join(ROOT, "src", "friends.html"));
+  friendsWin.once("ready-to-show", () => friendsWin?.show());
+  friendsWin.webContents.on("did-finish-load", () => sendFriends());
+  friends?.watch(true);
+  friendsWin.on("closed", () => {
+    friendsWin = null;
+    friends?.watch(false);
+  });
+}
+
 // ---------- Fortnite started: bring the app up ----------
 // Only the Windows process list is read (tasklist), like Task Manager does. The game, its files and its
 // memory are never touched, so this stays clear of Easy Anti-Cheat.
@@ -741,6 +835,7 @@ function updateTray(s = deck.state()) {
     { label: t.compact, type: "checkbox", checked: !!config.compact, click: (i) => { showWindow(); setCompact(i.checked); } },
     { label: t.mini, type: "checkbox", checked: !!config.mini, click: (i) => { mini.set(i.checked); deck.pushState(); } },
     { type: "separator" },
+    { label: t.friends, click: openFriends },
     { label: t.browser, click: openInBrowser },
     { label: t.overlay, click: copyOverlay },
     { label: t.importPlugin, click: () => importFromPlugin(false) },
@@ -824,6 +919,7 @@ app.on("before-quit", () => {
 app.on("will-quit", () => {
   try { deck.stop(); } catch {}
   try { trayIcon.destroy(); mini.close(); } catch {}
+  try { friends?.stop(); } catch {}
   if (backupTimer) { clearTimeout(backupTimer); backupDaily(); }
 });
 
@@ -832,6 +928,7 @@ app.whenReady().then(async () => {
   // first start: take over the data of a running Stream Deck plugin
   if (firstRun) await importFromPlugin(true).catch((e) => log("warn", "import", e));
   await deck.start();
+  startFriends();
   await repaintKeys();
   createTray();
   createWindow(process.argv.includes("--hidden"));

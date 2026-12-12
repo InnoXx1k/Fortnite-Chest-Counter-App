@@ -1,8 +1,8 @@
 # Privacy Policy
 
-*Fortnite Chest Counter desktop app. Last updated: December 12, 2026 (added Discord, hotkeys, opening with Fortnite and the Stream Deck plugin link).*
+*Fortnite Chest Counter desktop app. Last updated: December 12, 2026 (added friends' leaderboards, version 1.6).*
 
-Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub, plus Twitch and Discord if you set them up yourself.
+Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub, plus Twitch, Discord and friends' leaderboards if you turn them on yourself.
 
 ## What the app stores
 
@@ -13,6 +13,7 @@ The app stores the following on your computer, in `%APPDATA%\Fortnite Chest Coun
 - your settings, such as language, sounds and keyboard hotkeys
 - if you connect Twitch: your Twitch Client ID, channel name and sign-in token
 - if you set up Discord: your Discord webhook URL (in `app.json` in the same folder)
+- if you join a friends' group: your nickname, your groups' codes and names, and the random id of your anonymous leaderboard account with its sign-in token (encrypted by Windows, in `app.json`)
 
 If you turn on daily backups, copies of this data (without your Twitch sign-in) are saved in the folder you choose. This data never leaves your computer, except as described under Twitch below. Uninstalling the app keeps your data, so you don't lose it on a reinstall; delete the folder above to remove it.
 
@@ -38,6 +39,26 @@ Twitch's own privacy policy applies to your use of Twitch. You can disconnect in
 
 Discord is off until you paste your own Discord webhook URL in Settings. The app then sends a day summary (a picture of your stats and a short text) to that webhook **only when you click the button** to send it. Nothing is sent automatically, and nothing goes to the developer. Discord's own privacy policy applies to what you post there. Remove the webhook URL in Settings to turn it off.
 
+## Friends' leaderboards (optional)
+
+Leaderboards are off until you create or join a group in *Friends leaderboard*. Only then does the app send anything, and only this:
+
+- the **nickname** you type (it does not have to be your real name)
+- these **totals**: chests overall, today and this week, number of saved games, most chests in one game and in one day, tokens, treasures logged, and your level
+- the date of "today" and of the current week, so friends see today's number only on the same day
+
+Single games, game notes, times, tags, hotkeys, Twitch or Discord details and anything else stay on your computer.
+
+How it works:
+
+- The data is stored in Google **Firebase** (Cloud Firestore, servers in the EU, `eur3`), in a project run by the developer on Firebase's free plan. The app connects to `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` and `firestore.googleapis.com`.
+- You get an **anonymous account**: a random id, no e-mail, no password, no name. Its sign-in token is kept in `app.json`, encrypted by Windows.
+- A group can be opened only with its **8-character code**. Groups cannot be listed or searched. Only members of a group can see its leaderboard, and everyone can change only their own numbers. The group's creator can remove members.
+- Your numbers are sent about 20 seconds after they change and are shown to the members of your groups. The developer can technically see the stored nicknames and numbers in the Firebase console, but does not use them for anything else.
+- **Leave a group** to delete your numbers from it. *Turn sharing off* leaves all your groups and deletes your numbers from each of them. To delete the anonymous account too, email the address below.
+
+Google's privacy terms for Firebase apply to the storage (<https://firebase.google.com/support/privacy>).
+
 ## Keyboard hotkeys
 
 Global hotkeys work while you play because the app asks Windows (`GetAsyncKeyState`) whether **the keys you chose** in Settings are held down. It checks only those keys, does not record or save any typing, and sends nothing anywhere. Hotkeys are off until you set them.
@@ -58,9 +79,9 @@ The installed app checks for updates on GitHub (`github.com/InnoXx1k/Fortnite-Ch
 
 - No analytics or telemetry
 - No ads
-- No accounts
+- No accounts (the leaderboards use an anonymous account with no e-mail or name, only if you join a group)
 - No crash reporting
-- No third-party servers (other than GitHub for updates, and Twitch and Discord if you set them up)
+- No third-party servers (other than GitHub for updates, and Twitch, Discord and Firebase for leaderboards if you turn them on)
 - No selling or sharing of data
 
 ## Backups
@@ -69,7 +90,7 @@ Backups and CSV exports are files you save yourself. They contain your chest and
 
 ## Children
 
-The app collects no personal data from anyone, including children.
+The app collects no personal data from anyone, including children. Leaderboards share only a nickname of your choice and totals, and only with people who have your group's code.
 
 ## Changes
 
