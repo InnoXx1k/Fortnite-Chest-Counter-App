@@ -11,7 +11,7 @@ import { loadGetAsyncKeyState } from "../../src/hotkeys.js";
 import { TREASURES } from "../../src/rewards.js";
 import { texts } from "./texts.js";
 import { MiniWindow, TrayIcon, notifyFor, writeBackup, defaultBackupDir, Updater, canUpdate } from "./features.js";
-import { DEFAULT_PROFILES, MAX_PROFILES, profileFile, cleanProfileName, newProfileId, moveGameToFile, THEMES, ACCENTS, themeOf, statsCss, SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo, cleanWebhook, postDiscord } from "./more.js";
+import { DEFAULT_PROFILES, MAX_PROFILES, profileFile, cleanProfileName, newProfileId, moveGameToFile, THEMES, ACCENTS, themeOf, statsCss, SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo, cleanWebhook, postDiscord, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
 
 const SIDE_W = 240;
 const SIDE_MIN = 52; // the panel folded away: just a thin strip
@@ -90,7 +90,7 @@ setHost({
 
 const config = Object.assign(
   { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true,
-    profiles: DEFAULT_PROFILES, profile: "main", theme: "dark", accent: "gold", sounds: {}, discord: "", sideCollapsed: false },
+    profiles: DEFAULT_PROFILES, profile: "main", theme: "dark", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45 },
   readJson(CONFIG) || {},
 );
 // repair what an old or hand-edited app.json may hold
@@ -99,6 +99,8 @@ config.profiles = config.profiles.filter((p) => p && /^(main|duo|trio|squad|p\d{
 if (!config.profiles.some((p) => p.id === config.profile)) config.profile = "main";
 if (!config.sounds || typeof config.sounds !== "object") config.sounds = {};
 config.discord = cleanWebhook(config.discord);
+config.miniShow = cleanMiniShow(config.miniShow);
+config.miniOpacity = cleanMiniOpacity(config.miniOpacity);
 const saveConfig = () => { try { writeJson(CONFIG, config); } catch (e) { log("error", "config", e); } };
 
 // ---------- on-screen keys ----------
@@ -149,6 +151,9 @@ function appState() {
     version: app.getVersion(),
     compact: !!config.compact,
     mini: !!config.mini,
+    miniShow: config.miniShow,
+    miniItems: MINI_ITEMS,
+    miniOpacity: config.miniOpacity,
     notify: !!config.notify,
     backup: !!config.backup,
     backupDir: config.backupDir || defaultBackupDir(),
@@ -176,7 +181,16 @@ const mini = new MiniWindow({
   preload: path.join(ROOT, "src", "preload.cjs"),
   file: path.join(ROOT, "src", "mini.html"),
   icon: ICON,
-  data: () => ({ icon: ICON_DATA, theme: themeOf(config), gameStart: deck.store.gameStart, profile: config.profiles.length > 1 ? config.profiles.find((p) => p.id === config.profile)?.name : "", game: deck.store.game, today: deck.store.today, total: deck.store.total, lang: deck.isCs() ? "cs" : "en" }),
+  data: () => {
+    const st = deck.store, show = config.miniShow;
+    return {
+      icon: ICON_DATA, theme: themeOf(config), gameStart: st.gameStart, game: st.game, today: st.today, total: st.total, lang: deck.isCs() ? "cs" : "en",
+      show, opacity: config.miniOpacity,
+      profile: config.profiles.find((p) => p.id === config.profile)?.name || "",
+      token: show.includes("token") ? tokenEta(st.treasureView(), st.days) : null,
+      hour: show.includes("hour") ? bestHour(st.games) : null,
+    };
+  },
 });
 const trayIcon = new TrayIcon();
 const FEED = "https://github.com/InnoXx1k/Fortnite-Chest-Counter-App/releases/download/app-latest";
@@ -334,6 +348,7 @@ ipcMain.on("setKeys", async (_e, list) => {
   await repaintKeys();
   sendKeys();
 });
+ipcMain.on("miniSize", (e, w, h) => mini.resize(e.sender, w, h));
 ipcMain.on("command", (_e, p) => deck.command(p && typeof p === "object" ? p : {}));
 ipcMain.on("app", (_e, cmd, v) => {
   if (cmd === "autostart") setAutostart(!!v);
@@ -343,6 +358,8 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "folder") shell.openPath(dir);
   else if (cmd === "compact") setCompact(!config.compact);
   else if (cmd === "mini") { mini.set(!!v); deck.pushState(); updateTray(); }
+  else if (cmd === "miniShow") { config.miniShow = cleanMiniShow(v); saveConfig(); deck.pushState(); mini.update(); }
+  else if (cmd === "miniOpacity") { config.miniOpacity = cleanMiniOpacity(v); saveConfig(); deck.pushState(); mini.update(); }
   else if (cmd === "notify") { config.notify = !!v; saveConfig(); deck.pushState(); }
   else if (cmd === "backup") { config.backup = !!v; saveConfig(); backupDaily(); deck.pushState(); }
   else if (cmd === "backupDir") pickBackupDir();

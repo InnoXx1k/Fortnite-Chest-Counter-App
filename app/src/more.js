@@ -148,3 +148,52 @@ export async function postDiscord(url, png, text) {
   const r = await fetch(url, { method: "POST", body: fd });
   return r.ok;
 }
+
+// ---------- mini window: what it shows ----------
+
+export const MINI_ITEMS = ["today", "total", "timer", "pace", "profile", "token", "hour"];
+export const MINI_DEFAULT = ["today", "total", "timer"];
+
+/** Only known items, in the fixed order, no duplicates. */
+export function cleanMiniShow(list) {
+  if (!Array.isArray(list)) return [...MINI_DEFAULT];
+  return MINI_ITEMS.filter((id) => list.includes(id));
+}
+
+/** Background opacity of the mini window in percent (10 to 100). */
+export function cleanMiniOpacity(v) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(100, Math.max(10, n)) : 45;
+}
+
+/** Average chests per played day over the last 30 played days. */
+export function chestsPerDay(days) {
+  const k = Object.keys(days || {}).sort().slice(-30);
+  return k.length ? k.reduce((s, d) => s + (days[d] || 0), 0) / k.length : 0;
+}
+
+/**
+ * Token prediction: chests until a token drops with 50 % chance, and about how many days that is.
+ * null when there are no odds; { active: true } when all tokens are already found.
+ */
+export function tokenEta(view, days) {
+  const c = view?.cats?.find((x) => x.token);
+  if (!c) return null;
+  if (c.full) return { active: true };
+  if (!c.median) return null;
+  const pd = chestsPerDay(days);
+  return { chests: c.median, days: pd ? Math.ceil(c.median / pd) : null };
+}
+
+/** Hour of day with the most chests per game (needs 3+ games in that hour); games are timed by their middle. */
+export function bestHour(games) {
+  const ch = new Array(24).fill(0), gn = new Array(24).fill(0);
+  for (const g of games || []) {
+    const h = new Date(g.t - (g.d || 0) / 2).getHours();
+    ch[h] += g.n || 0;
+    gn[h]++;
+  }
+  let best = -1, avg = 0;
+  for (let i = 0; i < 24; i++) if (gn[i] >= 3 && ch[i] / gn[i] > avg) { avg = ch[i] / gn[i]; best = i; }
+  return best < 0 ? null : { hour: best, avg: Math.round(avg * 10) / 10 };
+}

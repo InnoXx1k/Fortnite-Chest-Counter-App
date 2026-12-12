@@ -2,6 +2,11 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.3.0
+- **Mini window, your way**: pick what it shows (today, total, game timer, pace, profile, token prediction, best hour) and how see-through it is (Settings → Mini window). It is more transparent by default and resizes itself to fit.
+- **Token prediction** (Treasures tab, folded card): for every treasure, how many chests it takes on average and about how many days that is at your usual pace.
+- **Best hour** (History tab, folded card): a 24-hour chart of your chests, with the hour where you get the most chests per game.
+
 ## 1.2.3
 - The update pop-up now shows right after start, as soon as a new version is found (before, the installed app first downloaded the update in the background and only then asked). "Update" downloads it and restarts into the new version; "Later" downloads it quietly and installs it when you close the app (if automatic updates are on).
 

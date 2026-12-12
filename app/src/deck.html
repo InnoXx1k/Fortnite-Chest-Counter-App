@@ -55,6 +55,9 @@ details[open] summary::before{content:"▾ "}
 .langSw button{background:var(--btn);color:var(--mut);border:0;padding:5px 14px;font:inherit;font-weight:600;cursor:pointer}
 .langSw button.on{background:var(--acc);color:#1b1b1b}
 .chk{display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer}
+.miniSet{margin:6px 0 0 26px;display:none}.miniSet.on{display:block}
+.miniItems{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin:2px 0 6px}.miniItems .chk{margin-top:2px;font-size:12px}
+#miniOp{width:100%;accent-color:var(--acc)}
 .ver{color:var(--mut);font-size:11px;margin-top:12px}
 .bar{display:grid;grid-template-columns:40px 40px 1fr;gap:6px;margin:0 0 12px;max-width:210px;margin-left:auto;margin-right:auto}
 .bar button{height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--btn);color:var(--txt);font:600 13px "Segoe UI",Arial;cursor:pointer}
@@ -112,6 +115,8 @@ body.collapsed #strip{display:flex}
 <div class="langSw" id="langSw"><button data-l="cs">CZ</button><button data-l="en">EN</button></div>
 <label class="chk" id="autoRow"><input type="checkbox" id="auto"><span id="t-auto"></span></label>
 <label class="chk"><input type="checkbox" id="mini"><span id="t-mini"></span></label>
+<div class="miniSet" id="miniSet"><div class="note" id="t-miniShow"></div><div class="miniItems" id="miniItems"></div>
+<div class="note" id="t-miniOp"></div><input type="range" id="miniOp" min="0" max="90" step="5"></div>
 <label class="chk"><input type="checkbox" id="notify"><span id="t-notify"></span></label>
 <div class="sec"><h4 id="t-look"></h4>
 <select class="sel" id="theme"></select>
@@ -151,7 +156,7 @@ reset:"Vynulovat vše",sure:"Opravdu? Klikni znovu",
 hint:"Levé kliknutí = přidat, pravé = odebrat. Podržení levého na chestce = uložit hru a začít novou.",
 hintEdit:"Přetažením změníš pořadí, dole vybereš, co klávesa dělá, ✕ ji odebere.",
 counter:"📦 Počítadlo chestek",save:"💾 Uložit hru",tPlus:"+1 chestka",tMinus:"−1 chestka",tSave:"Uloží aktuální hru do historie a začne novou",compact:"Kompaktní režim: jen klávesy, bez statistik (klikni znovu pro návrat)",
-mini:"Mini okno navrchu (počet chestek přes hru)",notify:"Upozornění Windows (rekord, milník, vzácný poklad)",bk:"Zálohy",backup:"Automaticky zálohovat jednou denně",bkDir:"Změnit složku",bkOpen:"Otevřít",bkNow:"Zálohovat teď",bkLast:"Poslední záloha: ",bkNever:"Zatím žádná záloha.",bkKeep:" Ukládá se posledních 30 dní.",
+mini:"Mini okno navrchu (počet chestek přes hru)",miniShow:"Co v mini okně ukázat:",miniOp:"Průhlednost pozadí: {p} %",miniI:{today:"Dnes",total:"Celkem",timer:"Časovač hry",pace:"Tempo (/min)",profile:"Profil",token:"Predikce tokenu",hour:"Nejlepší hodina"},notify:"Upozornění Windows (rekord, milník, vzácný poklad)",bk:"Zálohy",backup:"Automaticky zálohovat jednou denně",bkDir:"Změnit složku",bkOpen:"Otevřít",bkNow:"Zálohovat teď",bkLast:"Poslední záloha: ",bkNever:"Zatím žádná záloha.",bkKeep:" Ukládá se posledních 30 dní.",
 up:"Aktualizace",updates:"Automaticky stahovat aktualizace",upCheck:"Zkontrolovat teď",upNo:"Automatické aktualizace fungují jen v nainstalované verzi (instalátor). Tahle verze z zipu se neaktualizuje sama.",
 upIdle:"",upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",upAvail:"Je dostupná nová verze {v}.",upDl:"Stáhnout a aktualizovat",upGet:"Stáhnout z GitHubu",upManual:"Je dostupná nová verze {v}. Stáhni nový zip z GitHubu, data zůstanou.",tipC:"Levé kliknutí = +1 chestka · pravé = −1 · podržení levého = uložit hru a začít novou",tipT:"Levé kliknutí = poklad padl · pravé = vzít poslední zpět",ver:"verze",
 collapse:"Skrýt panel",expand:"Zobrazit panel",idle:"Hra neběží",perMin:"/min",gnote:"📝 Poznámka k této hře (duo s Pepou…)",profTip:"Profil: každý má vlastní statistiky. Hru zapsanou do špatného profilu přesuneš v Historii (🎁 u hry).",
@@ -168,7 +173,7 @@ reset:"Reset all",sure:"Sure? Click again",
 hint:"Left click = add, right click = remove. Hold left click on the chest = save the game and start a new one.",
 hintEdit:"Drag to reorder, pick what a key does below it, ✕ removes it.",
 counter:"📦 Chest counter",save:"💾 Save game",tPlus:"+1 chest",tMinus:"−1 chest",tSave:"Saves the current game to the history and starts a new one",compact:"Compact mode: keys only, no stats (click again to go back)",
-mini:"Mini window on top (chest count over the game)",notify:"Windows notifications (record, milestone, rare treasure)",bk:"Backups",backup:"Back up automatically once a day",bkDir:"Change folder",bkOpen:"Open",bkNow:"Back up now",bkLast:"Last backup: ",bkNever:"No backup yet.",bkKeep:" The last 30 days are kept.",
+mini:"Mini window on top (chest count over the game)",miniShow:"Show in the mini window:",miniOp:"Background transparency: {p} %",miniI:{today:"Today",total:"Total",timer:"Game timer",pace:"Pace (/min)",profile:"Profile",token:"Token prediction",hour:"Best hour"},notify:"Windows notifications (record, milestone, rare treasure)",bk:"Backups",backup:"Back up automatically once a day",bkDir:"Change folder",bkOpen:"Open",bkNow:"Back up now",bkLast:"Last backup: ",bkNever:"No backup yet.",bkKeep:" The last 30 days are kept.",
 up:"Updates",updates:"Download updates automatically",upCheck:"Check now",upNo:"Automatic updates work only in the installed version (setup). This zip version doesn't update itself.",
 upIdle:"",upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",upAvail:"A new version {v} is available.",upDl:"Download and update",upGet:"Download from GitHub",upManual:"A new version {v} is available. Download the new zip from GitHub, your data stays.",tipC:"Left click = +1 chest · right click = −1 · hold left click = save the game and start a new one",tipT:"Left click = treasure dropped · right click = take the last one back",ver:"version",
 collapse:"Hide panel",expand:"Show panel",idle:"No game running",perMin:"/min",gnote:"📝 Note for this game (duo with Pepa…)",profTip:"Profile: each has its own stats. Move a game logged in the wrong profile under History (🎁 next to the game).",
@@ -280,6 +285,17 @@ $("bMinus").addEventListener("click",function(){cc.app("minus")});
 $("bSave").addEventListener("click",function(){cc.app("endGame")});
 $("compactBtn").addEventListener("click",function(){cc.app("compact")});
 $("mini").addEventListener("change",function(){cc.app("mini",this.checked)});
+var miniOpT=null;
+$("miniOp").addEventListener("input",function(){var v=+this.value;$("t-miniOp").textContent=T.miniOp.replace("{p}",v);clearTimeout(miniOpT);miniOpT=setTimeout(function(){cc.app("miniOpacity",100-v)},120)});
+function miniItems(s){
+  var box=$("miniItems"),key=(s.miniItems||[]).join()+"|"+(s.miniShow||[]).join()+"|"+lang;
+  if(box.dataset.k===key)return;box.dataset.k=key;box.textContent="";
+  (s.miniItems||[]).forEach(function(id){
+    var l=document.createElement("label");l.className="chk";var c=document.createElement("input");c.type="checkbox";c.checked=(s.miniShow||[]).indexOf(id)>=0;
+    c.addEventListener("change",function(){var on=[].slice.call(box.querySelectorAll("input")).filter(function(x){return x.checked}).map(function(x){return x.dataset.id});cc.app("miniShow",on)});
+    c.dataset.id=id;var sp=document.createElement("span");sp.textContent=(T.miniI||{})[id]||id;l.appendChild(c);l.appendChild(sp);box.appendChild(l);
+  });
+}
 $("notify").addEventListener("change",function(){cc.app("notify",this.checked)});
 $("backup").addEventListener("change",function(){cc.app("backup",this.checked)});
 $("updates").addEventListener("change",function(){cc.app("updates",this.checked)});
@@ -375,7 +391,9 @@ function tick(){
 setInterval(tick,1000);
 function appSettings(s){
   $("compactBtn").classList.toggle("on",!!s.compact);
-  $("mini").checked=!!s.mini;$("notify").checked=!!s.notify;$("backup").checked=!!s.backup;
+  $("mini").checked=!!s.mini;$("miniSet").classList.toggle("on",!!s.mini);miniItems(s);$("t-miniShow").textContent=T.miniShow;
+  if(document.activeElement!==$("miniOp")){$("miniOp").value=100-(s.miniOpacity||45);$("t-miniOp").textContent=T.miniOp.replace("{p}",100-(s.miniOpacity||45))}
+$("notify").checked=!!s.notify;$("backup").checked=!!s.backup;
   $("bkPath").textContent=s.backupDir||"";
   $("bkLast").textContent=(s.backupLast?T.bkLast+new Date(s.backupLast).toLocaleString(lang==="cs"?"cs-CZ":"en-GB"):T.bkNever)+T.bkKeep;
   $("updates").checked=!!s.updates;$("updRow").style.display=s.canUpdate?"":"none";$("upCheck").style.display="";
