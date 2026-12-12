@@ -1,8 +1,12 @@
+<img src="docs/images/icon.png" alt="" width="96" align="right">
+
 # Fortnite Chest Counter (desktop app)
 
 A standalone Windows app for counting the Fortnite chests you open and logging rare treasure drops. No Stream Deck needed: the keys are on screen, and global hotkeys work while you play. You also get the full stats page, an OBS overlay and (optionally) Twitch chat commands.
 
 Looking for the Stream Deck plugin? It lives in its own repository: **[Fortnite-Chest-Counter-Stream-Deck-Plugin](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin)**.
+
+<img src="docs/images/app-panel-mini.png" alt="The app's key panel and the mini window" width="470">
 
 Author: [InnoXx1k](https://github.com/InnoXx1k)
 
@@ -12,6 +16,7 @@ Author: [InnoXx1k](https://github.com/InnoXx1k)
 
 **Requirements:** Windows 10 or later (64-bit).
 
+- [Screenshots](#screenshots)
 - [Download and install](#download-and-install)
 - [Using the app](#using-the-app)
 - [Moving from the Stream Deck plugin](#moving-from-the-stream-deck-plugin)
@@ -21,6 +26,16 @@ Author: [InnoXx1k](https://github.com/InnoXx1k)
 - [Troubleshooting](#troubleshooting)
 - [Support](#support)
 - [Building from source](#building-from-source)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Stats page](docs/images/02-dashboard.jpg) | ![Records and milestones](docs/images/03-records.jpg) |
+| ![Treasures](docs/images/04-treasures.jpg) | ![Wrapped](docs/images/05-wrapped.jpg) |
+| ![OBS overlay](docs/images/06-overlay.jpg) | ![Twitch chat](docs/images/07-twitch.jpg) |
+
+The stats page, overlay and Twitch work the same in the app and in the Stream Deck plugin.
 
 ## Download and install
 
