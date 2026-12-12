@@ -2,6 +2,12 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.2.2
+- **Update pop-up**: when a newer version exists, the app asks on start. The installed app downloads it and restarts into the new version; the zip version opens the download page.
+- Updates never touch your data: it lives in `%APPDATA%\Fortnite Chest Counter`, which the installer and uninstaller leave alone. On top of that every profile is backed up to `update-backups` right before an update installs (the last 10 are kept).
+- The data is always saved when the app closes, even right after a click.
+- Updates are checked even with automatic downloads off; then the app asks first.
+
 ## 1.2.1
 - The Windows notification for a token drop now says **MAX WIN**.
 

@@ -1,6 +1,15 @@
 // Texts of the app's own windows, tray and dialogs (the stats page has its own).
 const D = {
   cs: {
+    upAsk: (v, cur) => `Je dostupná nová verze ${v} (máš ${cur}). Aktualizovat?`,
+    upReadyAsk: (v) => `Verze ${v} je stažená. Restartovat a aktualizovat teď?`,
+    upSafe: "Tvoje data (hry, chestky, poklady, profily i nastavení) zůstanou, jak jsou. Před instalací se navíc udělá záloha.",
+    upManual: "Stáhni nový zip z GitHubu a rozbal ho přes tu starou složku (nebo vedle). Data jsou uložená zvlášť v AppData, takže o nic nepřijdeš.",
+    upYes: "Aktualizovat",
+    upRestart: "Restartovat a aktualizovat",
+    upOnQuit: "Až při zavření",
+    upOpen: "Otevřít stránku ke stažení",
+    upLater: "Později",
     compact: "Kompaktní režim (jen klávesy)",
     soundPick: "Vyber zvuk (mp3, wav, ogg, m4a, max. 5 MB)",
     soundBad: "Tenhle soubor nejde použít. Vyber mp3, wav, ogg nebo m4a do 5 MB.",
@@ -44,6 +53,15 @@ const D = {
     portDetail: (url) => `Aplikace běží, jen na jiné adrese. OBS overlay je teď na:\n${url}\n\nAž plugin vypneš a aplikaci restartuješ, vrátí se na obvyklou adresu.`,
   },
   en: {
+    upAsk: (v, cur) => `A new version ${v} is available (you have ${cur}). Update?`,
+    upReadyAsk: (v) => `Version ${v} is downloaded. Restart and update now?`,
+    upSafe: "Your data (games, chests, treasures, profiles and settings) stays as it is. A backup is made right before installing, too.",
+    upManual: "Download the new zip from GitHub and extract it over the old folder (or next to it). Your data is kept separately in AppData, so nothing is lost.",
+    upYes: "Update",
+    upRestart: "Restart and update",
+    upOnQuit: "When I close the app",
+    upOpen: "Open the download page",
+    upLater: "Later",
     compact: "Compact mode (keys only)",
     soundPick: "Pick a sound (mp3, wav, ogg, m4a, up to 5 MB)",
     soundBad: "This file can't be used. Pick an mp3, wav, ogg or m4a up to 5 MB.",

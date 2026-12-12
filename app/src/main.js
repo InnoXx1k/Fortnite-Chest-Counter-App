@@ -179,7 +179,42 @@ const mini = new MiniWindow({
   data: () => ({ icon: ICON_DATA, theme: themeOf(config), gameStart: deck.store.gameStart, profile: config.profiles.length > 1 ? config.profiles.find((p) => p.id === config.profile)?.name : "", game: deck.store.game, today: deck.store.today, total: deck.store.total, lang: deck.isCs() ? "cs" : "en" }),
 });
 const trayIcon = new TrayIcon();
-const updater = new Updater({ log, onStatus: () => { deck.pushState(); updateTray(); } });
+const FEED = "https://github.com/InnoXx1k/Fortnite-Chest-Counter-App/releases/download/app-latest";
+const DOWNLOAD_PAGE = "https://github.com/InnoXx1k/Fortnite-Chest-Counter-App/releases/latest";
+const ask = async (message, detail, yes, no) => {
+  const r = await dialog.showMessageBox(win?.isVisible() ? win : undefined, { type: "info", title: "Fortnite Chest Counter", message, detail, buttons: [yes, no], defaultId: 0, cancelId: 1, noLink: true });
+  return r.response === 0;
+};
+const updater = new Updater({
+  log,
+  feed: FEED,
+  auto: () => config.updates,
+  onStatus: () => { deck.pushState(); updateTray(); },
+  askDownload: (v) => { const t = T(); return ask(t.upAsk(v, app.getVersion()), t.upSafe, t.upYes, t.upLater); },
+  askInstall: (v) => { const t = T(); return ask(t.upReadyAsk(v), t.upSafe, t.upRestart, t.upOnQuit); },
+  askManual: async (v) => { const t = T(); if (await ask(t.upAsk(v, app.getVersion()), t.upManual, t.upOpen, t.upLater)) shell.openExternal(DOWNLOAD_PAGE); },
+  beforeInstall: async () => backupBeforeUpdate(),
+});
+
+/**
+ * Right before an update installs: every profile is saved and copied to update-backups (the last 10 stay).
+ * The data itself lives in %APPDATA%, which the installer never touches, so this is only a safety net.
+ */
+function backupBeforeUpdate() {
+  try { deck.store.flush(); } catch {} // writes the file right away
+  const to = path.join(dir, "update-backups");
+  fs.mkdirSync(to, { recursive: true });
+  const stamp = `${app.getVersion()}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}`;
+  for (const p of config.profiles) {
+    const f = profileFile(dir, p.id);
+    if (fs.existsSync(f)) fs.copyFileSync(f, path.join(to, `${p.id}-${stamp}.json`));
+  }
+  if (fs.existsSync(CONFIG)) fs.copyFileSync(CONFIG, path.join(to, `app-${stamp}.json`));
+  const files = fs.readdirSync(to).sort((a, b) => fs.statSync(path.join(to, b)).mtimeMs - fs.statSync(path.join(to, a)).mtimeMs);
+  const keep = (config.profiles.length + 1) * 10;
+  for (const f of files.slice(keep)) { try { fs.unlinkSync(path.join(to, f)); } catch {} }
+  log("info", "backup before update " + stamp);
+}
 
 // celebrations reach the mini window, and (if on) Windows notifications
 deck.store.onChange((info) => {
@@ -313,7 +348,8 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "backupDir") pickBackupDir();
   else if (cmd === "backupNow") backupNow(true);
   else if (cmd === "backupOpen") { const d = config.backupDir || defaultBackupDir(); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); }
-  else if (cmd === "updates") { config.updates = !!v; saveConfig(); if (config.updates) { updater.start().catch((e) => log("warn", "updater", e)); updater.check(); } else updater.stop(); deck.pushState(); }
+  else if (cmd === "updates") { config.updates = !!v; saveConfig(); updater.setAuto(config.updates); if (config.updates) updater.check(); deck.pushState(); }
+  else if (cmd === "updateDownload") { if (updater.status.state === "manual") shell.openExternal(DOWNLOAD_PAGE); else updater.download(true); }
   else if (cmd === "updateCheck") updater.check();
   else if (cmd === "updateInstall") { quitting = true; updater.install(); }
   else if (cmd === "collapse") { config.sideCollapsed = !config.sideCollapsed; if (config.compact) config.sideCollapsed = false; saveConfig(); layout(); deck.pushState(); }
@@ -632,7 +668,13 @@ async function importFromPlugin(beforeStart) {
 
 app.on("second-instance", showWindow);
 app.on("window-all-closed", () => {}); // stays in the tray
-app.on("before-quit", () => { quitting = true; });
+app.on("before-quit", () => {
+  quitting = true;
+  // nothing may wait in the 250 ms save timer when the app closes
+  try { deck.store.flush(); } catch {}
+  // a downloaded update installs on quit: back up first
+  if (updater.status.state === "ready") { try { backupBeforeUpdate(); } catch (e) { log("warn", "backup before update", e); } }
+});
 app.on("will-quit", () => {
   try { deck.stop(); } catch {}
   try { trayIcon.destroy(); mini.close(); } catch {}
@@ -649,7 +691,7 @@ app.whenReady().then(async () => {
   createWindow(process.argv.includes("--hidden"));
   if (config.mini) mini.open();
   backupDaily();
-  if (config.updates) updater.start().catch((e) => log("warn", "updater", e));
+  updater.start().catch((e) => log("warn", "updater", e)); // always checks; downloads by itself only if allowed
   if (deck.server.port !== PLUGIN_PORT) {
     log("warn", `port ${PLUGIN_PORT} busy, stats on ${deck.server.port}`);
     const t = T();

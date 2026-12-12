@@ -148,12 +148,26 @@ export function canUpdate() {
   return app.isPackaged && process.platform === "win32" && fs.existsSync(path.join(process.resourcesPath, "app-update.yml"));
 }
 
+/** 1.2.10 > 1.2.9 */
+export function newer(a, b) {
+  const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  return false;
+}
+
+/**
+ * Installed app (setup .exe): electron-updater downloads and installs. ctx.ask*() show the pop-ups,
+ * ctx.beforeInstall() saves the data and makes a backup right before the installer runs.
+ * Zip / portable: only reads the version on GitHub and points to the download page.
+ */
 export class Updater {
   constructor(ctx) {
-    this.ctx = ctx; // { log, onStatus(status) }
+    this.ctx = ctx; // { log, onStatus, feed, auto(), askDownload(v), askInstall(v), askManual(v), beforeInstall() }
     this.status = { state: canUpdate() ? "idle" : "unsupported" };
     this.u = null;
     this.timer = null;
+    this.asked = new Set(); // one pop-up per version and run
+    this.installWhenReady = false;
   }
 
   _set(s) {
@@ -162,20 +176,36 @@ export class Updater {
   }
 
   async start() {
-    if (!canUpdate() || this.u) return;
+    if (this.timer) return;
+    this.timer = setInterval(() => this.check(), 6 * 3600 * 1000);
+    if (!canUpdate()) {
+      setTimeout(() => this.checkManual(), 4000);
+      return;
+    }
     const { autoUpdater } = await import("electron-updater");
     this.u = autoUpdater;
-    autoUpdater.autoDownload = true;
+    autoUpdater.autoDownload = !!this.ctx.auto();
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.logger = { info: () => {}, warn: (m) => this.ctx.log("warn", "update " + m), error: (m) => this.ctx.log("warn", "update " + m), debug: () => {} };
-    autoUpdater.on("checking-for-update", () => this._set({ state: "checking" }));
+    autoUpdater.on("checking-for-update", () => { if (this.status.state !== "downloading") this._set({ state: "checking" }); });
     autoUpdater.on("update-not-available", () => this._set({ state: "latest", at: Date.now() }));
-    autoUpdater.on("update-available", (i) => this._set({ state: "downloading", version: i.version, pct: 0 }));
+    autoUpdater.on("update-available", async (i) => {
+      if (autoUpdater.autoDownload) return this._set({ state: "downloading", version: i.version, pct: 0 });
+      this._set({ state: "available", version: i.version });
+      if (this.asked.has("d" + i.version)) return;
+      this.asked.add("d" + i.version);
+      if (await this.ctx.askDownload(i.version)) this.download(true);
+    });
     autoUpdater.on("download-progress", (p) => this._set({ state: "downloading", version: this.status.version, pct: Math.round(p.percent || 0) }));
-    autoUpdater.on("update-downloaded", (i) => this._set({ state: "ready", version: i.version }));
-    autoUpdater.on("error", (e) => { this.ctx.log("warn", "update", e); this._set({ state: "error" }); });
-    setTimeout(() => this.check(), 15000);
-    this.timer = setInterval(() => this.check(), 6 * 3600 * 1000);
+    autoUpdater.on("update-downloaded", async (i) => {
+      this._set({ state: "ready", version: i.version });
+      if (this.installWhenReady) return this.install();
+      if (this.asked.has("i" + i.version)) return;
+      this.asked.add("i" + i.version);
+      if (await this.ctx.askInstall(i.version)) this.install();
+    });
+    autoUpdater.on("error", (e) => { this.ctx.log("warn", "update", e); if (this.status.state !== "ready") this._set({ state: "error" }); });
+    setTimeout(() => this.check(), 3000);
   }
 
   stop() {
@@ -183,12 +213,44 @@ export class Updater {
     this.timer = null;
   }
 
+  setAuto(on) {
+    if (this.u) this.u.autoDownload = !!on;
+  }
+
   check() {
-    if (!this.u || this.status.state === "ready" || this.status.state === "downloading") return;
+    if (!canUpdate()) return this.checkManual();
+    if (!this.u || ["ready", "downloading"].includes(this.status.state)) return;
     this.u.checkForUpdates().catch((e) => { this.ctx.log("warn", "update check", e); this._set({ state: "error" }); });
   }
 
-  install() {
-    if (this.u && this.status.state === "ready") this.u.quitAndInstall(false, true);
+  download(install) {
+    if (!this.u) return;
+    this.installWhenReady = !!install;
+    this._set({ state: "downloading", version: this.status.version, pct: 0 });
+    this.u.downloadUpdate().catch((e) => { this.ctx.log("warn", "update download", e); this._set({ state: "error" }); });
+  }
+
+  /** Zip / portable: compare with latest.yml on GitHub. */
+  async checkManual() {
+    try {
+      const r = await fetch(this.ctx.feed + "/latest.yml", { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const v = (/^version:\s*['"]?([\d.]+)/m.exec(await r.text()) || [])[1];
+      if (!v) throw new Error("no version");
+      if (!newer(v, app.getVersion())) return this._set({ state: "latest", at: Date.now(), manual: true });
+      this._set({ state: "manual", version: v });
+      if (this.asked.has("m" + v)) return;
+      this.asked.add("m" + v);
+      await this.ctx.askManual(v);
+    } catch (e) {
+      this.ctx.log("warn", "update check (zip)", e);
+      this._set({ state: "error", manual: true });
+    }
+  }
+
+  async install() {
+    if (!this.u || this.status.state !== "ready") return;
+    try { await this.ctx.beforeInstall(); } catch (e) { this.ctx.log("warn", "before update", e); }
+    this.u.quitAndInstall(false, true);
   }
 }

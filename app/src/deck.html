@@ -153,7 +153,7 @@ hintEdit:"Přetažením změníš pořadí, dole vybereš, co klávesa dělá, �
 counter:"📦 Počítadlo chestek",save:"💾 Uložit hru",tPlus:"+1 chestka",tMinus:"−1 chestka",tSave:"Uloží aktuální hru do historie a začne novou",compact:"Kompaktní režim: jen klávesy, bez statistik (klikni znovu pro návrat)",
 mini:"Mini okno navrchu (počet chestek přes hru)",notify:"Upozornění Windows (rekord, milník, vzácný poklad)",bk:"Zálohy",backup:"Automaticky zálohovat jednou denně",bkDir:"Změnit složku",bkOpen:"Otevřít",bkNow:"Zálohovat teď",bkLast:"Poslední záloha: ",bkNever:"Zatím žádná záloha.",bkKeep:" Ukládá se posledních 30 dní.",
 up:"Aktualizace",updates:"Automaticky stahovat aktualizace",upCheck:"Zkontrolovat teď",upNo:"Automatické aktualizace fungují jen v nainstalované verzi (instalátor). Tahle verze z zipu se neaktualizuje sama.",
-upIdle:"",upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",tipC:"Levé kliknutí = +1 chestka · pravé = −1 · podržení levého = uložit hru a začít novou",tipT:"Levé kliknutí = poklad padl · pravé = vzít poslední zpět",ver:"verze",
+upIdle:"",upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",upAvail:"Je dostupná nová verze {v}.",upDl:"Stáhnout a aktualizovat",upGet:"Stáhnout z GitHubu",upManual:"Je dostupná nová verze {v}. Stáhni nový zip z GitHubu, data zůstanou.",tipC:"Levé kliknutí = +1 chestka · pravé = −1 · podržení levého = uložit hru a začít novou",tipT:"Levé kliknutí = poklad padl · pravé = vzít poslední zpět",ver:"verze",
 collapse:"Skrýt panel",expand:"Zobrazit panel",idle:"Hra neběží",perMin:"/min",gnote:"📝 Poznámka k této hře (duo s Pepou…)",profTip:"Profil: každý má vlastní statistiky. Hru zapsanou do špatného profilu přesuneš v Historii (🎁 u hry).",
 look:"Vzhled",themes:{dark:"Tmavý",black:"Černý (OLED)",blue:"Půlnoční modrý",light:"Světlý"},accents:{gold:"Zlatá",blue:"Modrá",purple:"Fialová",green:"Zelená",pink:"Růžová",red:"Červená",orange:"Oranžová"},
 snd:"Vlastní zvuky",sndNote:"Vyber vlastní soubor (mp3, wav, ogg) místo vestavěného zvuku. Hraje na stránce statistik i v OBS overlayi (overlay načti v OBS znovu). Zvuky musí být zapnuté na stránce statistik.",
@@ -170,7 +170,7 @@ hintEdit:"Drag to reorder, pick what a key does below it, ✕ removes it.",
 counter:"📦 Chest counter",save:"💾 Save game",tPlus:"+1 chest",tMinus:"−1 chest",tSave:"Saves the current game to the history and starts a new one",compact:"Compact mode: keys only, no stats (click again to go back)",
 mini:"Mini window on top (chest count over the game)",notify:"Windows notifications (record, milestone, rare treasure)",bk:"Backups",backup:"Back up automatically once a day",bkDir:"Change folder",bkOpen:"Open",bkNow:"Back up now",bkLast:"Last backup: ",bkNever:"No backup yet.",bkKeep:" The last 30 days are kept.",
 up:"Updates",updates:"Download updates automatically",upCheck:"Check now",upNo:"Automatic updates work only in the installed version (setup). This zip version doesn't update itself.",
-upIdle:"",upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",tipC:"Left click = +1 chest · right click = −1 · hold left click = save the game and start a new one",tipT:"Left click = treasure dropped · right click = take the last one back",ver:"version",
+upIdle:"",upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",upAvail:"A new version {v} is available.",upDl:"Download and update",upGet:"Download from GitHub",upManual:"A new version {v} is available. Download the new zip from GitHub, your data stays.",tipC:"Left click = +1 chest · right click = −1 · hold left click = save the game and start a new one",tipT:"Left click = treasure dropped · right click = take the last one back",ver:"version",
 collapse:"Hide panel",expand:"Show panel",idle:"No game running",perMin:"/min",gnote:"📝 Note for this game (duo with Pepa…)",profTip:"Profile: each has its own stats. Move a game logged in the wrong profile under History (🎁 next to the game).",
 look:"Look",themes:{dark:"Dark",black:"Black (OLED)",blue:"Midnight blue",light:"Light"},accents:{gold:"Gold",blue:"Blue",purple:"Purple",green:"Green",pink:"Pink",red:"Red",orange:"Orange"},
 snd:"Custom sounds",sndNote:"Pick your own file (mp3, wav, ogg) instead of a built-in sound. It plays on the stats page and in the OBS overlay (refresh the overlay in OBS). Sounds must be on on the stats page.",
@@ -287,7 +287,7 @@ $("bkDir").addEventListener("click",function(){cc.app("backupDir")});
 $("bkOpen").addEventListener("click",function(){cc.app("backupOpen")});
 $("bkNow").addEventListener("click",function(){cc.app("backupNow")});
 $("upCheck").addEventListener("click",function(){cc.app("updateCheck")});
-$("updBtn").addEventListener("click",function(){cc.app("updateInstall")});
+$("updBtn").addEventListener("click",function(){cc.app(this.dataset.cmd||"updateInstall")});
 $("colBtn").addEventListener("click",function(){cc.app("collapse")});$("expBtn").addEventListener("click",function(){cc.app("collapse")});
 $("sPlus").addEventListener("click",function(){cc.app("plus")});$("sMinus").addEventListener("click",function(){cc.app("minus")});$("sSave").addEventListener("click",function(){cc.app("endGame")});
 $("prof").addEventListener("change",function(){cc.app("profile",this.value)});
@@ -378,14 +378,20 @@ function appSettings(s){
   $("mini").checked=!!s.mini;$("notify").checked=!!s.notify;$("backup").checked=!!s.backup;
   $("bkPath").textContent=s.backupDir||"";
   $("bkLast").textContent=(s.backupLast?T.bkLast+new Date(s.backupLast).toLocaleString(lang==="cs"?"cs-CZ":"en-GB"):T.bkNever)+T.bkKeep;
-  $("updates").checked=!!s.updates;$("updRow").style.display=s.canUpdate?"":"none";$("upCheck").style.display=s.canUpdate&&s.updates?"":"none";
+  $("updates").checked=!!s.updates;$("updRow").style.display=s.canUpdate?"":"none";$("upCheck").style.display="";
   var u=s.update||{},txt="";
-  if(!s.canUpdate)txt=T.upNo;
+  if(u.state==="manual")txt=T.upManual.replace("{v}",u.version||"");
+  else if(u.state==="available")txt=T.upAvail.replace("{v}",u.version||"");
+  else if(!s.canUpdate)txt=T.upNo+(u.state==="latest"?" "+T.upLatest:"");
   else if(u.state==="checking")txt=T.upChecking;else if(u.state==="latest")txt=T.upLatest;else if(u.state==="error")txt=T.upErr;
   else if(u.state==="downloading")txt=T.upDown.replace("{v}",u.version||"").replace("{p}",u.pct||0);
   else if(u.state==="ready")txt=T.upReady.replace("{v}",u.version||"");
   $("upState").textContent=txt;
-  $("upd").style.display=u.state==="ready"?"block":"none";$("updTxt").textContent=T.upReady.replace("{v}",u.version||"");
+  var bn=u.state==="ready"||u.state==="manual"||u.state==="available";
+  $("upd").style.display=bn?"block":"none";
+  $("updTxt").textContent=(u.state==="ready"?T.upReady:T.upAvail).replace("{v}",u.version||"");
+  $("updBtn").textContent=u.state==="ready"?T.upBtn:u.state==="manual"?T.upGet:T.upDl;
+  $("updBtn").dataset.cmd=u.state==="ready"?"updateInstall":"updateDownload";
 }
 function apply(s){
   lastS=s;
