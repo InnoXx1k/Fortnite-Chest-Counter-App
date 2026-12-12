@@ -11,8 +11,10 @@ import { loadGetAsyncKeyState } from "../../src/hotkeys.js";
 import { TREASURES } from "../../src/rewards.js";
 import { texts } from "./texts.js";
 import { MiniWindow, TrayIcon, notifyFor, writeBackup, defaultBackupDir, Updater, canUpdate } from "./features.js";
+import { DEFAULT_PROFILES, MAX_PROFILES, profileFile, cleanProfileName, newProfileId, moveGameToFile, THEMES, ACCENTS, themeOf, statsCss, SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo, cleanWebhook, postDiscord } from "./more.js";
 
 const SIDE_W = 240;
+const SIDE_MIN = 52; // the panel folded away: just a thin strip
 const PLUGIN_PORT = 28999; // the Stream Deck plugin (and this app) prefer this port for the stats page
 const MAX_KEYS = 15;
 const DEFAULT_KEYS = [
@@ -69,16 +71,34 @@ function writeJson(file, obj) {
 }
 
 let firstRun = !fs.existsSync(DATA);
+fs.mkdirSync(path.join(dir, "profiles"), { recursive: true });
+const activeFile = () => profileFile(dir, config.profile);
 setHost({
   log: { error: (m, e) => log("error", m, e), warn: (m, e) => log("warn", m, e) },
-  load: async () => readJson(DATA) || readJson(DATA + ".bak") || {},
-  save: async (d) => writeJson(DATA, d),
+  load: async () => readJson(activeFile()) || readJson(activeFile() + ".bak") || {},
+  save: async (d) => writeJson(activeFile(), d),
+  profiles: () => ({ active: config.profile, list: config.profiles.map((p) => ({ id: p.id, name: p.name })) }),
+  moveGame: async (t, to) => {
+    if (to === config.profile || !config.profiles.some((p) => p.id === to)) return false;
+    return moveGameToFile(deck.store, t, profileFile(dir, to), (f) => readJson(f) || readJson(f + ".bak"), writeJson);
+  },
+  customSounds: () => Object.fromEntries(Object.entries(config.sounds).map(([id, v]) => [id, v.v])),
+  soundFile: (id) => soundInfo(dir, config.sounds, id),
+  discordReady: () => !!config.discord,
+  discord: (png, text) => (config.discord ? postDiscord(config.discord, png, text) : false),
 });
 
 const config = Object.assign(
-  { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true },
+  { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true,
+    profiles: DEFAULT_PROFILES, profile: "main", theme: "dark", accent: "gold", sounds: {}, discord: "", sideCollapsed: false },
   readJson(CONFIG) || {},
 );
+// repair what an old or hand-edited app.json may hold
+if (!Array.isArray(config.profiles) || !config.profiles.some((p) => p?.id === "main")) config.profiles = DEFAULT_PROFILES;
+config.profiles = config.profiles.filter((p) => p && /^(main|duo|trio|squad|p\d{1,3})$/.test(p.id)).map((p) => ({ id: p.id, name: cleanProfileName(p.name) || p.id })).slice(0, MAX_PROFILES);
+if (!config.profiles.some((p) => p.id === config.profile)) config.profile = "main";
+if (!config.sounds || typeof config.sounds !== "object") config.sounds = {};
+config.discord = cleanWebhook(config.discord);
 const saveConfig = () => { try { writeJson(CONFIG, config); } catch (e) { log("error", "config", e); } };
 
 // ---------- on-screen keys ----------
@@ -136,6 +156,17 @@ function appState() {
     updates: !!config.updates,
     canUpdate: canUpdate(),
     update: updater?.status || { state: "unsupported" },
+    profiles: config.profiles,
+    profile: config.profile,
+    theme: themeOf(config),
+    themes: Object.keys(THEMES),
+    accents: Object.fromEntries(Object.entries(ACCENTS).map(([k, v]) => [k, v[0]])),
+    sounds: Object.keys(config.sounds),
+    soundIds: SOUND_IDS,
+    discord: !!config.discord,
+    sideCollapsed: !!config.sideCollapsed,
+    gameStart: deck.store.gameStart,
+    gameNote: deck.store.gameNote,
   };
 }
 
@@ -145,7 +176,7 @@ const mini = new MiniWindow({
   preload: path.join(ROOT, "src", "preload.cjs"),
   file: path.join(ROOT, "src", "mini.html"),
   icon: ICON,
-  data: () => ({ icon: ICON_DATA, game: deck.store.game, today: deck.store.today, total: deck.store.total, lang: deck.isCs() ? "cs" : "en" }),
+  data: () => ({ icon: ICON_DATA, theme: themeOf(config), gameStart: deck.store.gameStart, profile: config.profiles.length > 1 ? config.profiles.find((p) => p.id === config.profile)?.name : "", game: deck.store.game, today: deck.store.today, total: deck.store.total, lang: deck.isCs() ? "cs" : "en" }),
 });
 const trayIcon = new TrayIcon();
 const updater = new Updater({ log, onStatus: () => { deck.pushState(); updateTray(); } });
@@ -164,7 +195,7 @@ deck.store.onChange((info) => {
 
 function backupNow(manual) {
   try {
-    const file = writeBackup(deck.store, config.backupDir || defaultBackupDir(), deck.isCs());
+    const file = writeBackup(deck.store, config.backupDir || defaultBackupDir(), deck.isCs(), config.profile === "main" ? "" : config.profile);
     config.backupLast = new Date().toISOString();
     saveConfig();
     deck.pushState();
@@ -285,10 +316,112 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "updates") { config.updates = !!v; saveConfig(); if (config.updates) { updater.start().catch((e) => log("warn", "updater", e)); updater.check(); } else updater.stop(); deck.pushState(); }
   else if (cmd === "updateCheck") updater.check();
   else if (cmd === "updateInstall") { quitting = true; updater.install(); }
+  else if (cmd === "collapse") { config.sideCollapsed = !config.sideCollapsed; if (config.compact) config.sideCollapsed = false; saveConfig(); layout(); deck.pushState(); }
+  else if (cmd === "profile") switchProfile(String(v || ""));
+  else if (cmd === "profileAdd") addProfile(v);
+  else if (cmd === "profileRename") renameProfile(v?.id, v?.name);
+  else if (cmd === "profileDelete") deleteProfile(String(v || ""));
+  else if (cmd === "theme") { if (THEMES[v]) { config.theme = v; saveConfig(); applyTheme(); deck.pushState(); mini.update(); } }
+  else if (cmd === "accent") { if (ACCENTS[v]) { config.accent = v; saveConfig(); applyTheme(); deck.pushState(); mini.update(); } }
+  else if (cmd === "soundPick") pickSound(String(v || ""));
+  else if (cmd === "soundReset") { if (SOUND_IDS.includes(v)) { removeSound(dir, v); delete config.sounds[v]; saveConfig(); soundsChanged(); } }
+  else if (cmd === "soundTest") { if (SOUND_IDS.includes(v)) stats?.webContents.executeJavaScript(`window.CCSound&&(CCSound.unlock(),CCSound.play(${JSON.stringify(v)}))`).catch(() => {}); }
+  else if (cmd === "discord") { const u = cleanWebhook(v); if (u || !v) { config.discord = u; saveConfig(); deck.server.broadcast(); deck.pushState(); } toSide("discordSaved", !!u || !v); }
+  else if (cmd === "discordTest") discordTest();
+  else if (cmd === "note") deck.store.setGameNote(-1, v);
   else if (cmd === "plus") deck.store.add(1);
   else if (cmd === "minus") deck.store.add(-1);
   else if (cmd === "endGame") { if (!deck.store.endGame()) for (const k of keys.filter(isCounter)) k.showAlert(); }
 });
+
+// ---------- profiles ----------
+
+async function switchProfile(id) {
+  if (id === config.profile || !config.profiles.some((p) => p.id === id)) return;
+  await deck.store.flush(); // the old profile's file is up to date
+  config.profile = id;
+  saveConfig();
+  const d = readJson(activeFile()) || readJson(activeFile() + ".bak") || {};
+  if (!Number.isFinite(Number(d.total))) d.total = 0;
+  if (!d.days || typeof d.days !== "object") d.days = {};
+  // own seasons are the same for every profile
+  if (deck.store.seasons.length) d.seasons = deck.store.seasons;
+  // hotkeys, language and Twitch stay; everything else comes from the profile
+  deck.store.session = 0;
+  deck.store.importData(d);
+  log("info", "profile " + id);
+  deck.pushState();
+  updateTray();
+}
+function addProfile(name) {
+  const n = cleanProfileName(name);
+  if (!n || config.profiles.length >= MAX_PROFILES) return;
+  config.profiles.push({ id: newProfileId(config.profiles), name: n });
+  saveConfig();
+  deck.server.broadcast();
+  deck.pushState();
+}
+function renameProfile(id, name) {
+  const p = config.profiles.find((x) => x.id === id), n = cleanProfileName(name);
+  if (!p || !n) return;
+  p.name = n;
+  saveConfig();
+  deck.server.broadcast();
+  deck.pushState();
+  updateTray();
+}
+async function deleteProfile(id) {
+  if (id === "main" || !config.profiles.some((p) => p.id === id)) return;
+  if (id === config.profile) await switchProfile("main");
+  // the file is kept aside, not deleted, so a mistake can be undone by hand
+  const f = profileFile(dir, id);
+  try { if (fs.existsSync(f)) fs.renameSync(f, f.replace(/\.json$/, `-deleted-${Date.now()}.json`)); } catch (e) { log("warn", "profile delete", e); }
+  config.profiles = config.profiles.filter((p) => p.id !== id);
+  saveConfig();
+  deck.server.broadcast();
+  deck.pushState();
+}
+
+// ---------- look, sounds, Discord ----------
+
+let cssKey = null;
+async function applyTheme() {
+  if (!stats || stats.webContents.isDestroyed()) return;
+  try {
+    if (cssKey) await stats.webContents.removeInsertedCSS(cssKey).catch(() => {});
+    cssKey = null;
+    const css = statsCss(themeOf(config));
+    if (css) cssKey = await stats.webContents.insertCSS(css);
+  } catch (e) { log("warn", "theme", e); }
+}
+
+function soundsChanged() {
+  // the stats page loads the sound list once: reload it (the OBS overlay picks them up on its next refresh)
+  stats?.webContents.reload();
+  deck.pushState();
+}
+async function pickSound(id) {
+  if (!SOUND_IDS.includes(id)) return;
+  const r = await dialog.showOpenDialog(win, { title: T().soundPick, properties: ["openFile"], filters: [{ name: "Audio", extensions: SOUND_EXT }] });
+  if (r.canceled || !r.filePaths[0]) return;
+  try {
+    const ext = saveSound(dir, id, r.filePaths[0]);
+    config.sounds[id] = { ext, v: Date.now() };
+    saveConfig();
+    soundsChanged();
+  } catch (e) {
+    dialog.showMessageBox(win, { type: "error", title: "Fortnite Chest Counter", message: T().soundBad });
+  }
+}
+async function discordTest() {
+  let ok = false;
+  try {
+    const img = await stats.webContents.executeJavaScript(`(function(){var c=document.getElementById("sumCv");return c&&c.width?c.toDataURL("image/png"):""})()`);
+    const m = /^data:image\/png;base64,(.+)$/.exec(img || "");
+    ok = !!(m && config.discord && (await postDiscord(config.discord, Buffer.from(m[1], "base64"), T().discordTest)));
+  } catch (e) { log("warn", "discord test", e); }
+  toSide("discordTested", ok);
+}
 
 // ---------- autostart ----------
 
@@ -309,9 +442,10 @@ function layout() {
   if (!win) return;
   const { width, height } = win.getContentBounds();
   const compact = !!config.compact;
-  side.setBounds({ x: 0, y: 0, width: compact ? width : SIDE_W, height });
+  const sw = compact ? width : config.sideCollapsed ? SIDE_MIN : SIDE_W;
+  side.setBounds({ x: 0, y: 0, width: sw, height });
   stats.setVisible(!compact);
-  stats.setBounds({ x: SIDE_W, y: 0, width: compact ? 0 : Math.max(0, width - SIDE_W), height });
+  stats.setBounds({ x: sw, y: 0, width: compact ? 0 : Math.max(0, width - sw), height });
 }
 
 function isAppUrl(url) {
@@ -360,6 +494,7 @@ function createWindow(hidden) {
   guardLinks(stats.webContents);
   side.webContents.loadFile(path.join(ROOT, "src", "deck.html"));
   stats.webContents.loadURL(deck.statsUrl("/"));
+  stats.webContents.on("did-finish-load", applyTheme);
   stats.webContents.on("did-fail-load", () => setTimeout(() => stats.webContents.loadURL(deck.statsUrl("/")), 1500));
   layout();
   win.on("resize", layout);
@@ -420,6 +555,7 @@ function updateTray(s = deck.state()) {
     { label: t.minus, click: () => deck.store.add(-1) },
     { label: t.endGame, click: () => deck.store.endGame() },
     { type: "separator" },
+    ...(config.profiles.length > 1 ? [{ label: t.profile, submenu: config.profiles.map((p) => ({ label: p.name, type: "radio", checked: p.id === config.profile, click: () => switchProfile(p.id) })) }] : []),
     { label: t.compact, type: "checkbox", checked: !!config.compact, click: (i) => { showWindow(); setCompact(i.checked); } },
     { label: t.mini, type: "checkbox", checked: !!config.mini, click: (i) => { mini.set(i.checked); deck.pushState(); } },
     { type: "separator" },

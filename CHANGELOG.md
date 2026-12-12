@@ -2,6 +2,16 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.2.0
+- **Profiles**: Solo, Duo, Trio and Squad out of the box, plus your own (e.g. a second account). Each has its own chests, games and records; switch in the left panel or the tray menu. A game logged in the wrong profile can be moved to another one (History → 🎁 at the game).
+- **Game notes**: a note for the game you're playing (left panel) or any saved game (🎁 window), shown in the history; search the history by note or date.
+- **Season comparison** in History: chests, games, chests per game and per day for every season (built in up to C7 S4; add newer seasons yourself).
+- **Game timer**: how long the current game runs and chests per minute, in the left panel and the mini window.
+- **Looks**: Dark, Black (OLED), Midnight blue and Light themes, seven accent colours, and thin scrollbars that match.
+- **Custom sounds**: replace any built-in sound (+1, −1, treasure, rare treasure, record, vehicle, gold outfit, token) with your own mp3 / wav / ogg file. Plays on the stats page and in the OBS overlay.
+- **Day summary to Discord** in one click through your own Discord webhook.
+- The left panel can be folded into a thin strip (⟨ / ⟩) with +, − and save game.
+
 ## 1.1.0
 - First public release of the desktop app, with every feature of the Stream Deck plugin 1.5.1.1.
 - Keys on screen (left click adds, right click removes, hold the chest key to save the game), with **−, + and Save game** buttons above them.

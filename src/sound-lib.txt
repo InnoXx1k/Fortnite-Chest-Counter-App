@@ -137,8 +137,12 @@ var BIG=(function(getC){
 
   // loudness levelling: measured loudest moment of each effect, scaled to the same target (see tools/level-sounds.mjs)
   var LEVEL=/*LEVEL*/{"tick":4.182,"minus":6,"drop":1.905,"rare":1.341,"fanfare":1,"vehicle":0.245,"gold":0.462,"token":0.292}/*END*/;
-  function play(k,opt){opt=opt||{};var c=opt.ctx||ac();if(!c)return;var fn=BIG[k]||SND[k];if(!fn)return;
+  // the user's own files (desktop app): { id: version }, served at /sounds/<id>
+  var CUSTOM={},cache={};
+  function custom(map){CUSTOM=map||{};cache={}}
+  function playFile(k,v){try{var a=cache[k];if(!a){a=cache[k]=new Audio("/sounds/"+k+"?v="+encodeURIComponent(CUSTOM[k]))}a=a.cloneNode();a.volume=Math.max(0,Math.min(1,v));a.play().catch(function(){})}catch(e){}}
+  function play(k,opt){opt=opt||{};if(CUSTOM[k]&&!opt.ctx&&!opt.builtin){playFile(k,opt.vol!=null?opt.vol:vol);return}var c=opt.ctx||ac();if(!c)return;var fn=BIG[k]||SND[k];if(!fn)return;
     var g=c.createGain();g.gain.value=(opt.vol!=null?opt.vol:vol)*(opt.raw?1:(LEVEL[k]||1));g.connect(c.destination);
     useC=c;cur=g;try{fn()}finally{cur=null;useC=null}}
-  return {play:play,unlock:ac,setVolume:function(v){vol=Math.max(0,Math.min(1,v))},getVolume:function(){return vol},ids:["tick","minus","drop","rare","fanfare","vehicle","gold","token"]};
+  return {play:play,custom:custom,unlock:ac,setVolume:function(v){vol=Math.max(0,Math.min(1,v))},getVolume:function(){return vol},ids:["tick","minus","drop","rare","fanfare","vehicle","gold","token"]};
 })();

@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld("cc", {
   command: (p) => ipcRenderer.send("command", p),
   app: (cmd, v) => ipcRenderer.send("app", String(cmd), v),
   on: (ch, fn) => {
-    if (!["keys", "image", "flash", "state", "mini", "miniFlash"].includes(ch)) return;
+    if (!["keys", "image", "flash", "state", "mini", "miniFlash", "discordSaved", "discordTested"].includes(ch)) return;
     ipcRenderer.on(ch, (_e, ...a) => fn(...a));
   },
 });

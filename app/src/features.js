@@ -28,7 +28,7 @@ export class MiniWindow {
   open() {
     if (this.win) return this.win.showInactive();
     const { config } = this.ctx;
-    const W = 210, H = 92;
+    const W = 230, H = 98;
     let b = config.miniBounds;
     // back on screen if the monitor it was on is gone
     if (b && !screen.getAllDisplays().some((d) => b.x >= d.bounds.x - 50 && b.y >= d.bounds.y - 50 && b.x < d.bounds.x + d.bounds.width - 50 && b.y < d.bounds.y + d.bounds.height - 50)) b = null;
@@ -129,14 +129,14 @@ export const defaultBackupDir = () => path.join(app.getPath("documents"), "Fortn
 const KEEP = 30;
 
 /** Writes today's backup (same file as Export → Backup on the stats page). Returns the file path. */
-export function writeBackup(store, dir, cs) {
+export function writeBackup(store, dir, cs, tag = "") {
   fs.mkdirSync(dir, { recursive: true });
-  const prefix = cs ? "chestcounter-zaloha-" : "chestcounter-backup-";
+  const prefix = (cs ? "chestcounter-zaloha-" : "chestcounter-backup-") + (tag ? tag + "-" : "");
   const file = path.join(dir, `${prefix}${dayKey()}.json`);
   const { twitch, ...data } = store.data();
   fs.writeFileSync(file, JSON.stringify({ app: "chestcounter", version: 1, exported: new Date().toISOString(), data }, null, 1));
   // keep the newest 30
-  const old = fs.readdirSync(dir).filter((f) => /^chestcounter-(zaloha|backup)-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort((a, b) => b.slice(-15).localeCompare(a.slice(-15)));
+  const old = fs.readdirSync(dir).filter((f) => f.startsWith(prefix) && /^\d{4}-\d{2}-\d{2}\.json$/.test(f.slice(prefix.length))).sort((a, b) => b.slice(-15).localeCompare(a.slice(-15)));
   for (const f of old.slice(KEEP)) { try { fs.unlinkSync(path.join(dir, f)); } catch {} }
   return file;
 }

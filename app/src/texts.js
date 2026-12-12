@@ -2,6 +2,10 @@
 const D = {
   cs: {
     compact: "Kompaktní režim (jen klávesy)",
+    soundPick: "Vyber zvuk (mp3, wav, ogg, m4a, max. 5 MB)",
+    soundBad: "Tenhle soubor nejde použít. Vyber mp3, wav, ogg nebo m4a do 5 MB.",
+    discordTest: "✅ Chest Counter je propojený s Discordem.",
+    profile: "Profil",
     mini: "Mini okno navrchu",
     miniRecord: "REKORD!",
     backupFail: "Zálohu se nepodařilo uložit.",
@@ -41,6 +45,10 @@ const D = {
   },
   en: {
     compact: "Compact mode (keys only)",
+    soundPick: "Pick a sound (mp3, wav, ogg, m4a, up to 5 MB)",
+    soundBad: "This file can't be used. Pick an mp3, wav, ogg or m4a up to 5 MB.",
+    discordTest: "✅ Chest Counter is connected to Discord.",
+    profile: "Profile",
     mini: "Mini window on top",
     miniRecord: "RECORD!",
     backupFail: "The backup could not be saved.",

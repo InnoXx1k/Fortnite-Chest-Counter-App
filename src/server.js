@@ -1,4 +1,5 @@
 import http from "node:http";
+import fs from "node:fs";
 import { effectiveLang } from "./lang.js";
 import { host } from "./host.js";
 import statsHtml from "./stats.html";
@@ -30,6 +31,9 @@ export class StatsServer {
     if (this.twitch) s.twitch = this.twitch.view();
     s.lang = effectiveLang(this.store);
     s.langSet = this.store.lang;
+    // desktop app extras (the Stream Deck plugin has none of these)
+    try { s.profiles = host.profiles ? host.profiles() : null; } catch { s.profiles = null; }
+    try { s.discord = host.discordReady ? !!host.discordReady() : null; } catch { s.discord = null; }
     return s;
   }
 
@@ -117,7 +121,20 @@ export class StatsServer {
       res.end(statsHtml);
     } else if (req.method === "GET" && url === "/sound.js") {
       res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
-      res.end(soundJs);
+      let custom = {};
+      try { custom = (host.customSounds && host.customSounds()) || {}; } catch {}
+      res.end(soundJs + `\nif(window.CCSound&&CCSound.custom)CCSound.custom(${JSON.stringify(custom)});\n`);
+    } else if (req.method === "GET" && url.startsWith("/sounds/")) {
+      // the user's own sound files (desktop app)
+      const id = url.slice(8);
+      let f = null;
+      try { f = /^[a-z]{2,12}$/.test(id) && host.soundFile ? host.soundFile(id) : null; } catch {}
+      if (!f) { res.writeHead(404).end("not found"); return; }
+      fs.readFile(f.file, (err, buf) => {
+        if (err) { res.writeHead(404).end("not found"); return; }
+        res.writeHead(200, { "content-type": f.type, "cache-control": "no-store" });
+        res.end(buf);
+      });
     } else if (req.method === "GET" && url === "/overlay") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       res.end(overlayHtml);
@@ -147,7 +164,7 @@ export class StatsServer {
       res.write(`retry: 2000\ndata: ${JSON.stringify(this.payload())}\n\n`);
       this.clients.add(res);
       req.on("close", () => this.clients.delete(res));
-    } else if (req.method === "POST" && (url === "/api/add" || url === "/api/treasure" || url === "/api/game" || url === "/api/import" || url === "/api/twitch" || url === "/api/lang")) {
+    } else if (req.method === "POST" && (url === "/api/add" || url === "/api/treasure" || url === "/api/game" || url === "/api/import" || url === "/api/twitch" || url === "/api/lang" || url === "/api/seasons" || url === "/api/discord")) {
       const origin = req.headers.origin;
       if (origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) {
         res.writeHead(403).end("forbidden");
@@ -156,7 +173,7 @@ export class StatsServer {
       let body = "";
       req.on("data", (d) => {
         body += d;
-        if (body.length > (url === "/api/import" ? 5000000 : 1000)) req.destroy();
+        if (body.length > (url === "/api/import" || url === "/api/discord" ? 8000000 : url === "/api/seasons" ? 10000 : 1000)) req.destroy();
       });
       req.on("end", () => {
         let p = {};
@@ -164,7 +181,21 @@ export class StatsServer {
           p = JSON.parse(body) || {};
         } catch {}
         let ok = true;
-        if (url === "/api/lang") {
+        if (url === "/api/discord") {
+          const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(p.png || ""));
+          if (!m || !host.discord) { res.writeHead(400).end(); return; }
+          Promise.resolve(host.discord(Buffer.from(m[1], "base64"), String(p.text || "").slice(0, 300)))
+            .then((r) => res.writeHead(r ? 204 : 502).end(), () => res.writeHead(502).end());
+          return;
+        }
+        if (url === "/api/game" && p.cmd === "move") {
+          if (!host.moveGame) { res.writeHead(400).end(); return; }
+          Promise.resolve(host.moveGame(p.t, String(p.to || ""))).then((r) => res.writeHead(r ? 204 : 400).end(), () => res.writeHead(400).end());
+          return;
+        }
+        if (url === "/api/seasons") {
+          ok = Array.isArray(p.seasons) && this.store.setSeasons(p.seasons);
+        } else if (url === "/api/lang") {
           ok = p.lang === "cs" || p.lang === "en" || p.lang === "";
           if (ok) this.store.setLang(p.lang);
         } else if (url === "/api/twitch") {
@@ -187,6 +218,7 @@ export class StatsServer {
           else if (p.cmd === "set") ok = this.store.setGameCount(p.t, p.n);
           else if (p.cmd === "delete") ok = this.store.deleteGame(p.t);
           else if (p.cmd === "end") ok = this.store.endGame();
+          else if (p.cmd === "note") ok = this.store.setGameNote(p.t, p.note);
           else ok = false;
         } else if (p.cmd === "log") ok = this.store.logTreasure(p.id, p.game);
         else if (p.cmd === "undo") ok = this.store.undoTreasure(p.id, p.game);

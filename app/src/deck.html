@@ -6,73 +6,98 @@
 <title>Chest Counter</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#14162a;color:#d8dae8;font:13px "Segoe UI",system-ui,Arial,sans-serif;user-select:none}
-body{display:flex;flex-direction:column;border-right:1px solid #262a48}
+:root{--side:#14162a;--card:#1c1f3b;--line:#262a48;--txt:#d8dae8;--mut:#8b8fb0;--acc:#f5c542;--key:#0b0d1c;--btn:color-mix(in srgb,var(--card),var(--line) 45%);--bd:color-mix(in srgb,var(--line),var(--txt) 14%);--bd2:color-mix(in srgb,var(--line),var(--txt) 35%);--txt2:color-mix(in srgb,var(--txt),var(--mut) 30%)}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}::-webkit-scrollbar-thumb:hover{background:var(--acc)}
+html,body{margin:0;height:100%;background:var(--side);color:var(--txt);font:13px "Segoe UI",system-ui,Arial,sans-serif;user-select:none}
+body{display:flex;flex-direction:column;border-right:1px solid var(--line)}
 header{display:flex;align-items:center;gap:6px;padding:12px 14px 8px}
-header b{flex:1;min-width:0;color:#f5c542;font-size:14px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ib{background:#22264a;color:#c9cce0;border:1px solid #333a66;border-radius:6px;height:28px;padding:0 9px;font:inherit;cursor:pointer}
-.ib:hover{border-color:#5a63a8;color:#fff}
-.ib.on{background:#f5c542;border-color:#f5c542;color:#1b1b1b;font-weight:600}
+header b{flex:1;min-width:0;color:var(--acc);font-size:13px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:var(--btn);color:var(--txt2);border:1px solid var(--bd);border-radius:6px;height:28px;padding:0 9px;font:inherit;cursor:pointer}
+.ib:hover{border-color:var(--bd2);color:var(--txt)}
+header .ib{padding:0 7px}
+.ib.on{background:var(--acc);border-color:var(--acc);color:#1b1b1b;font-weight:600}
 main{flex:1;overflow:auto;padding:4px 14px 14px}
 #grid{display:grid;grid-template-columns:repeat(2,100px);gap:10px;justify-content:center}
-.key{position:relative;width:100px;height:100px;border-radius:18px;background:#0b0d1c;cursor:pointer;transition:transform .06s;box-shadow:0 2px 0 #05060e}
+.key{position:relative;width:100px;height:100px;border-radius:18px;background:var(--key);cursor:pointer;transition:transform .06s;box-shadow:0 2px 0 #05060e}
 .key img{width:100%;height:100%;display:block;border-radius:18px;pointer-events:none}
 .key.down{transform:scale(.94)}
 .key .fx{position:absolute;inset:0;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:52px;opacity:0;pointer-events:none;transition:opacity .2s}
 .key .fx.show{opacity:1}
 .key .fx.ok{background:rgba(20,120,60,.55);color:#4ade80}
 .key .fx.alert{background:rgba(120,90,0,.55);color:#facc15}
-.edit .key{cursor:grab;outline:1px dashed #5a63a8;outline-offset:2px}
+.edit .key{cursor:grab;outline:1px dashed var(--bd2);outline-offset:2px}
 .edit .key img{opacity:.75}
 .key .x{display:none;position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#7a2323;color:#fff;border:0;font:12px/22px Arial;cursor:pointer;padding:0}
-.key select{display:none;position:absolute;left:4px;right:4px;bottom:4px;font:11px "Segoe UI",Arial;background:#22264a;color:#fff;border:1px solid #5a63a8;border-radius:5px;padding:2px}
+.key select{display:none;position:absolute;left:4px;right:4px;bottom:4px;font:11px "Segoe UI",Arial;background:var(--btn);color:var(--txt);border:1px solid var(--bd2);border-radius:5px;padding:2px}
 .edit .key .x,.edit .key select{display:block}
 .key.drag{opacity:.35}
-.add{display:none;width:100px;height:100px;border-radius:18px;border:2px dashed #39407a;background:none;color:#8b91c4;font-size:34px;cursor:pointer}
-.add:hover{border-color:#f5c542;color:#f5c542}
+.add{display:none;width:100px;height:100px;border-radius:18px;border:2px dashed var(--bd);background:none;color:var(--mut);font-size:34px;cursor:pointer}
+.add:hover{border-color:var(--acc);color:var(--acc)}
 .edit .add{display:block}
-.hint{color:#8b8fb0;font-size:11.5px;line-height:1.4;margin:12px 2px 0;text-align:center}
-details{margin-top:14px;border-top:1px solid #262a48;padding-top:10px}
-summary{cursor:pointer;color:#c9cce0;font-weight:600;padding:4px 0;list-style:none}
-summary::before{content:"▸ ";color:#8b8fb0}
+.hint{color:var(--mut);font-size:11.5px;line-height:1.4;margin:12px 2px 0;text-align:center}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--txt2);font-weight:600;padding:4px 0;list-style:none}
+summary::before{content:"▸ ";color:var(--mut)}
 details[open] summary::before{content:"▾ "}
-.lbl{color:#a9adc9;margin:10px 0 4px;font-size:12px}
+.lbl{color:var(--mut);margin:10px 0 4px;font-size:12px}
 .hk{display:flex;gap:6px}
-.cap{flex:1;min-width:0;background:#22264a;color:#fff;border:1px solid #333a66;border-radius:6px;padding:5px 8px;text-align:left;font:inherit;cursor:pointer;height:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cap:hover{border-color:#5a63a8}
-.cap.rec{border-color:#f5c542;color:#f5c542;box-shadow:0 0 0 1px #f5c542 inset}
-.cap.empty{color:#8b8fb0}
-.x2{background:#22264a;color:#c9cce0;border:1px solid #333a66;border-radius:6px;width:30px;height:30px;cursor:pointer;font:inherit;padding:0}
-.note{color:#8b8fb0;font-size:11.5px;line-height:1.4;margin:6px 0}
+.cap{flex:1;min-width:0;background:var(--btn);color:var(--txt);border:1px solid var(--bd);border-radius:6px;padding:5px 8px;text-align:left;font:inherit;cursor:pointer;height:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cap:hover{border-color:var(--bd2)}
+.cap.rec{border-color:var(--acc);color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.cap.empty{color:var(--mut)}
+.x2{background:var(--btn);color:var(--txt2);border:1px solid var(--bd);border-radius:6px;width:30px;height:30px;cursor:pointer;font:inherit;padding:0}
+.note{color:var(--mut);font-size:11.5px;line-height:1.4;margin:6px 0}
 .warn{color:#ffb4a0}
 .col{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .col .ib{text-align:left;height:30px}
 .danger.armed{background:#7a2323;border-color:#c44;color:#fff}
-.langSw{display:inline-flex;border:1px solid #333a66;border-radius:6px;overflow:hidden}
-.langSw button{background:#22264a;color:#a9adc9;border:0;padding:5px 14px;font:inherit;font-weight:600;cursor:pointer}
-.langSw button.on{background:#f5c542;color:#1b1b1b}
+.langSw{display:inline-flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.langSw button{background:var(--btn);color:var(--mut);border:0;padding:5px 14px;font:inherit;font-weight:600;cursor:pointer}
+.langSw button.on{background:var(--acc);color:#1b1b1b}
 .chk{display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer}
-.ver{color:#5d6188;font-size:11px;margin-top:12px}
+.ver{color:var(--mut);font-size:11px;margin-top:12px}
 .bar{display:grid;grid-template-columns:40px 40px 1fr;gap:6px;margin:0 0 12px;max-width:210px;margin-left:auto;margin-right:auto}
-.bar button{height:34px;border-radius:8px;border:1px solid #333a66;background:#22264a;color:#fff;font:600 13px "Segoe UI",Arial;cursor:pointer}
-.bar button:hover{border-color:#f5c542}
+.bar button{height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--btn);color:var(--txt);font:600 13px "Segoe UI",Arial;cursor:pointer}
+.bar button:hover{border-color:var(--acc)}
 .bar .pm{font-size:20px;line-height:1;padding:0}
-.bar .save{background:#2a2a14;border-color:#6b5a1a;color:#f5c542;white-space:nowrap;font-size:12px;padding:0 4px}
+.bar .save{background:color-mix(in srgb,var(--acc) 12%,var(--btn));border-color:color-mix(in srgb,var(--acc) 45%,var(--bd));color:var(--acc);white-space:nowrap;font-size:12px;padding:0 4px}
 .bar button:active{transform:scale(.95)}
-.sec{margin-top:14px;padding-top:10px;border-top:1px solid #262a48}
-.sec h4{margin:0 0 4px;font-size:12px;color:#c9cce0}
-.path{color:#a9adc9;font-size:11px;word-break:break-all;margin:4px 0}
+.sec{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.sec h4{margin:0 0 4px;font-size:12px;color:var(--txt2)}
+.path{color:var(--mut);font-size:11px;word-break:break-all;margin:4px 0}
 .row2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .row2 .ib{height:28px;font-size:12px}
 .upd{display:none;margin:0 14px 10px;padding:8px 10px;border-radius:8px;background:#163a26;border:1px solid #2f7a4b;color:#c9f5d8;font-size:12px}
 .upd button{margin-top:6px;width:100%}
+.prof{margin:0 0 10px}.prof select,.inp,.sel{width:100%;height:30px;background:var(--btn);color:var(--txt);border:1px solid var(--bd);border-radius:6px;font:inherit;padding:0 8px}
+.prof select{font-weight:600}
+.timer{display:flex;justify-content:center;gap:8px;align-items:baseline;color:var(--mut);font-size:12px;margin:-4px 0 8px;font-variant-numeric:tabular-nums}
+.timer b{color:var(--txt);font-size:15px}.timer i{font-style:normal;color:var(--acc);font-weight:700}
+.gnote{width:100%;height:28px;margin:0 0 12px;background:var(--btn);color:var(--txt);border:1px solid var(--bd);border-radius:6px;font:inherit;font-size:12px;padding:0 8px}
+.gnote:focus,.inp:focus{outline:none;border-color:var(--acc)}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sw button{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw button.on{border-color:var(--txt);box-shadow:0 0 0 2px var(--side) inset}
+.snd{display:grid;grid-template-columns:1fr auto auto auto;gap:4px;align-items:center;margin:4px 0;font-size:12px}
+.snd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snd span.mine{color:var(--acc)}
+.snd .ib{height:24px;padding:0 6px;font-size:11.5px}
+.prow{display:flex;gap:4px;margin:4px 0}.prow .inp{flex:1;height:26px;font-size:12px}.prow .ib{height:26px;padding:0 7px}
+.prow.on .inp{border-color:var(--acc)}
+#strip{display:none;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
+#strip b{color:var(--acc);font-size:20px;font-variant-numeric:tabular-nums}
+#strip .ib{width:36px;padding:0;height:32px;font-size:16px}
+body.collapsed header,body.collapsed main,body.collapsed .upd{display:none!important}
+body.collapsed #strip{display:flex}
 </style>
 </head>
 <body>
-<header><b>Chest Counter</b><button class="ib" id="compactBtn">⇔</button><button class="ib" id="editBtn"></button></header>
+<div id="strip"><button class="ib" id="expBtn">⟩</button><b id="sN">0</b><button class="ib" id="sPlus">+</button><button class="ib" id="sMinus">−</button><button class="ib" id="sSave">💾</button></div>
+<header><button class="ib" id="colBtn">⟨</button><b>Chest Counter</b><button class="ib" id="compactBtn">⇔</button><button class="ib" id="editBtn"></button></header>
 <div class="upd" id="upd"><span id="updTxt"></span><button class="ib on" id="updBtn"></button></div>
 <main>
+<div class="prof" id="profRow"><select id="prof"></select></div>
 <div class="bar"><button class="pm" id="bMinus">−</button><button class="pm" id="bPlus">+</button><button class="save" id="bSave"></button></div>
+<div class="timer" id="timer"></div>
+<input class="gnote" id="gnote" maxlength="60">
 <div id="grid"></div>
 <div class="hint" id="hint"></div>
 <details id="set">
@@ -88,6 +113,15 @@ details[open] summary::before{content:"▾ "}
 <label class="chk" id="autoRow"><input type="checkbox" id="auto"><span id="t-auto"></span></label>
 <label class="chk"><input type="checkbox" id="mini"><span id="t-mini"></span></label>
 <label class="chk"><input type="checkbox" id="notify"><span id="t-notify"></span></label>
+<div class="sec"><h4 id="t-look"></h4>
+<select class="sel" id="theme"></select>
+<div class="sw" id="accents"></div></div>
+<div class="sec"><h4 id="t-snd"></h4><div class="note" id="sndNote"></div><div id="snds"></div></div>
+<div class="sec"><h4 id="t-prof"></h4><div class="note" id="profNote"></div><div id="profs"></div>
+<div class="prow"><input class="inp" id="profNew" maxlength="24"><button class="ib" id="profAdd">+</button></div></div>
+<div class="sec"><h4>Discord</h4><div class="note" id="dcNote"></div>
+<div class="prow"><input class="inp" id="dcUrl" type="password" spellcheck="false"><button class="ib" id="dcSave"></button></div>
+<div class="row2"><button class="ib" id="dcTest"></button><span class="note" id="dcState"></span></div></div>
 <div class="sec"><h4 id="t-bk"></h4>
 <label class="chk" style="margin-top:4px"><input type="checkbox" id="backup"><span id="t-backup"></span></label>
 <div class="path" id="bkPath"></div><div class="note" id="bkLast"></div>
@@ -119,7 +153,13 @@ hintEdit:"Přetažením změníš pořadí, dole vybereš, co klávesa dělá, �
 counter:"📦 Počítadlo chestek",save:"💾 Uložit hru",tPlus:"+1 chestka",tMinus:"−1 chestka",tSave:"Uloží aktuální hru do historie a začne novou",compact:"Kompaktní režim: jen klávesy, bez statistik (klikni znovu pro návrat)",
 mini:"Mini okno navrchu (počet chestek přes hru)",notify:"Upozornění Windows (rekord, milník, vzácný poklad)",bk:"Zálohy",backup:"Automaticky zálohovat jednou denně",bkDir:"Změnit složku",bkOpen:"Otevřít",bkNow:"Zálohovat teď",bkLast:"Poslední záloha: ",bkNever:"Zatím žádná záloha.",bkKeep:" Ukládá se posledních 30 dní.",
 up:"Aktualizace",updates:"Automaticky stahovat aktualizace",upCheck:"Zkontrolovat teď",upNo:"Automatické aktualizace fungují jen v nainstalované verzi (instalátor). Tahle verze z zipu se neaktualizuje sama.",
-upIdle:"",upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",tipC:"Levé kliknutí = +1 chestka · pravé = −1 · podržení levého = uložit hru a začít novou",tipT:"Levé kliknutí = poklad padl · pravé = vzít poslední zpět",ver:"verze"},
+upIdle:"",upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",tipC:"Levé kliknutí = +1 chestka · pravé = −1 · podržení levého = uložit hru a začít novou",tipT:"Levé kliknutí = poklad padl · pravé = vzít poslední zpět",ver:"verze",
+collapse:"Skrýt panel",expand:"Zobrazit panel",idle:"Hra neběží",perMin:"/min",gnote:"📝 Poznámka k této hře (duo s Pepou…)",profTip:"Profil: každý má vlastní statistiky. Hru zapsanou do špatného profilu přesuneš v Historii (🎁 u hry).",
+look:"Vzhled",themes:{dark:"Tmavý",black:"Černý (OLED)",blue:"Půlnoční modrý",light:"Světlý"},accents:{gold:"Zlatá",blue:"Modrá",purple:"Fialová",green:"Zelená",pink:"Růžová",red:"Červená",orange:"Oranžová"},
+snd:"Vlastní zvuky",sndNote:"Vyber vlastní soubor (mp3, wav, ogg) místo vestavěného zvuku. Hraje na stránce statistik i v OBS overlayi (overlay načti v OBS znovu). Zvuky musí být zapnuté na stránce statistik.",
+sndN:{tick:"+1 chestka",minus:"−1 chestka",drop:"Poklad",rare:"Vzácný poklad",fanfare:"Rekord / milník",vehicle:"Vozidlo",gold:"Zlatý outfit",token:"Token"},sndPick:"Vybrat…",sndDef:"výchozí",sndMine:"vlastní",sndPlay:"Přehrát",sndReset:"Vrátit výchozí",
+prof:"Profily",profNote:"Solo, duo, squad nebo další účty: každý profil má vlastní chestky, hry a rekordy. Hotkeys a Twitch platí pro všechny.",profNew:"Nový profil, např. 2. účet",profDel:"Smazat",profSure:"Opravdu?",profActive:"aktivní",
+dcNote:"Vlož adresu webhooku z Discordu (Nastavení serveru → Integrace → Webhooky → Nový webhook → Kopírovat URL). Pak u Souhrnu dne klikneš na 📤 Na Discord.",dcSave:"Uložit",dcSaved:"Uloženo ✓",dcBad:"Tohle není adresa Discord webhooku",dcTest:"Poslat zkoušku",dcOk:"Odesláno ✓",dcErr:"Nepovedlo se odeslat",dcOff:"Webhook není nastavený.",dcOn:"Webhook je nastavený."},
 en:{edit:"Edit",done:"Done",set:"Settings",plus:"+1 hotkey",minus:"−1 hotkey",press:"Press keys…",none:"Not set",clear:"Clear",
 note:"Click a field and press a key (optionally with Ctrl / Alt / Shift). Works while your game is focused. Tap = +1 chest. HOLD the +1 hotkey (about 0.7 s) to save the game and start a new one.",
 mac:"Global hotkeys work on Windows only. The buttons in the app work everywhere.",err:"Global hotkeys could not be started. Try setting them again or restart the app.",
@@ -130,7 +170,13 @@ hintEdit:"Drag to reorder, pick what a key does below it, ✕ removes it.",
 counter:"📦 Chest counter",save:"💾 Save game",tPlus:"+1 chest",tMinus:"−1 chest",tSave:"Saves the current game to the history and starts a new one",compact:"Compact mode: keys only, no stats (click again to go back)",
 mini:"Mini window on top (chest count over the game)",notify:"Windows notifications (record, milestone, rare treasure)",bk:"Backups",backup:"Back up automatically once a day",bkDir:"Change folder",bkOpen:"Open",bkNow:"Back up now",bkLast:"Last backup: ",bkNever:"No backup yet.",bkKeep:" The last 30 days are kept.",
 up:"Updates",updates:"Download updates automatically",upCheck:"Check now",upNo:"Automatic updates work only in the installed version (setup). This zip version doesn't update itself.",
-upIdle:"",upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",tipC:"Left click = +1 chest · right click = −1 · hold left click = save the game and start a new one",tipT:"Left click = treasure dropped · right click = take the last one back",ver:"version"}};
+upIdle:"",upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",tipC:"Left click = +1 chest · right click = −1 · hold left click = save the game and start a new one",tipT:"Left click = treasure dropped · right click = take the last one back",ver:"version",
+collapse:"Hide panel",expand:"Show panel",idle:"No game running",perMin:"/min",gnote:"📝 Note for this game (duo with Pepa…)",profTip:"Profile: each has its own stats. Move a game logged in the wrong profile under History (🎁 next to the game).",
+look:"Look",themes:{dark:"Dark",black:"Black (OLED)",blue:"Midnight blue",light:"Light"},accents:{gold:"Gold",blue:"Blue",purple:"Purple",green:"Green",pink:"Pink",red:"Red",orange:"Orange"},
+snd:"Custom sounds",sndNote:"Pick your own file (mp3, wav, ogg) instead of a built-in sound. It plays on the stats page and in the OBS overlay (refresh the overlay in OBS). Sounds must be on on the stats page.",
+sndN:{tick:"+1 chest",minus:"−1 chest",drop:"Treasure",rare:"Rare treasure",fanfare:"Record / milestone",vehicle:"Vehicle",gold:"Gold outfit",token:"Token"},sndPick:"Pick…",sndDef:"default",sndMine:"custom",sndPlay:"Play",sndReset:"Back to default",
+prof:"Profiles",profNote:"Solo, duo, squad or other accounts: each profile has its own chests, games and records. Hotkeys and Twitch are shared.",profNew:"New profile, e.g. 2nd account",profDel:"Delete",profSure:"Sure?",profActive:"active",
+dcNote:"Paste a Discord webhook URL (Server settings → Integrations → Webhooks → New webhook → Copy URL). Then click 📤 To Discord at the Day summary.",dcSave:"Save",dcSaved:"Saved ✓",dcBad:"This isn't a Discord webhook URL",dcTest:"Send a test",dcOk:"Sent ✓",dcErr:"Couldn't send",dcOff:"No webhook set.",dcOn:"Webhook is set."}};
 var lang="en",T=D.en,keys=[],treasures=[],imgs={},editing=false,lastS=null,recording=null,hk={plus:null,minus:null};
 function $(id){return document.getElementById(id)}
 
@@ -242,6 +288,19 @@ $("bkOpen").addEventListener("click",function(){cc.app("backupOpen")});
 $("bkNow").addEventListener("click",function(){cc.app("backupNow")});
 $("upCheck").addEventListener("click",function(){cc.app("updateCheck")});
 $("updBtn").addEventListener("click",function(){cc.app("updateInstall")});
+$("colBtn").addEventListener("click",function(){cc.app("collapse")});$("expBtn").addEventListener("click",function(){cc.app("collapse")});
+$("sPlus").addEventListener("click",function(){cc.app("plus")});$("sMinus").addEventListener("click",function(){cc.app("minus")});$("sSave").addEventListener("click",function(){cc.app("endGame")});
+$("prof").addEventListener("change",function(){cc.app("profile",this.value)});
+$("theme").addEventListener("change",function(){cc.app("theme",this.value)});
+var noteT=null;$("gnote").addEventListener("input",function(){var v=this.value;clearTimeout(noteT);noteT=setTimeout(function(){cc.app("note",v)},500)});
+$("gnote").addEventListener("keydown",function(e){if(e.key==="Enter")this.blur()});
+$("gnote").addEventListener("blur",function(){clearTimeout(noteT);cc.app("note",this.value)});
+$("profAdd").addEventListener("click",function(){var v=$("profNew").value.trim();if(v){cc.app("profileAdd",v);$("profNew").value=""}});
+$("profNew").addEventListener("keydown",function(e){if(e.key==="Enter")$("profAdd").click()});
+$("dcSave").addEventListener("click",function(){cc.app("discord",$("dcUrl").value.trim())});
+$("dcTest").addEventListener("click",function(){$("dcState").textContent="…";cc.app("discordTest")});
+cc.on("discordSaved",function(ok){$("dcState").textContent=ok?T.dcSaved:T.dcBad;if(ok)$("dcUrl").value=""});
+cc.on("discordTested",function(ok){$("dcState").textContent=ok?T.dcOk:T.dcErr});
 $("browser").addEventListener("click",function(){cc.app("browser")});
 $("overlay").addEventListener("click",function(){cc.app("overlay");var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.overlay},1500)});
 $("import").addEventListener("click",function(){cc.app("import")});
@@ -253,7 +312,7 @@ $("reset").addEventListener("click",function(){
   else{b.classList.add("armed");b.textContent=T.sure;armTimer=setTimeout(function(){b.classList.remove("armed");b.textContent=T.reset},4000)}
 });
 function texts(){
-  $("editBtn").textContent=editing?T.done:"✎ "+T.edit;$("t-set").textContent="⚙ "+T.set;
+  $("editBtn").textContent=editing?T.done:"✎";$("editBtn").title=T.edit;$("t-set").textContent="⚙ "+T.set;
   $("t-plus").textContent=T.plus;$("t-minus").textContent=T.minus;$("note").textContent=T.note;
   $("x-plus").title=$("x-minus").title=T.clear;$("t-lang").textContent=T.lang;$("t-auto").textContent=T.auto;
   $("browser").textContent=T.browser;$("overlay").textContent=T.overlay;$("import").textContent=T.imp;$("folder").textContent=T.folder;
@@ -264,8 +323,56 @@ function texts(){
   $("t-mini").textContent=T.mini;$("t-notify").textContent=T.notify;$("t-bk").textContent=T.bk;$("t-backup").textContent=T.backup;
   $("bkDir").textContent=T.bkDir;$("bkOpen").textContent=T.bkOpen;$("bkNow").textContent=T.bkNow;
   $("t-up").textContent=T.up;$("t-updates").textContent=T.updates;$("upCheck").textContent=T.upCheck;$("updBtn").textContent=T.upBtn;
-  if(lastS)appSettings(lastS);
+  $("colBtn").title=T.collapse;$("expBtn").title=T.expand;$("sPlus").title=T.tPlus;$("sMinus").title=T.tMinus;$("sSave").title=T.tSave;
+  $("gnote").placeholder=T.gnote;$("t-look").textContent=T.look;$("t-snd").textContent=T.snd;$("sndNote").textContent=T.sndNote;
+  $("t-prof").textContent=T.prof;$("profNote").textContent=T.profNote;$("profNew").placeholder=T.profNew;$("dcNote").textContent=T.dcNote;$("dcSave").textContent=T.dcSave;$("dcTest").textContent=T.dcTest;
+  $("prof").title=T.profTip;
+  if(lastS){appSettings(lastS);uiKey="";extra(lastS)}
 }
+// ---- 1.2: theme, profiles, sounds, timer ----
+var uiKey="";
+function setTheme(th){if(!th)return;var r=document.documentElement.style;
+  r.setProperty("--side",th.side);r.setProperty("--card",th.card);r.setProperty("--line",th.line);r.setProperty("--txt",th.txt);r.setProperty("--mut",th.mut);r.setProperty("--acc",th.acc);r.setProperty("--key",th.key);
+  document.documentElement.style.colorScheme=th.light?"light":"dark"}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function extra(s){
+  setTheme(s.theme);
+  document.body.classList.toggle("collapsed",!!s.sideCollapsed&&!s.compact);
+  $("colBtn").style.display=s.compact?"none":"";
+  var k=JSON.stringify([lang,s.profiles,s.profile,s.theme,s.accents,s.sounds,s.discord]);
+  if(k===uiKey)return;uiKey=k;
+  // profile picker
+  var sel=$("prof");sel.textContent="";s.profiles.forEach(function(p){var o=el("option",null,"👤 "+p.name);o.value=p.id;sel.appendChild(o)});sel.value=s.profile;
+  // theme + accents
+  var ts=$("theme");ts.textContent="";s.themes.forEach(function(id){var o=el("option",null,T.themes[id]||id);o.value=id;ts.appendChild(o)});ts.value=s.theme.id;
+  var ac=$("accents");ac.textContent="";Object.keys(s.accents).forEach(function(id){var b=el("button",id===s.theme.accent?"on":"");b.style.background=s.accents[id];b.title=T.accents[id]||id;b.addEventListener("click",function(){cc.app("accent",id)});ac.appendChild(b)});
+  // sounds
+  var box=$("snds");box.textContent="";s.soundIds.forEach(function(id){
+    var mine=s.sounds.indexOf(id)>=0,r=el("div","snd");
+    var n=el("span",mine?"mine":"",(T.sndN[id]||id)+" · "+(mine?T.sndMine:T.sndDef));n.title=n.textContent;r.appendChild(n);
+    var p=el("button","ib","▶");p.title=T.sndPlay;p.addEventListener("click",function(){cc.app("soundTest",id)});r.appendChild(p);
+    var c=el("button","ib",T.sndPick);c.addEventListener("click",function(){cc.app("soundPick",id)});r.appendChild(c);
+    var d=el("button","ib","↺");d.title=T.sndReset;d.disabled=!mine;d.addEventListener("click",function(){cc.app("soundReset",id)});r.appendChild(d);
+    box.appendChild(r)});
+  // profiles
+  var pb=$("profs");pb.textContent="";s.profiles.forEach(function(p){
+    var r=el("div","prow"+(p.id===s.profile?" on":""));var i=el("input","inp");i.value=p.name;i.maxLength=24;i.title=p.id===s.profile?T.profActive:"";
+    i.addEventListener("change",function(){if(i.value.trim())cc.app("profileRename",{id:p.id,name:i.value})});r.appendChild(i);
+    if(p.id!=="main"){var d=el("button","ib danger",T.profDel),tm=null;d.addEventListener("click",function(){if(d.classList.contains("armed")){clearTimeout(tm);cc.app("profileDelete",p.id)}else{d.classList.add("armed");d.textContent=T.profSure;tm=setTimeout(function(){d.classList.remove("armed");d.textContent=T.profDel},4000)}});r.appendChild(d)}
+    pb.appendChild(r)});
+  $("profAdd").disabled=s.profiles.length>=12;
+  $("dcState").textContent=s.discord?T.dcOn:T.dcOff;
+}
+function two(n){return (n<10?"0":"")+n}
+function tick(){
+  var s=lastS;if(!s)return;
+  $("sN").textContent=s.game;
+  if(!s.gameStart||!s.game){$("timer").textContent=T.idle;return}
+  var ms=Math.max(0,Date.now()-s.gameStart),sec=Math.floor(ms/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);
+  var t=(h?h+":"+two(m):m)+":"+two(sec%60),pm=ms>=60000?(s.game/(ms/60000)).toFixed(1).replace(".",lang==="cs"?",":"."):"–";
+  var tm=$("timer");tm.textContent="";tm.appendChild(document.createTextNode("⏱ "));tm.appendChild(el("b",null,t));tm.appendChild(document.createTextNode(" · "));tm.appendChild(el("i",null,pm));tm.appendChild(document.createTextNode(" "+T.perMin));
+}
+setInterval(tick,1000);
 function appSettings(s){
   $("compactBtn").classList.toggle("on",!!s.compact);
   $("mini").checked=!!s.mini;$("notify").checked=!!s.notify;$("backup").checked=!!s.backup;
@@ -291,6 +398,9 @@ function apply(s){
   $("auto").checked=!!s.autostart;$("autoRow").style.display=s.canAutostart?"":"none";
   $("ver").textContent="Fortnite Chest Counter · "+T.ver+" "+s.version;
   appSettings(s);
+  extra(s);
+  if(document.activeElement!==$("gnote"))$("gnote").value=s.gameNote||"";
+  tick();
 }
 
 cc.on("keys",function(list,tr){keys=list.slice();treasures=tr;render()});

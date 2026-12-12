@@ -12,10 +12,24 @@ export const host = {
   load: async () => ({}),
   /** Saves the whole data object. */
   save: async () => {},
+  // Optional, only the desktop app has these (the stats page hides what is missing):
+  /** -> { active, list: [{ id, name }] } profiles (solo / duo / squad / other accounts) */
+  profiles: null,
+  /** (t, profileId) -> Promise<boolean> moves a saved game to another profile */
+  moveGame: null,
+  /** -> { soundId: version } effects the user replaced with their own file */
+  customSounds: null,
+  /** (soundId) -> { file, type } | null */
+  soundFile: null,
+  /** -> true when a Discord webhook is set */
+  discordReady: null,
+  /** (pngBuffer, text) -> Promise<boolean> posts the day summary to Discord */
+  discord: null,
 };
 
 export function setHost(h) {
   if (h.log) Object.assign(host.log, h.log);
   if (h.load) host.load = h.load;
   if (h.save) host.save = h.save;
+  for (const k of ["profiles", "moveGame", "customSounds", "soundFile", "discordReady", "discord"]) if (typeof h[k] === "function") host[k] = h[k];
 }

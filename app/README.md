@@ -20,7 +20,10 @@ The same Chest Counter as the Stream Deck plugin, as a normal Windows app. No St
 - **Windows notifications** (optional) for records, milestones and rare treasures.
 - **Daily backups** into a folder you pick (default `Documents\Fortnite Chest Counter\Backups`), the last 30 days are kept.
 - **Automatic updates** in the installed version (setup .exe), from the `app-latest` release on GitHub.
-- Data: `%APPDATA%\Fortnite Chest Counter\data.json` (a `.bak` of the previous save sits next to it).
+- **Profiles** (Solo / Duo / Trio / Squad / your own): separate stats each; move a game to another profile from History → 🎁.
+- **Game notes** with search in the history, **season comparison**, **game timer** with chests per minute.
+- **Themes and accent colours**, **custom sounds**, **day summary to Discord** (your own webhook), foldable left panel.
+- Data: `%APPDATA%\Fortnite Chest Counter\data.json` (other profiles in `profiles\`) (a `.bak` of the previous save sits next to it).
 
 ## Build
 
