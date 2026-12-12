@@ -2,6 +2,13 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.4.0
+- **New look** in the style of Windows 11: calm grey surfaces with a soft tint behind them (the "Mica" theme, now the default), one accent colour, cleaner type and spacing.
+- Left panel: the current game is a big counter at the top (left click +1, right click −1, hold to save the game, as before), with today, total, timer and note under it. Treasures are a tidy list with their odds, how many you have and a thin progress bar. Left click logs a drop, right click takes it back.
+- Stats: the tabs are a menu on the left with icons; cards, buttons and charts got the same calm style.
+- All themes and accent colours are still there (Graphite, Black, Midnight blue, Light). If you had picked one yourself, it stays.
+- Nothing changes in your data, hotkeys or settings.
+
 ## 1.3.1
 - **Profiles are now tags.** Solo, Duo, Trio, Squad and your own tags no longer keep separate stats: everything counts together and each saved game just carries the tag you had picked. Pick the tag in the left panel or the tray menu; the mini window can show it too.
 - History shows the tag at every game, with one chip per tag (games and chests). Click a chip to see only those games. Change a game's tag in its 🎁 window.

@@ -5,10 +5,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Chest Counter mini</title>
 <style>
-html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Segoe UI",system-ui,Arial,sans-serif;user-select:none}
-.box{position:absolute;left:6px;top:6px;display:inline-flex;min-height:52px;box-sizing:border-box;padding:8px 16px;align-items:center;gap:12px;border-radius:16px;background:color-mix(in srgb,var(--bg,#0f1020) var(--op,45%),transparent);border:2px solid color-mix(in srgb,var(--acc,#f5c542) calc(var(--op,45%) * .8 + 10%),transparent);color:var(--txt,#fff);-webkit-app-region:drag;cursor:move;transition:border-color .3s,box-shadow .3s}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,Arial,sans-serif;user-select:none}
+.box{position:absolute;left:6px;top:6px;display:inline-flex;min-height:52px;box-sizing:border-box;padding:8px 16px;align-items:center;gap:12px;border-radius:12px;background:color-mix(in srgb,var(--bg,#0f1020) var(--op,45%),transparent);border:1px solid color-mix(in srgb,var(--txt,#fff) calc(var(--op,45%) * .25 + 6%),transparent);color:var(--txt,#fff);-webkit-app-region:drag;cursor:move;transition:border-color .3s,box-shadow .3s}
 .chest{width:44px;height:44px;border-radius:10px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
-.n{font-size:40px;font-weight:900;color:var(--acc,#f5c542);line-height:1;text-shadow:0 2px 3px rgba(0,0,0,.6);min-width:40px}
+.n{font-size:38px;font-weight:600;color:var(--acc,#f5c542);line-height:1;text-shadow:0 2px 3px rgba(0,0,0,.6);min-width:40px}
 .sub{font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.8);color:var(--mut,#c9cce0);line-height:1.35;white-space:nowrap}
 .sub:empty{display:none}
 .sub b{color:var(--txt,#fff);font-variant-numeric:tabular-nums}

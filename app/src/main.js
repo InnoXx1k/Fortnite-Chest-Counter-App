@@ -13,7 +13,7 @@ import { texts } from "./texts.js";
 import { MiniWindow, TrayIcon, notifyFor, writeBackup, defaultBackupDir, Updater, canUpdate } from "./features.js";
 import { DEFAULT_PROFILES, MAX_PROFILES, cleanProfileName, newProfileId, mergeProfiles, THEMES, ACCENTS, themeOf, statsCss, SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo, cleanWebhook, postDiscord, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
 
-const SIDE_W = 240;
+const SIDE_W = 256;
 const SIDE_MIN = 52; // the panel folded away: just a thin strip
 const PLUGIN_PORT = 28999; // the Stream Deck plugin (and this app) prefer this port for the stats page
 const MAX_KEYS = 15;
@@ -86,7 +86,7 @@ setHost({
 
 const config = Object.assign(
   { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true,
-    profiles: DEFAULT_PROFILES, profile: "main", theme: "dark", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45 },
+    profiles: DEFAULT_PROFILES, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45 },
   readJson(CONFIG) || {},
 );
 // repair what an old or hand-edited app.json may hold
@@ -94,6 +94,8 @@ if (!Array.isArray(config.profiles) || !config.profiles.some((p) => p?.id === "m
 config.profiles = config.profiles.filter((p) => p && /^(main|duo|trio|squad|p\d{1,3})$/.test(p.id)).map((p) => ({ id: p.id, name: cleanProfileName(p.name) || p.id })).slice(0, MAX_PROFILES);
 if (!config.profiles.some((p) => p.id === config.profile)) config.profile = "main";
 if (!config.sounds || typeof config.sounds !== "object") config.sounds = {};
+// 1.4 design: whoever had the old default look gets the new one (a theme picked on purpose stays)
+if (!config.designV2) { if (!config.theme || config.theme === "dark") config.theme = "mica"; config.designV2 = true; }
 config.discord = cleanWebhook(config.discord);
 config.miniShow = cleanMiniShow(config.miniShow);
 config.miniOpacity = cleanMiniOpacity(config.miniOpacity);
@@ -207,6 +209,9 @@ function appState() {
     sideCollapsed: !!config.sideCollapsed,
     gameStart: deck.store.gameStart,
     gameNote: deck.store.gameNote,
+    // the side panel lists the treasure keys as rows with these numbers
+    cats: deck.store.treasureView().cats.map((c) => ({ id: c.id, found: c.found, items: c.items, odds: c.odds, token: c.token, full: c.full })),
+    gameDrops: deck.store.treasures.reduce((m, x) => { if (x.game === -1) m[x.id] = (m[x.id] || 0) + 1; return m; }, {}),
   };
 }
 
@@ -341,7 +346,7 @@ async function repaintKeys() {
 }
 
 function sendKeys() {
-  toSide("keys", config.keys, TREASURES.map((t) => ({ id: t.id, cs: t.cs, en: t.en, icon: t.icon })));
+  toSide("keys", config.keys, TREASURES.map((t) => ({ id: t.id, cs: t.cs, en: t.en, scs: t.scs, sen: t.sen, icon: t.icon, color: t.color })));
   for (const [id, url] of images) toSide("image", id, url);
 }
 
@@ -550,9 +555,9 @@ function createWindow(hidden) {
     width: config.compact ? SIDE_W + 16 : b.width || 1360,
     height: b.height || 860,
     x: b.x, y: b.y,
-    minWidth: config.compact ? 250 : 900,
+    minWidth: config.compact ? 266 : 900,
     minHeight: 560,
-    backgroundColor: "#0f1020",
+    backgroundColor: themeOf(config).bg,
     title: "Fortnite Chest Counter",
     icon: path.join(ASSETS, "icon.png"),
     autoHideMenuBar: true,
@@ -565,8 +570,8 @@ function createWindow(hidden) {
   stats = new WebContentsView({
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: "no-user-gesture-required", backgroundThrottling: false },
   });
-  side.setBackgroundColor("#14162a");
-  stats.setBackgroundColor("#0f1020");
+  side.setBackgroundColor(themeOf(config).side);
+  stats.setBackgroundColor(themeOf(config).bg);
   win.contentView.addChildView(side);
   win.contentView.addChildView(stats);
   guardLinks(side.webContents);
