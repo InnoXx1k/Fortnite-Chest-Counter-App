@@ -610,7 +610,7 @@ function renderTagChips(g,q){
   var c={};g.forEach(function(x){var n=tagName(x.tag);if(n){c[n]=c[n]||[0,0];c[n][0]++;c[n][1]+=x.n}});
   var names=Object.keys(c),k=JSON.stringify(c)+q+cs;if(k===tagKey)return;tagKey=k;
   box.textContent="";box.style.display=names.length?"":"none";
-  names.forEach(function(n){var b=document.createElement("button");b.textContent="🏷 "+n+" · "+c[n][0]+" "+T.games2b+" · "+fmt.format(c[n][1])+" "+T.chW2;
+  names.forEach(function(n){var b=document.createElement("button");b.textContent=n+" · "+c[n][0]+" "+T.games2b+" · "+fmt.format(c[n][1])+" "+T.chW2;
     if(q===n.toLowerCase())b.className="on";
     b.onclick=function(){$("gFilter").value=q===n.toLowerCase()?"":n;$("gFilter").oninput()};box.appendChild(b)});
 }
@@ -765,7 +765,7 @@ txt("l-hours",T.hours);txt("hoursSub",T.hoursSub);
 /* ---------- profile + Discord (desktop app) ---------- */
 function renderApp(s){
   var P=s.profiles,cur=P&&P.list&&P.list.filter(function(p){return p.id===P.active})[0];
-  set($("profTag"),cur?"🏷 "+cur.name:"");
+  set($("profTag"),cur?cur.name:"");
   $("sumDc").style.display=P?"":"none";
 }
 txt("sumDc",T.dc);

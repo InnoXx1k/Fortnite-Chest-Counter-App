@@ -2,6 +2,9 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.4.1
+- Cleaner menus: the tag picker and the key type picker no longer show emoji icons, which Windows drew as small odd symbols. The same goes for the tag chips in History, the tag in the stats header and the mini window, the Save game button and the note field.
+
 ## 1.4.0
 - **New look** in the style of Windows 11: calm grey surfaces with a soft tint behind them (the "Mica" theme, now the default), one accent colour, cleaner type and spacing.
 - Left panel: the current game is a big counter at the top (left click +1, right click −1, hold to save the game, as before), with today, total, timer and note under it. Treasures are a tidy list with their odds, how many you have and a thin progress bar. Left click logs a drop, right click takes it back.

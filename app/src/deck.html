@@ -25,7 +25,7 @@ header #editBtn{width:auto;min-width:24px;padding:0 5px}
 main{flex:1;overflow:auto;padding:0 0 14px}
 .blk{padding:14px 16px;border-bottom:1px solid var(--sep)}
 .sl{font-size:11px;font-weight:600;color:var(--mut2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
-.prof select,.inp,.sel{width:100%;height:32px;background:var(--card);color:var(--txt);border:1px solid var(--bd);border-radius:6px;padding:0 8px}
+.prof select,.inp,.sel{color-scheme:inherit;width:100%;height:32px;background:var(--card);color:var(--txt);border:1px solid var(--bd);border-radius:6px;padding:0 8px}
 .prof select:hover,.sel:hover{border-color:var(--bd2)}
 .ctr{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;transition:background .12s,transform .06s}
 .ctr:hover{background:var(--card)}
@@ -121,7 +121,7 @@ body.collapsed #strip{display:flex}
 </style>
 </head>
 <body>
-<div id="strip"><button class="ib" id="expBtn">⟩</button><b id="sN">0</b><button class="ib" id="sPlus">+</button><button class="ib" id="sMinus">−</button><button class="ib" id="sSave">💾</button></div>
+<div id="strip"><button class="ib" id="expBtn">⟩</button><b id="sN">0</b><button class="ib" id="sPlus">+</button><button class="ib" id="sMinus">−</button><button class="ib" id="sSave"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button></div>
 <header><span class="logo">C</span><b>Chest Counter</b><button class="ib" id="colBtn">⟨</button><button class="ib" id="compactBtn">⇔</button><button class="ib" id="editBtn"></button></header>
 <div class="upd" id="upd"><span id="updTxt"></span><button class="ib on" id="updBtn"></button></div>
 <main>
@@ -187,11 +187,11 @@ lang:"Jazyk",auto:"Spouštět s Windows",browser:"Otevřít statistiky v prohlí
 reset:"Vynulovat vše",sure:"Opravdu? Klikni znovu",
 playing:"Hraju",game:"Aktuální hra",trs:"Poklady",today:"dnes",total:"celkem",counterRow:"Počítadlo chestek",tokOn:"aktivní",tokNo:"nepadl",inGame:"ve hře",hint:"Levé kliknutí = přidat, pravé = odebrat. Podržení levého na chestce = uložit hru a začít novou.",
 hintEdit:"Přetažením změníš pořadí, dole vybereš, co klávesa dělá, ✕ ji odebere.",
-counter:"📦 Počítadlo chestek",save:"💾 Uložit hru",tPlus:"+1 chestka",tMinus:"−1 chestka",tSave:"Uloží aktuální hru do historie a začne novou",compact:"Kompaktní režim: jen klávesy, bez statistik (klikni znovu pro návrat)",
+counter:"Počítadlo chestek",save:"Uložit hru",tPlus:"+1 chestka",tMinus:"−1 chestka",tSave:"Uloží aktuální hru do historie a začne novou",compact:"Kompaktní režim: jen klávesy, bez statistik (klikni znovu pro návrat)",
 mini:"Mini okno navrchu (počet chestek přes hru)",miniShow:"Co v mini okně ukázat:",miniOp:"Průhlednost pozadí: {p} %",miniI:{today:"Dnes",total:"Celkem",timer:"Časovač hry",pace:"Tempo (/min)",profile:"Tag",token:"Predikce tokenu",hour:"Nejlepší hodina"},notify:"Upozornění Windows (rekord, milník, vzácný poklad)",bk:"Zálohy",backup:"Automaticky zálohovat jednou denně",bkDir:"Změnit složku",bkOpen:"Otevřít",bkNow:"Zálohovat teď",bkLast:"Poslední záloha: ",bkNever:"Zatím žádná záloha.",bkKeep:" Ukládá se posledních 30 dní.",
 up:"Aktualizace",updates:"Automaticky stahovat aktualizace",upCheck:"Zkontrolovat teď",upNo:"Automatické aktualizace fungují jen v nainstalované verzi (instalátor). Tahle verze z zipu se neaktualizuje sama.",
 upIdle:"",upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",upAvail:"Je dostupná nová verze {v}.",upDl:"Stáhnout a aktualizovat",upGet:"Stáhnout z GitHubu",upManual:"Je dostupná nová verze {v}. Stáhni nový zip z GitHubu, data zůstanou.",tipC:"Levé kliknutí = +1 chestka · pravé = −1 · podržení levého = uložit hru a začít novou",tipT:"Levé kliknutí = poklad padl · pravé = vzít poslední zpět",ver:"verze",
-collapse:"Skrýt panel",expand:"Zobrazit panel",idle:"Hra neběží",perMin:"/min",gnote:"📝 Poznámka k této hře (duo s Pepou…)",profTip:"Co zrovna hraješ: uložená hra dostane tenhle tag. Statistiky jsou společné. Tag hry změníš v Historii (🎁 u hry).",
+collapse:"Skrýt panel",expand:"Zobrazit panel",idle:"Hra neběží",perMin:"/min",gnote:"Poznámka k této hře (duo s Pepou…)",profTip:"Co zrovna hraješ: uložená hra dostane tenhle tag. Statistiky jsou společné. Tag hry změníš v Historii (🎁 u hry).",
 look:"Vzhled",themes:{mica:"Mica (výchozí)",dark:"Grafit",black:"Černý (OLED)",blue:"Půlnoční modrý",light:"Světlý"},accents:{gold:"Zlatá",blue:"Modrá",purple:"Fialová",green:"Zelená",pink:"Růžová",red:"Červená",orange:"Oranžová"},
 snd:"Vlastní zvuky",sndNote:"Vyber vlastní soubor (mp3, wav, ogg) místo vestavěného zvuku. Hraje na stránce statistik i v OBS overlayi (overlay načti v OBS znovu). Zvuky musí být zapnuté na stránce statistik.",
 sndN:{tick:"+1 chestka",minus:"−1 chestka",drop:"Poklad",rare:"Vzácný poklad",fanfare:"Rekord / milník",vehicle:"Vozidlo",gold:"Zlatý outfit",token:"Token"},sndPick:"Vybrat…",sndDef:"výchozí",sndMine:"vlastní",sndPlay:"Přehrát",sndReset:"Vrátit výchozí",
@@ -204,11 +204,11 @@ lang:"Language",auto:"Start with Windows",browser:"Open stats in the browser",ov
 reset:"Reset all",sure:"Sure? Click again",
 playing:"Playing",game:"Current game",trs:"Treasures",today:"today",total:"total",counterRow:"Chest counter",tokOn:"active",tokNo:"not yet",inGame:"this game",hint:"Left click = add, right click = remove. Hold left click on the chest = save the game and start a new one.",
 hintEdit:"Drag to reorder, pick what a key does below it, ✕ removes it.",
-counter:"📦 Chest counter",save:"💾 Save game",tPlus:"+1 chest",tMinus:"−1 chest",tSave:"Saves the current game to the history and starts a new one",compact:"Compact mode: keys only, no stats (click again to go back)",
+counter:"Chest counter",save:"Save game",tPlus:"+1 chest",tMinus:"−1 chest",tSave:"Saves the current game to the history and starts a new one",compact:"Compact mode: keys only, no stats (click again to go back)",
 mini:"Mini window on top (chest count over the game)",miniShow:"Show in the mini window:",miniOp:"Background transparency: {p} %",miniI:{today:"Today",total:"Total",timer:"Game timer",pace:"Pace (/min)",profile:"Tag",token:"Token prediction",hour:"Best hour"},notify:"Windows notifications (record, milestone, rare treasure)",bk:"Backups",backup:"Back up automatically once a day",bkDir:"Change folder",bkOpen:"Open",bkNow:"Back up now",bkLast:"Last backup: ",bkNever:"No backup yet.",bkKeep:" The last 30 days are kept.",
 up:"Updates",updates:"Download updates automatically",upCheck:"Check now",upNo:"Automatic updates work only in the installed version (setup). This zip version doesn't update itself.",
 upIdle:"",upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",upAvail:"A new version {v} is available.",upDl:"Download and update",upGet:"Download from GitHub",upManual:"A new version {v} is available. Download the new zip from GitHub, your data stays.",tipC:"Left click = +1 chest · right click = −1 · hold left click = save the game and start a new one",tipT:"Left click = treasure dropped · right click = take the last one back",ver:"version",
-collapse:"Hide panel",expand:"Show panel",idle:"No game running",perMin:"/min",gnote:"📝 Note for this game (duo with Pepa…)",profTip:"What you're playing: a saved game gets this tag. Stats are shared. Change a game's tag under History (🎁 next to the game).",
+collapse:"Hide panel",expand:"Show panel",idle:"No game running",perMin:"/min",gnote:"Note for this game (duo with Pepa…)",profTip:"What you're playing: a saved game gets this tag. Stats are shared. Change a game's tag under History (🎁 next to the game).",
 look:"Look",themes:{mica:"Mica (default)",dark:"Graphite",black:"Black (OLED)",blue:"Midnight blue",light:"Light"},accents:{gold:"Gold",blue:"Blue",purple:"Purple",green:"Green",pink:"Pink",red:"Red",orange:"Orange"},
 snd:"Custom sounds",sndNote:"Pick your own file (mp3, wav, ogg) instead of a built-in sound. It plays on the stats page and in the OBS overlay (refresh the overlay in OBS). Sounds must be on on the stats page.",
 sndN:{tick:"+1 chest",minus:"−1 chest",drop:"Treasure",rare:"Rare treasure",fanfare:"Record / milestone",vehicle:"Vehicle",gold:"Gold outfit",token:"Token"},sndPick:"Pick…",sndDef:"default",sndMine:"custom",sndPlay:"Play",sndReset:"Back to default",
@@ -240,7 +240,7 @@ function render(){
     var fx=document.createElement("div");fx.className="fx";el.appendChild(fx);
     var sel=document.createElement("select");
     var o=document.createElement("option");o.value="counter";o.textContent=T.counter;sel.appendChild(o);
-    treasures.forEach(function(t){var o=document.createElement("option");o.value=t.id;o.textContent=t.icon+" "+(lang==="cs"?t.cs:t.en);sel.appendChild(o)});
+    treasures.forEach(function(t){var o=document.createElement("option");o.value=t.id;o.textContent=lang==="cs"?t.cs:t.en;sel.appendChild(o)});
     sel.value=k.type==="counter"?"counter":k.treasure;
     sel.addEventListener("pointerdown",function(e){e.stopPropagation()});
     sel.addEventListener("change",function(){keys[i]=sel.value==="counter"?{id:k.id,type:"counter"}:{id:k.id,type:"treasure",treasure:sel.value};save()});
@@ -411,7 +411,7 @@ $("reset").addEventListener("click",function(){
   else{b.classList.add("armed");b.textContent=T.sure;armTimer=setTimeout(function(){b.classList.remove("armed");b.textContent=T.reset},4000)}
 });
 function texts(){
-  $("editBtn").textContent=editing?T.done:"✎";$("editBtn").title=T.edit;$("t-set").textContent="⚙ "+T.set;
+  $("editBtn").textContent=editing?T.done:"✎";$("editBtn").title=T.edit;$("t-set").textContent=T.set;
   $("t-plus").textContent=T.plus;$("t-minus").textContent=T.minus;$("note").textContent=T.note;
   $("x-plus").title=$("x-minus").title=T.clear;$("t-lang").textContent=T.lang;$("t-auto").textContent=T.auto;
   $("browser").textContent=T.browser;$("overlay").textContent=T.overlay;$("import").textContent=T.imp;$("folder").textContent=T.folder;
@@ -441,7 +441,7 @@ function extra(s){
   var k=JSON.stringify([lang,s.profiles,s.profile,s.theme,s.accents,s.sounds,s.discord]);
   if(k===uiKey)return;uiKey=k;
   // profile picker
-  var sel=$("prof");sel.textContent="";s.profiles.forEach(function(p){var o=el("option",null,"🏷 "+p.name);o.value=p.id;sel.appendChild(o)});sel.value=s.profile;
+  var sel=$("prof");sel.textContent="";s.profiles.forEach(function(p){var o=el("option",null,p.name);o.value=p.id;sel.appendChild(o)});sel.value=s.profile;
   // theme + accents
   var ts=$("theme");ts.textContent="";s.themes.forEach(function(id){var o=el("option",null,T.themes[id]||id);o.value=id;ts.appendChild(o)});ts.value=s.theme.id;
   var ac=$("accents");ac.textContent="";Object.keys(s.accents).forEach(function(id){var b=el("button",id===s.theme.accent?"on":"");b.style.background=s.accents[id];b.title=T.accents[id]||id;b.addEventListener("click",function(){cc.app("accent",id)});ac.appendChild(b)});
