@@ -2,6 +2,9 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.2.1
+- The Windows notification for a token drop now says **MAX WIN**.
+
 ## 1.2.0
 - **Profiles**: Solo, Duo, Trio and Squad out of the box, plus your own (e.g. a second account). Each has its own chests, games and records; switch in the left panel or the tray menu. A game logged in the wrong profile can be moved to another one (History → 🎁 at the game).
 - **Game notes**: a note for the game you're playing (left panel) or any saved game (🎁 window), shown in the history; search the history by note or date.

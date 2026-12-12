@@ -17,7 +17,7 @@ const D = {
       const R = { game: ["🏆 Nový rekord hry!", `${n} chestek v jedné hře`], day: ["🔥 Denní rekord!", `Dnes už ${n} chestek`], week: ["📈 Týdenní rekord!", `${n} chestek za tento týden`], loot: ["💰 Rekord v pokladech!", `${n} pokladů v jedné hře`], pace: ["⚡ Nejrychlejší hra!", `${String(n).replace(".", ",")} chestek za minutu`] }[rec] || ["🏆 Nový rekord!", String(n)];
       return [R[0], p != null ? `${R[1]} (předtím ${String(p).replace(".", ",")})` : R[1]];
     },
-    nTreasure: (c) => (c.token ? ["🪙 JACKPOT! Padl token!", "Pirate Shop Access: 14 dní free item shopu."] : [`${c.icon} Padl vzácný poklad!`, c.cs]),
+    nTreasure: (c) => (c.token ? ["🪙 MAX WIN! Padl token!", "Pirate Shop Access: 14 dní free item shopu."] : [`${c.icon} Padl vzácný poklad!`, c.cs]),
     show: "Otevřít Chest Counter",
     plus: "+1 chestka",
     minus: "−1 chestka",
@@ -60,7 +60,7 @@ const D = {
       const R = { game: ["🏆 New game record!", `${n} chests in one game`], day: ["🔥 Daily record!", `${n} chests today`], week: ["📈 Weekly record!", `${n} chests this week`], loot: ["💰 Treasure record!", `${n} treasures in one game`], pace: ["⚡ Fastest game!", `${n} chests per minute`] }[rec] || ["🏆 New record!", String(n)];
       return [R[0], p != null ? `${R[1]} (was ${p})` : R[1]];
     },
-    nTreasure: (c) => (c.token ? ["🪙 JACKPOT! The token dropped!", "Pirate Shop Access: 14 days of free item shop."] : [`${c.icon} Rare treasure dropped!`, c.en]),
+    nTreasure: (c) => (c.token ? ["🪙 MAX WIN! The token dropped!", "Pirate Shop Access: 14 days of free item shop."] : [`${c.icon} Rare treasure dropped!`, c.en]),
     show: "Open Chest Counter",
     plus: "+1 chest",
     minus: "−1 chest",
