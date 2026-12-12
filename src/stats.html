@@ -999,7 +999,7 @@ var sndTotal=null,sndFound=null;
 function sndCheck(s){
   var f=(s.treasure&&s.treasure.anyFound)||0;
   if(sndTotal!==null&&!demo){
-    if(f>sndFound&&s.treasure.last){var c=(s.treasure.cats||[]).filter(function(x){return x.id===s.treasure.last.id})[0];play(c&&(c.id==="vehicle"||c.id==="gold"||c.id==="shop")?(c.id==="shop"?"token":c.id):c&&c.rare?"rare":"drop")}
+    if(f>sndFound&&s.treasure.last){var c=(s.treasure.cats||[]).filter(function(x){return x.id===s.treasure.last.id})[0];play(c&&(c.id==="vehicle"||c.id==="gold"||c.id==="shop")?(c.id==="shop"?"token":c.id):c&&(c.rare||c.id==="pickaxe")?"rare":"drop")}
     else if(s.total>sndTotal)play("tick");else if(s.total<sndTotal)play("minus");
   }
   sndTotal=s.total;sndFound=f;

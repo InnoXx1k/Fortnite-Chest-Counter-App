@@ -2,6 +2,9 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.4.2
+- **New treasure sounds** (also in the OBS overlay): a reward sound for the pickaxe / back bling, vehicle and gold outfit, a bonus sound for the gizmo, Jam Track and loading screen, and a victory fanfare for the token. Your own custom sounds still win over them. Sounds from Pixabay, see LEGAL.md.
+
 ## 1.4.1
 - Cleaner menus: the tag picker and the key type picker no longer show emoji icons, which Windows drew as small odd symbols. The same goes for the tag chips in History, the tag in the stats header and the mini window, the Save game button and the note field.
 

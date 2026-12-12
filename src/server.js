@@ -5,6 +5,10 @@ import { host } from "./host.js";
 import statsHtml from "./stats.html";
 import overlayHtml from "./overlay.html";
 import soundJs from "./sound-lib.txt";
+import sfxReward from "./sfx/reward.mp3";
+import sfxBonus from "./sfx/bonus.mp3";
+import sfxToken from "./sfx/token.mp3";
+const SFX = { reward: sfxReward, bonus: sfxBonus, token: sfxToken };
 import { TREASURES } from "./rewards.js";
 import { dayKey } from "./time.js";
 import { demoSnapshot, lastDemoData } from "./demo.js";
@@ -124,6 +128,11 @@ export class StatsServer {
       let custom = {};
       try { custom = (host.customSounds && host.customSounds()) || {}; } catch {}
       res.end(soundJs + `\nif(window.CCSound&&CCSound.custom)CCSound.custom(${JSON.stringify(custom)});\n`);
+    } else if (req.method === "GET" && /^\/sfx\/[a-z]+\.mp3$/.test(url) && SFX[url.slice(5, -4)]) {
+      // built-in treasure sounds
+      const buf = Buffer.from(SFX[url.slice(5, -4)]);
+      res.writeHead(200, { "content-type": "audio/mpeg", "content-length": buf.length, "cache-control": "max-age=86400" });
+      res.end(buf);
     } else if (req.method === "GET" && url.startsWith("/sounds/")) {
       // the user's own sound files (desktop app)
       const id = url.slice(8);

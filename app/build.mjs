@@ -17,7 +17,7 @@ await build({
   format: "esm",
   outfile: path.join(here, "dist", "main.mjs"),
   external: ["electron"],
-  loader: { ".html": "text", ".txt": "text" },
+  loader: { ".html": "text", ".txt": "text", ".mp3": "binary" },
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   logLevel: "warning",
 });
