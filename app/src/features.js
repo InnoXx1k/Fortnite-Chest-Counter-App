@@ -60,6 +60,18 @@ export class MiniWindow {
     if (this.win && !this.win.webContents.isDestroyed()) this.win.webContents.send("mini", this.ctx.data());
   }
 
+  /** The mini page measures its content and asks for a fitting size (only the mini page may). */
+  resize(sender, w, h) {
+    if (!this.win || this.win.webContents !== sender) return;
+    const W = Math.round(Math.min(420, Math.max(120, w || 0))), H = Math.round(Math.min(260, Math.max(64, h || 0)));
+    const b = this.win.getBounds();
+    if (b.width === W && b.height === H) return;
+    // a window sitting at the right edge of the screen grows to the left
+    const wa = screen.getDisplayMatching(b).workArea;
+    const right = b.x + b.width >= wa.x + wa.width - 60;
+    this.win.setBounds({ x: right ? b.x + b.width - W : b.x, y: b.y, width: W, height: H });
+  }
+
   flash(color, label) {
     if (this.win && !this.win.webContents.isDestroyed()) this.win.webContents.send("miniFlash", color, label);
   }
