@@ -45,8 +45,14 @@ jobs:
           VER="${GITHUB_REF_NAME#app-v}"
           cd app/release
           FILES=$(ls *.exe *.blockmap latest.yml)
-          gh release create "$GITHUB_REF_NAME" $FILES --title "Desktop app $VER" --latest \
-            --notes "Fortnite Chest Counter desktop app $VER for Windows. Get FortniteChestCounter-Setup-$VER.exe (installs and updates itself) or the portable .exe."
+          NOTES="Fortnite Chest Counter desktop app $VER for Windows. Get FortniteChestCounter-Setup-$VER.exe (installs and updates itself) or the portable .exe."
+          # The release may already exist if it was created on github.com together with the tag: then just add the files.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $FILES --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "Desktop app $VER" --latest --draft=false
+          else
+            gh release create "$GITHUB_REF_NAME" $FILES --title "Desktop app $VER" --latest --notes "$NOTES"
+          fi
           gh release delete app-latest --yes --cleanup-tag || true
           gh release create app-latest $FILES --title "Desktop app (auto-update channel)" --latest=false --prerelease \
             --notes "Used by the installed app to find updates. Download the app from the release Desktop app $VER." --target "$GITHUB_SHA"
