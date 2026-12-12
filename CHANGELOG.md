@@ -2,7 +2,7 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
-## 1.4.0
+## 1.4.1
 - **Profiles are now tags.** Solo, Duo, Trio, Squad and your own tags no longer keep separate stats: everything counts together and each saved game just carries the tag you had picked. Pick the tag in the left panel or the tray menu; the mini window can show it too.
 - History shows the tag at every game, with one chip per tag (games and chests). Click a chip to see only those games. Change a game's tag in its 🎁 window.
 - On the first start, the data of all old profiles is merged into one. Every game keeps its old profile as its tag and nothing is lost. A copy of the old files is saved to `update-backups\before-tags-…` first, and the old profile files are only renamed, not deleted.
