@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "installers" (copy into SignPath: project > Artifact configurations > slug "installers").
+  Signs the installer and the portable .exe, built from the already signed app.
+  Parameter "version" comes from .github/workflows/app.yml (app/package.json version, e.g. 1.2.3).
+  electron-builder writes ProductVersion "1.2.3" into these two files.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="FortniteChestCounter-Setup-${version}.exe" product-name="Fortnite Chest Counter" product-version="${version}">
+      <authenticode-sign description="Fortnite Chest Counter setup" description-url="https://github.com/InnoXx1k/Fortnite-Chest-Counter-App" />
+    </pe-file>
+    <pe-file path="FortniteChestCounter-${version}-portable.exe" product-name="Fortnite Chest Counter" product-version="${version}">
+      <authenticode-sign description="Fortnite Chest Counter" description-url="https://github.com/InnoXx1k/Fortnite-Chest-Counter-App" />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

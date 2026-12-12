@@ -3,6 +3,16 @@
 #   1. builds the Windows installer + portable .exe on GitHub's Windows machines,
 #   2. makes the release "Desktop app X.Y.Z" (marked as Latest),
 #   3. refreshes the fixed release "app-latest", which the installed app checks for automatic updates.
+#
+# Code signing (SignPath Foundation, see CODE_SIGNING_POLICY.md) runs only when the repository variable
+# SIGNPATH_ENABLED is "true", and only for app-v* tags. Without it the release is built unsigned, as before.
+# When on, the app .exe is signed first, then the installer + portable are built from it and signed too
+# (two signing requests, each approved by hand in SignPath within an hour). Needs:
+#   secret   SIGNPATH_API_TOKEN          (SignPath user with "submitter" rights)
+#   variable SIGNPATH_ORGANIZATION_ID
+#   variable SIGNPATH_PROJECT_SLUG        (optional, default fortnite-chest-counter)
+#   variable SIGNPATH_POLICY_SLUG         (optional, default release-signing)
+# and the artifact configurations "app" and "installers" from .signpath/ in the SignPath project.
 name: Desktop app
 on:
   push:
@@ -10,9 +20,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      SIGN: ${{ vars.SIGNPATH_ENABLED == 'true' && startsWith(github.ref, 'refs/tags/app-v') }}
     defaults:
       run:
         shell: bash
@@ -29,8 +42,84 @@ jobs:
       - name: Tag matches app version
         if: startsWith(github.ref, 'refs/tags/app-v')
         run: test "app-v$(node -p "require('./app/package.json').version")" = "${GITHUB_REF_NAME}"
-      - run: npm run dist
+      - name: Build (unsigned)
+        if: env.SIGN != 'true'
+        run: npm run dist
         working-directory: app
+
+      # ---------- signed build (SignPath) ----------
+      - name: Pack the app
+        if: env.SIGN == 'true'
+        working-directory: app
+        run: |
+          node build.mjs
+          npx electron-builder --win dir --x64 --publish never
+          node signing.mjs app-update release/win-unpacked
+          echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+      - name: Upload the unsigned app
+        id: unsigned-app
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app
+          path: app/release/win-unpacked
+          retention-days: 1
+      - name: Sign the app (approve in SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'fortnite-chest-counter' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          parameters: |
+            version: "${{ env.APP_VERSION }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: app/release/signed-app
+      - name: Build the installer and portable from the signed app
+        if: env.SIGN == 'true'
+        working-directory: app
+        run: |
+          test -f "release/signed-app/Fortnite Chest Counter.exe"
+          test -f release/signed-app/resources/app-update.yml
+          npx electron-builder --win nsis portable --x64 --prepackaged release/signed-app --publish never
+      - name: Upload the unsigned installer and portable
+        id: unsigned-installers
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installers
+          path: |
+            app/release/FortniteChestCounter-Setup-${{ env.APP_VERSION }}.exe
+            app/release/FortniteChestCounter-${{ env.APP_VERSION }}-portable.exe
+          retention-days: 1
+      - name: Sign the installer and portable (approve in SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'fortnite-chest-counter' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installers
+          github-artifact-id: ${{ steps.unsigned-installers.outputs.artifact-id }}
+          parameters: |
+            version: "${{ env.APP_VERSION }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: app/release/signed-installers
+      - name: Use the signed files and refresh the update info
+        if: env.SIGN == 'true'
+        working-directory: app
+        run: |
+          cp release/signed-installers/*.exe release/
+          node signing.mjs refresh release
+          powershell -NoProfile -Command "Get-AuthenticodeSignature release\*.exe | Format-Table Status, SignerCertificate, Path -AutoSize -Wrap"
+      # ---------- end of signed build ----------
+
       - uses: actions/upload-artifact@v4
         with:
           name: chestcounter-app
@@ -45,11 +134,20 @@ jobs:
           VER="${GITHUB_REF_NAME#app-v}"
           cd app/release
           FILES=$(ls *.exe *.blockmap latest.yml)
-          NOTES="Fortnite Chest Counter desktop app $VER for Windows. Get FortniteChestCounter-Setup-$VER.exe (installs and updates itself) or the portable .exe."
+          POLICY="[Code signing policy](https://github.com/InnoXx1k/Fortnite-Chest-Counter-App/blob/main/CODE_SIGNING_POLICY.md)"
+          NOTES="Fortnite Chest Counter desktop app $VER for Windows. Get FortniteChestCounter-Setup-$VER.exe (installs and updates itself) or the portable .exe.
+
+          $POLICY"
           # The release may already exist if it was created on github.com together with the tag: then just add the files.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" $FILES --clobber
             gh release edit "$GITHUB_REF_NAME" --title "Desktop app $VER" --latest --draft=false
+            # SignPath wants the code signing policy linked from every release page
+            BODY=$(gh release view "$GITHUB_REF_NAME" --json body -q .body)
+            case "$BODY" in
+              *"Code signing policy"*) ;;
+              *) printf '%s\n\n---\n%s\n' "$BODY" "$POLICY" > ../notes.md && gh release edit "$GITHUB_REF_NAME" --notes-file ../notes.md ;;
+            esac
           else
             gh release create "$GITHUB_REF_NAME" $FILES --title "Desktop app $VER" --latest --notes "$NOTES"
           fi

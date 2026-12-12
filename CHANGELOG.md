@@ -2,6 +2,10 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## Unreleased
+- The installer shows a short license and privacy page before installing.
+- Preparation for code signing through SignPath Foundation (see [Code signing policy](CODE_SIGNING_POLICY.md)). Releases stay unsigned until it is approved.
+
 ## 1.2.3
 - The update pop-up now shows right after start, as soon as a new version is found (before, the installed app first downloaded the update in the background and only then asked). "Update" downloads it and restarts into the new version; "Later" downloads it quietly and installs it when you close the app (if automatic updates are on).
 

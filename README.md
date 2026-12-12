@@ -26,6 +26,7 @@ Author: [InnoXx1k](https://github.com/InnoXx1k)
 - [Troubleshooting](#troubleshooting)
 - [Support](#support)
 - [Building from source](#building-from-source)
+- [Code signing policy](#code-signing-policy)
 
 ## Screenshots
 
@@ -41,7 +42,7 @@ The stats page, overlay and Twitch work the same in the app and in the Stream De
 
 1. Open the [latest release](https://github.com/InnoXx1k/Fortnite-Chest-Counter-App/releases/latest).
 2. Download **FortniteChestCounter-Setup-<version>.exe** and run it.
-3. The app is not code-signed, so Windows SmartScreen may warn you. Click **More info → Run anyway**.
+3. The app is not code-signed yet, so Windows SmartScreen may warn you. Click **More info → Run anyway**. Signing through SignPath Foundation is in progress, see the [Code signing policy](CODE_SIGNING_POLICY.md).
 
 There is also a **portable** .exe that runs without installing. The portable version does not update itself.
 
@@ -109,6 +110,10 @@ npm run dist         # installer + portable (on Windows)
 ```
 
 The counting, stats page, overlay, Twitch and hotkeys are shared with the Stream Deck plugin and live in `src/`. The app itself is in `app/src` (window, tray, on-screen keys, data file). Release steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (applied for; releases are signed once SignPath Foundation approves the project). Who builds, reviews and approves signed releases, and what gets signed, is described in the [Code signing policy](CODE_SIGNING_POLICY.md). Privacy: [PRIVACY.md](PRIVACY.md).
 
 ## License
 

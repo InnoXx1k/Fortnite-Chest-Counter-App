@@ -1,8 +1,8 @@
 # Privacy Policy
 
-*Fortnite Chest Counter desktop app. Last updated: December 12, 2026.*
+*Fortnite Chest Counter desktop app. Last updated: December 12, 2026 (added Discord and hotkeys).*
 
-Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub and Twitch, if you connect it yourself.
+Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub, plus Twitch and Discord if you set them up yourself.
 
 ## What the app stores
 
@@ -12,6 +12,7 @@ The app stores the following on your computer, in `%APPDATA%\Fortnite Chest Coun
 - the treasures you logged and any odds you set
 - your settings, such as language, sounds and keyboard hotkeys
 - if you connect Twitch: your Twitch Client ID, channel name and sign-in token
+- if you set up Discord: your Discord webhook URL (in `app.json` in the same folder)
 
 If you turn on daily backups, copies of this data (without your Twitch sign-in) are saved in the folder you choose. This data never leaves your computer, except as described under Twitch below. Uninstalling the app keeps your data, so you don't lose it on a reinstall; delete the folder above to remove it.
 
@@ -33,6 +34,14 @@ Twitch is off until you connect it. When you connect:
 
 Twitch's own privacy policy applies to your use of Twitch. You can disconnect in the app at any time, or remove access on Twitch under Settings → Connections.
 
+## Discord (optional)
+
+Discord is off until you paste your own Discord webhook URL in Settings. The app then sends a day summary (a picture of your stats and a short text) to that webhook **only when you click the button** to send it. Nothing is sent automatically, and nothing goes to the developer. Discord's own privacy policy applies to what you post there. Remove the webhook URL in Settings to turn it off.
+
+## Keyboard hotkeys
+
+Global hotkeys work while you play because the app asks Windows (`GetAsyncKeyState`) whether **the keys you chose** in Settings are held down. It checks only those keys, does not record or save any typing, and sends nothing anywhere. Hotkeys are off until you set them.
+
 ## Updates
 
 The installed app checks for updates on GitHub (`github.com/InnoXx1k/Fortnite-Chest-Counter-App`) and downloads new versions from there. This sends nothing about you or your data; GitHub sees only a normal download request. You can turn automatic updates off in Settings. The portable version does not check for updates.
@@ -43,7 +52,7 @@ The installed app checks for updates on GitHub (`github.com/InnoXx1k/Fortnite-Ch
 - No ads
 - No accounts
 - No crash reporting
-- No third-party servers (other than GitHub for updates and Twitch if you connect it)
+- No third-party servers (other than GitHub for updates, and Twitch and Discord if you set them up)
 - No selling or sharing of data
 
 ## Backups
