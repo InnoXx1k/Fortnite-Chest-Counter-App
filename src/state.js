@@ -138,6 +138,8 @@ export class Store {
       twitch: this.twitch,
       lang: this.lang,
       seasons: this.seasons,
+      rev: this.rev || 0,
+      syncBase: this.syncBase || 0,
     };
   }
 
@@ -173,6 +175,9 @@ export class Store {
       this.gameStart = this.game > 0 && Number(s.gameStart) > 0 ? Number(s.gameStart) : 0;
       this.gameNote = cleanNote(s.gameNote);
       this.seasons = cleanSeasons(s.seasons);
+      // sync.js: when the data last changed, and which desktop-app data the plugin's copy came from
+      this.rev = Number(s.rev) > 0 ? Number(s.rev) : 0;
+      this.syncBase = Number(s.syncBase) > 0 ? Number(s.syncBase) : 0;
       this.games = Array.isArray(s.games)
         ? s.games
             .map((g) => {
@@ -257,6 +262,7 @@ export class Store {
    * the chest number is where that game ended. Returns false for an unknown id or game.
    */
   logTreasure(id, game) {
+    if (this.remote) { this.remote.post("/api/treasure", { cmd: "log", id, game }); return true; }
     const cat = TREASURES.find((c) => c.id === id);
     if (!cat) return false;
     // e.g. only 5 gold outfits and 1 token exist; gizmos have no limit
@@ -293,6 +299,7 @@ export class Store {
 
   /** Removes the newest logged drop of that category, optionally only from one saved game. */
   undoTreasure(id, game) {
+    if (this.remote) { this.remote.post("/api/treasure", { cmd: "undo", id, game }); return true; }
     for (let i = this.treasures.length - 1; i >= 0; i--) {
       if (this.treasures[i].id === id && (game == null || this.treasures[i].game === Number(game))) {
         this.treasures.splice(i, 1);
@@ -376,7 +383,23 @@ export class Store {
     };
   }
 
+  /**
+   * Sync: while a remote is set (Stream Deck plugin with the desktop app running), counting goes to
+   * the app and applyRemote() shows the app's data here. Nothing is saved locally meanwhile.
+   */
+  setRemote(r) {
+    this.remote = r || null;
+    clearTimeout(this._timer);
+  }
+
+  applyRemote(d) {
+    if (!d || typeof d !== "object") return;
+    this._apply(d, false); // own hotkeys, Twitch and language stay
+    this._changed({ remote: true });
+  }
+
   add(delta) {
+    if (this.remote) { this.remote.post("/api/add", { delta }); return; }
     // a game can't go below 0, so -1 with an empty game does nothing
     const nextGame = Math.max(0, Math.min(MAX, this.game + delta));
     const real = nextGame - this.game;
@@ -434,6 +457,7 @@ export class Store {
   /** Saves the current game as a separate record and starts a new one. Returns false if the game was empty. */
   endGame() {
     if (this.game <= 0) return false;
+    if (this.remote) { this.remote.post("/api/game", { cmd: "end" }); return true; }
     // the time is the game's id, so keep it unique
     const t = Math.max(Date.now(), (this.games.at(-1)?.t || 0) + 1);
     const g = { t, n: this.game };
@@ -660,7 +684,8 @@ export class Store {
   }
 
   _scheduleSave() {
-    if (!this._loaded) return;
+    if (!this._loaded || this.remote) return;
+    this.rev = Math.max(Date.now(), (this.rev || 0) + 1);
     clearTimeout(this._timer);
     this._timer = setTimeout(() => this.flush(), 250);
   }

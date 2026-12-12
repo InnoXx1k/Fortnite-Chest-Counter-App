@@ -60,12 +60,19 @@ There is also a **portable** .exe that runs without installing. The portable ver
 - **Windows notifications** (optional) for records, milestones and rare treasures.
 - **Daily backups** into a folder you pick (default `Documents\Fortnite Chest Counter\Backups`). The last 30 days are kept.
 - **Language:** English or Czech (CZ / EN in the stats page header).
+- **Setup guide** on the first start (language, hotkeys, tag, start with Windows). Open it again in Settings → *Setup guide*.
+- **Show the app when you start Fortnite** (on by default, can be turned off in Settings): while the app runs in the tray, its window (and the mini window, if on) pops up when you launch Fortnite. It only checks the Windows process list for the game's name.
+- **Excel export**: Export & backup tab → *Excel*: games, days and treasures in one .xlsx.
 
 ## Moving from the Stream Deck plugin
 
 On the first start the app looks for a running Chest Counter plugin and offers to move its data (games, treasures, records, quests and hotkeys). Later you can do it in Settings → *Load data from the Stream Deck plugin*, or restore a backup file saved on the plugin's stats page.
 
-Don't let the plugin and the app count at the same time, or your hotkeys count twice.
+**Using both:** the plugin 1.6 and newer links up with the app by itself. While the app runs, the Stream Deck keys count straight into the app, and hotkeys are read only once. When the app closes, the plugin carries on with the same data, and whatever it counts alone reaches the app next time. If both changed in the meantime, the app asks which data to keep and saves the other one as a backup. An older plugin can't do this: clear its hotkeys so they don't count twice.
+
+## Moving to a new computer
+
+Copy the folder `%APPDATA%\Fortnite Chest Counter` from the old PC to the same place on the new one (with the app closed): that's all data, settings, tags and your own sounds. Or, for the data only: stats page → Export & backup → *Backup (JSON)*, then *Restore backup* on the new PC.
 
 ## Stats page, OBS overlay and Twitch
 
@@ -85,7 +92,7 @@ Everything stays on your computer, in `%APPDATA%\Fortnite Chest Counter\data.jso
 
 ## Troubleshooting
 
-- **"Port 28999 is already used".** The Stream Deck plugin (or something else) is running on the same port. Quit Stream Deck or remove the plugin.
+- **"Port 28999 is already used".** An older Stream Deck plugin (before 1.6) or another program is running on the same port. Update the plugin, or quit Stream Deck.
 - **Hotkeys do nothing.** Check that another app isn't using the same combination.
 - **The mini window is hidden in game.** Switch Fortnite to borderless or windowed mode.
 - **The overlay is empty in OBS.** The app must be running (the tray is enough). Right-click the source and choose **Refresh**.

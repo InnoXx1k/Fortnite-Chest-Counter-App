@@ -4,6 +4,8 @@
  * the desktop app at a JSON file in its own folder. Nothing else in src/ knows which one it is.
  */
 export const host = {
+  /** "plugin" or "app": when both run, the app keeps the data and the plugin controls it (sync.js) */
+  role: "plugin",
   log: {
     error: (...a) => console.error(...a),
     warn: (...a) => console.warn(...a),
@@ -31,5 +33,6 @@ export function setHost(h) {
   if (h.log) Object.assign(host.log, h.log);
   if (h.load) host.load = h.load;
   if (h.save) host.save = h.save;
-  for (const k of ["profiles", "moveGame", "customSounds", "soundFile", "discordReady", "discord"]) if (typeof h[k] === "function") host[k] = h[k];
+  if (h.role === "app" || h.role === "plugin") host.role = h.role;
+  for (const k of ["profiles", "moveGame", "customSounds", "soundFile", "discordReady", "discord", "onLink"]) if (typeof h[k] === "function") host[k] = h[k];
 }

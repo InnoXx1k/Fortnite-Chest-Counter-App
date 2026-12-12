@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Fortnite Chest Counter</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#1d1f24;--card:#262930;--line:#353a44;--txt:#f3f4f6;--mut:#a9adb7;--acc:#f0b232;--accTxt:#1a1a1a}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,Arial,sans-serif;user-select:none;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:18px 28px 0}
+.logo{width:24px;height:24px;border-radius:6px;background:var(--acc);color:var(--accTxt);display:grid;place-items:center;font-weight:800;font-size:13px}
+.top b{font-weight:600}
+.dots{margin-left:auto;display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--acc)}
+.page{flex:1;padding:22px 28px 0;display:none;overflow:auto}.page.on{display:block}
+h1{margin:0 0 6px;font-size:22px;font-weight:600}
+p{margin:0 0 12px;color:var(--mut)}
+p b{color:var(--txt);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:10px 0}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.row span{flex:1}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.lang button{background:var(--card);color:var(--mut);border:0;padding:8px 22px;font:inherit;font-weight:600;cursor:pointer}
+.lang button.on{background:var(--acc);color:var(--accTxt)}
+.cap{min-width:150px;height:34px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;font:inherit;cursor:pointer;padding:0 10px}
+.cap.rec{border-color:var(--acc);color:var(--acc)}
+.cap.empty{color:var(--mut)}
+select{height:34px;min-width:180px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;font:inherit;padding:0 8px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;cursor:pointer}
+.chk input{accent-color:var(--acc);width:16px;height:16px;margin:2px 0 0;flex:none}
+.chk small{display:block;color:var(--mut);font-size:12.5px}
+ul{margin:6px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}li b{color:var(--txt);font-weight:600}
+.foot{display:flex;gap:8px;padding:16px 28px 20px;border-top:1px solid #ffffff12}
+.foot button{height:34px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;cursor:pointer}
+.foot button:hover{border-color:#4a505c}
+.foot .main{background:var(--acc);border-color:var(--acc);color:var(--accTxt);font-weight:600;margin-left:auto}
+.foot .skip{background:transparent;border-color:transparent;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="top"><span class="logo">C</span><b>Fortnite Chest Counter</b><div class="dots" id="dots"></div></div>
+
+<section class="page on">
+<h1 data-t="h1"></h1><p data-t="p1"></p>
+<div class="card"><div class="row"><span data-t="lang"></span><div class="lang" id="lang"><button data-l="cs">Čeština</button><button data-l="en">English</button></div></div></div>
+</section>
+
+<section class="page">
+<h1 data-t="h2"></h1><p data-t="p2"></p>
+<div class="card"><ul id="howTo"></ul></div>
+<div class="card">
+<div class="row"><span data-t="kPlus"></span><button class="cap" id="cap-plus"></button></div>
+<div class="row"><span data-t="kMinus"></span><button class="cap" id="cap-minus"></button></div>
+<p style="margin:8px 0 0;font-size:12.5px" data-t="kNote"></p>
+</div>
+</section>
+
+<section class="page">
+<h1 data-t="h3"></h1><p data-t="p3"></p>
+<div class="card"><div class="row"><span data-t="tag"></span><select id="tag"></select></div></div>
+</section>
+
+<section class="page">
+<h1 data-t="h4"></h1><p data-t="p4"></p>
+<div class="card">
+<label class="chk" id="autoRow"><input type="checkbox" id="auto"><span><span data-t="auto"></span><small data-t="autoS"></small></span></label>
+<label class="chk" id="gameRow"><input type="checkbox" id="game"><span><span data-t="game"></span><small data-t="gameS"></small></span></label>
+<label class="chk"><input type="checkbox" id="mini"><span><span data-t="mini"></span><small data-t="miniS"></small></span></label>
+</div>
+</section>
+
+<section class="page">
+<h1 data-t="h5"></h1><p data-t="p5"></p>
+<div class="card"><ul id="tips"></ul></div>
+</section>
+
+<div class="foot"><button class="skip" id="skip"></button><button id="back"></button><button class="main" id="next"></button></div>
+<script>
+(function(){
+var D={cs:{h1:"Vítej v Chest Counteru",p1:"Počítá chestky, které ve Fortnite otevřeš, a poklady, které ti z nich padnou. Za minutu to máš nastavené.",lang:"Jazyk aplikace",
+h2:"Jak se počítá",p2:"Všechno je v levém panelu, nebo to můžeš dělat klávesami přímo ze hry.",how:["<b>Levý klik</b> na velké číslo = +1 chestka, <b>pravý klik</b> = −1.","<b>Podržení</b> levého tlačítka na čísle (nebo tlačítko Uložit hru) = uloží hru a začne novou.","U pokladů: <b>levý klik</b> = poklad padl, <b>pravý</b> = vzít zpět."],
+kPlus:"Klávesa +1 chestka",kMinus:"Klávesa −1 chestka",kNote:"Klikni na tlačítko a stiskni klávesu. Funguje i ve hře. Podržení klávesy +1 uloží hru. Nastavit můžeš i později v Nastavení.",press:"Stiskni klávesu…",none:"Nenastaveno",
+h3:"Co hraješ",p3:"Každá uložená hra dostane tag, třeba Solo nebo Duo. Statistiky se počítají dohromady a podle tagu si pak hry vyfiltruješ v Historii.",tag:"Teď hraju",
+h4:"Pohodlí",p4:"Vyber si, jak má appka fungovat. Všechno jde kdykoli změnit v Nastavení.",auto:"Spouštět s Windows",autoS:"Appka poběží potichu na pozadí (ikonka u hodin).",game:"Ukázat appku, když spustíš Fortnite",gameS:"Appka jen čte seznam běžících programů, do hry nezasahuje.",mini:"Mini okno přes hru",miniS:"Malé průhledné okno s počtem chestek, vždy navrchu.",
+h5:"Hotovo!",p5:"Hodně štěstí s poklady. Pár tipů na závěr:",tips:["Statistiky, úkoly, achievementy a Wrapped najdeš vpravo.","Máš data ze Stream Deck pluginu? V Nastavení klikni na Načíst data ze Stream Deck pluginu.","Zálohy se dělají samy jednou denně.","Průvodce spustíš znovu v Nastavení."],
+next:"Pokračovat",back:"Zpět",skip:"Přeskočit",done:"Začít"},
+en:{h1:"Welcome to Chest Counter",p1:"It counts the chests you open in Fortnite and the treasures you get from them. Setting it up takes a minute.",lang:"App language",
+h2:"How counting works",p2:"Everything is in the left panel, or you can use keys right from the game.",how:["<b>Left click</b> the big number = +1 chest, <b>right click</b> = −1.","<b>Hold</b> left click on the number (or the Save game button) = saves the game and starts a new one.","Treasures: <b>left click</b> = it dropped, <b>right click</b> = take it back."],
+kPlus:"Key for +1 chest",kMinus:"Key for −1 chest",kNote:"Click the button and press a key. Works in game too. Holding the +1 key saves the game. You can set these later in Settings.",press:"Press a key…",none:"Not set",
+h3:"What you play",p3:"Every saved game gets a tag, like Solo or Duo. Stats count together, and you can filter games by tag in History.",tag:"Playing now",
+h4:"Comfort",p4:"Pick how the app should behave. You can change all of it any time in Settings.",auto:"Start with Windows",autoS:"The app runs quietly in the background (icon by the clock).",game:"Show the app when you start Fortnite",gameS:"The app only reads the list of running programs and never touches the game.",mini:"Mini window over the game",miniS:"A small see-through window with your chest count, always on top.",
+h5:"All set!",p5:"Good luck with the treasures. A few tips:",tips:["Stats, quests, achievements and Wrapped are on the right.","Have data in the Stream Deck plugin? In Settings click Load data from the Stream Deck plugin.","Backups happen by themselves once a day.","You can run this guide again from Settings."],
+next:"Continue",back:"Back",skip:"Skip",done:"Get started"}};
+function $(id){return document.getElementById(id)}
+var lang="cs",T=D.cs,page=0,pages=document.querySelectorAll(".page"),S=null,recording=null,hk={plus:null,minus:null};
+function list(id,items){var u=$(id);u.textContent="";items.forEach(function(h){var li=document.createElement("li");
+  // only our own fixed texts, with <b> marks
+  h.split(/(<b>.*?<\/b>)/).forEach(function(part){var m=/^<b>(.*)<\/b>$/.exec(part);var n=m?document.createElement("b"):document.createTextNode(part);if(m)n.textContent=m[1];li.appendChild(n)});u.appendChild(li)})}
+function texts(){
+  [].forEach.call(document.querySelectorAll("[data-t]"),function(e){e.textContent=T[e.getAttribute("data-t")]||""});
+  list("howTo",T.how);list("tips",T.tips);
+  [].forEach.call(document.querySelectorAll("#lang button"),function(b){b.classList.toggle("on",b.getAttribute("data-l")===lang)});
+  show("plus");show("minus");nav();
+}
+function nav(){
+  [].forEach.call(pages,function(p,i){p.classList.toggle("on",i===page)});
+  var d=$("dots");d.textContent="";for(var i=0;i<pages.length;i++){var e=document.createElement("i");if(i===page)e.className="on";d.appendChild(e)}
+  $("back").style.visibility=page?"visible":"hidden";$("back").textContent=T.back;$("skip").textContent=T.skip;$("skip").style.visibility=page<pages.length-1?"visible":"hidden";
+  $("next").textContent=page===pages.length-1?T.done:T.next;
+}
+function show(w){var el=$("cap-"+w),h=hk[w];el.classList.toggle("rec",recording===w);
+  if(recording===w){el.textContent=T.press;el.classList.remove("empty")}else if(h){el.textContent=h.label;el.classList.remove("empty")}else{el.textContent=T.none;el.classList.add("empty")}}
+var NAMES={8:"Backspace",9:"Tab",13:"Enter",19:"Pause",20:"CapsLock",32:"Space",33:"PageUp",34:"PageDown",35:"End",36:"Home",37:"←",38:"↑",39:"→",40:"↓",45:"Insert",46:"Delete",106:"Num *",107:"Num +",109:"Num -",110:"Num .",111:"Num /",144:"NumLock",145:"ScrollLock",186:";",187:"=",188:",",189:"-",190:".",191:"/",192:"`",219:"[",220:"\\",221:"]",222:"'"};
+function keyName(e){var k=e.keyCode;if(k>=65&&k<=90||k>=48&&k<=57)return String.fromCharCode(k);if(k>=96&&k<=105)return "Num "+(k-96);if(k>=112&&k<=135)return "F"+(k-111);return NAMES[k]||("Key "+k)}
+var MODS={16:1,17:1,18:1,91:1,92:1,93:1,229:1};
+document.addEventListener("keydown",function(e){
+  if(!recording)return;e.preventDefault();e.stopPropagation();if(MODS[e.keyCode])return;
+  if(e.keyCode===27){var r=recording;recording=null;show(r);return}
+  var h={vk:e.keyCode,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey},parts=[];if(h.ctrl)parts.push("Ctrl");if(h.alt)parts.push("Alt");if(h.shift)parts.push("Shift");parts.push(keyName(e));h.label=parts.join(" + ");
+  var w=recording;recording=null;hk[w]=h;show(w);cc.command({cmd:"setHotkey",which:w,hotkey:h});
+},true);
+["plus","minus"].forEach(function(w){$("cap-"+w).addEventListener("click",function(){var o=recording;recording=w;if(o)show(o);show(w)});$("cap-"+w).addEventListener("blur",function(){if(recording===w){recording=null;show(w)}})});
+[].forEach.call(document.querySelectorAll("#lang button"),function(b){b.addEventListener("click",function(){cc.command({cmd:"lang",lang:b.getAttribute("data-l")})})});
+$("tag").addEventListener("change",function(){cc.app("profile",this.value)});
+$("auto").addEventListener("change",function(){cc.app("autostart",this.checked)});
+$("game").addEventListener("change",function(){cc.app("openWithGame",this.checked)});
+$("mini").addEventListener("change",function(){cc.app("mini",this.checked)});
+$("next").addEventListener("click",function(){if(page<pages.length-1){page++;nav()}else cc.app("welcomeDone")});
+$("back").addEventListener("click",function(){if(page>0){page--;nav()}});
+$("skip").addEventListener("click",function(){cc.app("welcomeDone")});
+var tagKey="";
+cc.on("state",function(s){
+  S=s;
+  if(s.theme){var r=document.documentElement.style;r.setProperty("--bg",s.theme.bg);r.setProperty("--card",s.theme.card);r.setProperty("--line",s.theme.line);r.setProperty("--txt",s.theme.txt);r.setProperty("--mut",s.theme.mut);r.setProperty("--acc",s.theme.acc);r.setProperty("--accTxt",s.theme.accTxt||"#1a1a1a");document.documentElement.style.colorScheme=s.theme.light?"light":"dark"}
+  var l=s.lang==="en"?"en":"cs";if(l!==lang){lang=l;T=D[lang];document.documentElement.lang=lang}
+  if(!recording&&s.hotkeys){hk.plus=s.hotkeys.plus;hk.minus=s.hotkeys.minus}
+  var k=JSON.stringify(s.profiles)+s.profile;if(k!==tagKey&&s.profiles){tagKey=k;var sel=$("tag");sel.textContent="";s.profiles.forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent=p.name;sel.appendChild(o)});sel.value=s.profile}
+  $("auto").checked=!!s.autostart;$("autoRow").style.display=s.canAutostart?"":"none";
+  $("game").checked=!!s.openWithGame;$("gameRow").style.display=s.canWatchGame?"":"none";
+  $("mini").checked=!!s.mini;
+  texts();
+});
+texts();
+cc.ready();
+})();
+</script>
+</body>
+</html>

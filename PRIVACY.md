@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Fortnite Chest Counter desktop app. Last updated: December 12, 2026 (added Discord and hotkeys).*
+*Fortnite Chest Counter desktop app. Last updated: December 12, 2026 (added Discord, hotkeys, opening with Fortnite and the Stream Deck plugin link).*
 
 Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub, plus Twitch and Discord if you set them up yourself.
 
@@ -41,6 +41,14 @@ Discord is off until you paste your own Discord webhook URL in Settings. The app
 ## Keyboard hotkeys
 
 Global hotkeys work while you play because the app asks Windows (`GetAsyncKeyState`) whether **the keys you chose** in Settings are held down. It checks only those keys, does not record or save any typing, and sends nothing anywhere. Hotkeys are off until you set them.
+
+## Opening with Fortnite (optional)
+
+If *Show the app when you start Fortnite* is on (Settings), the app checks every 10 seconds whether a program named `FortniteClient-Win64-Shipping.exe` is running, using the Windows `tasklist` command. That is the same list Task Manager shows. It only reads the program name: it never opens, reads or changes the game, its files or its memory, and sends nothing anywhere. Turn it off in Settings.
+
+## Stream Deck plugin
+
+When the Chest Counter Stream Deck plugin (1.6 or newer) runs too, the two talk to each other over the same local server (127.0.0.1 only): the plugin hands its data to the app and its key presses go to the app. Nothing leaves your computer.
 
 ## Updates
 

@@ -146,6 +146,7 @@ body.collapsed #strip{display:flex}
 <div class="lbl" id="t-lang"></div>
 <div class="langSw" id="langSw"><button data-l="cs">CZ</button><button data-l="en">EN</button></div>
 <label class="chk" id="autoRow"><input type="checkbox" id="auto"><span id="t-auto"></span></label>
+<label class="chk" id="gameRow"><input type="checkbox" id="openGame"><span id="t-openGame"></span></label>
 <label class="chk"><input type="checkbox" id="mini"><span id="t-mini"></span></label>
 <div class="miniSet" id="miniSet"><div class="note" id="t-miniShow"></div><div class="miniItems" id="miniItems"></div>
 <div class="note" id="t-miniOp"></div><input type="range" id="miniOp" min="0" max="90" step="5"></div>
@@ -170,6 +171,7 @@ body.collapsed #strip{display:flex}
 <div class="col">
 <button class="ib" id="browser"></button>
 <button class="ib" id="overlay"></button>
+<button class="ib" id="welcomeBtn"></button>
 <button class="ib" id="import"></button>
 <button class="ib" id="folder"></button>
 <button class="ib danger" id="reset"></button>
@@ -183,7 +185,7 @@ var D={
 cs:{edit:"Upravit",done:"Hotovo",set:"Nastavení",plus:"Klávesa +1",minus:"Klávesa −1",press:"Stiskni klávesy…",none:"Nenastaveno",clear:"Smazat",
 note:"Klikni do pole a stiskni klávesu (volitelně s Ctrl / Alt / Shift). Funguje i když je hra v popředí. Krátký stisk = +1 chestka. PODRŽENÍ klávesy +1 (cca 0,7 s) uloží hru a začne novou.",
 mac:"Globální klávesy fungují jen ve Windows. Tlačítka v aplikaci fungují všude.",err:"Globální klávesy se nepodařilo spustit. Zkus je nastavit znovu, případně restartuj aplikaci.",
-lang:"Jazyk",auto:"Spouštět s Windows",browser:"Otevřít statistiky v prohlížeči",overlay:"Zkopírovat adresu OBS overlaye",copied:"Zkopírováno ✓",imp:"Načíst data ze Stream Deck pluginu",folder:"Otevřít složku s daty",
+lang:"Jazyk",auto:"Spouštět s Windows",welcome:"Průvodce nastavením",openGame:"Ukázat appku, když spustíš Fortnite",openGameTip:"Appka jen čte seznam běžících programů (jako Správce úloh), do hry nijak nezasahuje. Funguje, když appka běží na pozadí (spouštění s Windows).",browser:"Otevřít statistiky v prohlížeči",overlay:"Zkopírovat adresu OBS overlaye",copied:"Zkopírováno ✓",imp:"Načíst data ze Stream Deck pluginu",folder:"Otevřít složku s daty",
 reset:"Vynulovat vše",sure:"Opravdu? Klikni znovu",
 playing:"Hraju",game:"Aktuální hra",trs:"Poklady",today:"dnes",total:"celkem",counterRow:"Počítadlo chestek",tokOn:"aktivní",tokNo:"nepadl",inGame:"ve hře",hint:"Levé kliknutí = přidat, pravé = odebrat. Podržení levého na chestce = uložit hru a začít novou.",
 hintEdit:"Přetažením změníš pořadí, dole vybereš, co klávesa dělá, ✕ ji odebere.",
@@ -200,7 +202,7 @@ dcNote:"Vlož adresu webhooku z Discordu (Nastavení serveru → Integrace → W
 en:{edit:"Edit",done:"Done",set:"Settings",plus:"+1 hotkey",minus:"−1 hotkey",press:"Press keys…",none:"Not set",clear:"Clear",
 note:"Click a field and press a key (optionally with Ctrl / Alt / Shift). Works while your game is focused. Tap = +1 chest. HOLD the +1 hotkey (about 0.7 s) to save the game and start a new one.",
 mac:"Global hotkeys work on Windows only. The buttons in the app work everywhere.",err:"Global hotkeys could not be started. Try setting them again or restart the app.",
-lang:"Language",auto:"Start with Windows",browser:"Open stats in the browser",overlay:"Copy OBS overlay URL",copied:"Copied ✓",imp:"Load data from the Stream Deck plugin",folder:"Open data folder",
+lang:"Language",auto:"Start with Windows",welcome:"Setup guide",openGame:"Show the app when you start Fortnite",openGameTip:"The app only reads the list of running programs (like Task Manager) and never touches the game. Works while the app runs in the background (start with Windows).",browser:"Open stats in the browser",overlay:"Copy OBS overlay URL",copied:"Copied ✓",imp:"Load data from the Stream Deck plugin",folder:"Open data folder",
 reset:"Reset all",sure:"Sure? Click again",
 playing:"Playing",game:"Current game",trs:"Treasures",today:"today",total:"total",counterRow:"Chest counter",tokOn:"active",tokNo:"not yet",inGame:"this game",hint:"Left click = add, right click = remove. Hold left click on the chest = save the game and start a new one.",
 hintEdit:"Drag to reorder, pick what a key does below it, ✕ removes it.",
@@ -363,6 +365,7 @@ document.addEventListener("keydown",function(e){
 });
 [].forEach.call(document.querySelectorAll("#langSw button"),function(b){b.addEventListener("click",function(){cc.command({cmd:"lang",lang:b.getAttribute("data-l")})})});
 $("auto").addEventListener("change",function(){cc.app("autostart",this.checked)});
+$("openGame").addEventListener("change",function(){cc.app("openWithGame",this.checked)});
 $("bPlus").addEventListener("click",function(){cc.app("plus")});
 $("bMinus").addEventListener("click",function(){cc.app("minus")});
 $("bSave").addEventListener("click",function(){cc.app("endGame")});
@@ -403,6 +406,7 @@ cc.on("discordTested",function(ok){$("dcState").textContent=ok?T.dcOk:T.dcErr});
 $("browser").addEventListener("click",function(){cc.app("browser")});
 $("overlay").addEventListener("click",function(){cc.app("overlay");var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.overlay},1500)});
 $("import").addEventListener("click",function(){cc.app("import")});
+$("welcomeBtn").addEventListener("click",function(){cc.app("welcome")});
 $("folder").addEventListener("click",function(){cc.app("folder")});
 var armTimer=null;
 $("reset").addEventListener("click",function(){
@@ -413,8 +417,8 @@ $("reset").addEventListener("click",function(){
 function texts(){
   $("editBtn").textContent=editing?T.done:"✎";$("editBtn").title=T.edit;$("t-set").textContent=T.set;
   $("t-plus").textContent=T.plus;$("t-minus").textContent=T.minus;$("note").textContent=T.note;
-  $("x-plus").title=$("x-minus").title=T.clear;$("t-lang").textContent=T.lang;$("t-auto").textContent=T.auto;
-  $("browser").textContent=T.browser;$("overlay").textContent=T.overlay;$("import").textContent=T.imp;$("folder").textContent=T.folder;
+  $("x-plus").title=$("x-minus").title=T.clear;$("t-lang").textContent=T.lang;$("t-auto").textContent=T.auto;$("t-openGame").textContent=T.openGame;$("gameRow").title=T.openGameTip;
+  $("browser").textContent=T.browser;$("overlay").textContent=T.overlay;$("import").textContent=T.imp;$("welcomeBtn").textContent=T.welcome;$("folder").textContent=T.folder;
   if(!$("reset").classList.contains("armed"))$("reset").textContent=T.reset;
   [].forEach.call(document.querySelectorAll("#langSw button"),function(b){b.classList.toggle("on",b.getAttribute("data-l")===lang)});
   show("plus");show("minus");
@@ -505,6 +509,7 @@ function apply(s){
   else if(s.hotkeyStatus==="error"){st.textContent=T.err;st.style.display=""}
   else st.style.display="none";
   $("auto").checked=!!s.autostart;$("autoRow").style.display=s.canAutostart?"":"none";
+  $("openGame").checked=!!s.openWithGame;$("gameRow").style.display=s.canWatchGame?"":"none";
   $("ver").textContent="Fortnite Chest Counter · "+T.ver+" "+s.version;
   appSettings(s);
   extra(s);

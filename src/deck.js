@@ -7,6 +7,7 @@ import { PressTracker } from "./press.js";
 import { effectiveLang } from "./lang.js";
 import { Twitch } from "./twitch.js";
 import { host } from "./host.js";
+import { peerRole, askHandover, SyncClient, SYNC_PORT } from "./sync.js";
 
 /**
  * Everything the keys do, without knowing what a key is. The Stream Deck plugin hands in its
@@ -53,14 +54,34 @@ export class Deck {
       // a new achievement, finished quest or logged treasure flashes a check mark on the key
       if (info.treasure) this._celebrate(info.treasure).catch(() => {});
       else if (info.rewards?.length || info.ended) for (const a of this.o.counterKeys()) a.showOk().catch(() => {});
-      if (info.hotkeys) this.hotkeys.update(this.store.hotkeys);
+      if (info.hotkeys && !this.sync) this.hotkeys.update(this.store.hotkeys);
+      // while the app keeps the data, our own settings are saved with the app's data (that's ours on leaving anyway)
+      if (this.sync && this.linked && this.gotRemote && (info.hotkeys || info.twitch || info.lang)) {
+        this.store.syncBase = this.store.rev;
+        this.store.flush();
+      }
       this.pushState();
     });
   }
 
   async start() {
     await this.store.load();
+    // Stream Deck plugin: when the desktop app already runs, count into the app (sync.js)
+    if (host.role === "plugin" && (await peerRole(SYNC_PORT)) === "app" && (await this._goRemote(true))) return;
     await this.server.start();
+    if (host.role === "plugin") this.server.onHandover = () => this._goRemote(false).catch((e) => host.log.warn("sync", e));
+    // desktop app: a running plugin (1.6+) holds the port, so ask it to hand the port and its data over
+    if (host.role === "app" && this.server.port !== SYNC_PORT && (await peerRole(SYNC_PORT)) === "plugin" && (await askHandover(SYNC_PORT))) {
+      for (let i = 0; i < 30 && this.server.port !== SYNC_PORT; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        await this.server.stop();
+        await this.server.start();
+      }
+    }
+    this._runLocal();
+  }
+
+  async _runLocal() {
     this.hotkeys.update(this.store.hotkeys);
     await this.paintAll();
     await this.paintTreasures();
@@ -68,10 +89,93 @@ export class Deck {
     this.pushState();
   }
 
+  /**
+   * Plugin only: the desktop app keeps the data now. Our own stats server stops (the app serves the
+   * page on the same port), the app gets our own data once (so nothing counted alone is lost), and
+   * from then on key presses go to the app and the app's data shows on the keys.
+   */
+  async _goRemote(atStart) {
+    if (this.sync) return true;
+    if (!atStart) {
+      this.hotkeys.stop();
+      this.twitch.stop();
+      await this.server.stop();
+      await this.store.flush();
+    }
+    // the app may still be (re)starting its server after the handover
+    let up = false;
+    for (let i = 0; i < 50 && !up; i++) {
+      up = (await peerRole(SYNC_PORT)) === "app";
+      if (!up) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!up) {
+      if (!atStart) await this._leaveRemote();
+      return false;
+    }
+    this.server.port = SYNC_PORT; // the stats page is the app's now
+    const sync = new SyncClient({
+      port: SYNC_PORT,
+      onData: (d) => { this.gotRemote = true; this.store.applyRemote(d); },
+      onLost: () => this._remoteLost(),
+      log: (m, e) => host.log.warn(m, e),
+    });
+    this.sync = sync;
+    this.gotRemote = false;
+    this.linked = await sync.post("/api/link", this.store.data());
+    this.store.setRemote(sync);
+    sync.start();
+    sync._pull();
+    // the app reads the keyboard keys itself, so here they stay off (or every press would count twice)
+    this.hotkeys.stop();
+    this.pushState();
+    return true;
+  }
+
+  async _remoteLost() {
+    // the app may just be restarting: wait a bit before taking over again
+    for (let i = 0; i < 3; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if (!this.sync) return;
+      if ((await peerRole(SYNC_PORT)) === "app") {
+        if (!this.linked) this.linked = await this.sync.post("/api/link", this.store.data());
+        this.sync.start();
+        this.sync._pull();
+        return;
+      }
+    }
+    await this._leaveRemote();
+  }
+
+  async _leaveRemote() {
+    const sync = this.sync;
+    this.sync = null;
+    sync?.stop();
+    this.store.setRemote(null);
+    if (sync && this.linked && this.gotRemote) {
+      // keep the app's data as our own: the app got ours when we linked
+      this.store.syncBase = this.store.rev;
+      await this.store.flush();
+    } else {
+      await this.store.load();
+    }
+    this.linked = this.gotRemote = false;
+    this.server.port = 0;
+    await this.server.start();
+    this.server.onHandover = () => this._goRemote(false).catch((e) => host.log.warn("sync", e));
+    await this._runLocal();
+  }
+
+  /** "app" while the desktop app keeps the data and this plugin only controls it, otherwise "" */
+  get remoteOf() {
+    return this.sync ? "app" : "";
+  }
+
   stop() {
     this.presses.clear();
     this.hotkeys.stop();
     this.twitch.stop();
+    this.sync?.stop();
+    this.sync = null;
     this.server.stop();
   }
 
@@ -248,6 +352,7 @@ export class Deck {
       hotkeyStatus: this.hotkeys.status,
       platform: process.platform,
       port: this.server.port,
+      remote: this.remoteOf,
       tokens: store.tokens,
       tokenUntil: snap.treasure.tokenUntil,
       treasures: snap.treasure.anyFound,
@@ -270,7 +375,8 @@ export class Deck {
         this.store.setHotkey(p.which, p.hotkey);
         break;
       case "reset":
-        this.store.reset();
+        // while the desktop app keeps the data, resetting happens there
+        if (!this.sync) this.store.reset();
         break;
       case "openStats":
         await this.openStats();

@@ -2,6 +2,12 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.5.0
+- **Works together with the Stream Deck plugin** (plugin 1.6 or newer). When both run, they share one set of data: the Stream Deck keys count straight into the app, the stats page and OBS overlay stay on `127.0.0.1:28999`, and hotkeys are read only once. When the app closes, the plugin carries on with the same data; what it counts alone reaches the app next time. If both changed meanwhile, the app asks which data to keep and saves the other as a backup (`update-backups`).
+- **Shows up when Fortnite starts**: while the app runs in the tray, its window (and the mini window, if on) pops up when you launch Fortnite. It only looks at the Windows process list. On by default, switch it off in Settings.
+- **Excel export**: Export & backup → Excel, with games, days and treasures on three sheets.
+- **Setup guide** on the first start: language, hotkeys, tag, start with Windows, show with Fortnite, mini window. Can be opened again in Settings.
+
 ## 1.4.2
 - **New treasure sounds** (also in the OBS overlay): a reward sound for the pickaxe / back bling, vehicle and gold outfit, a bonus sound for the gizmo, Jam Track and loading screen, and a victory fanfare for the token. Your own custom sounds still win over them. Sounds from Pixabay, see LEGAL.md.
 

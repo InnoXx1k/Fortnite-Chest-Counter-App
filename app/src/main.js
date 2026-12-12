@@ -1,10 +1,11 @@
 // Fortnite Chest Counter as a desktop app. The counting, stats page, overlay, Twitch and hotkeys are the
 // same code as the Stream Deck plugin (../../src). Here the Stream Deck keys become on-screen keys in a side
 // panel, the stats page opens inside the app window, and the app keeps running in the tray.
-import { app, BaseWindow, WebContentsView, Tray, Menu, ipcMain, shell, nativeImage, dialog, Notification, clipboard } from "electron";
+import { app, BaseWindow, BrowserWindow, WebContentsView, Tray, Menu, ipcMain, shell, nativeImage, dialog, Notification, clipboard } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
+import { execFile } from "node:child_process";
 import { setHost } from "../../src/host.js";
 import { Deck } from "../../src/deck.js";
 import { loadGetAsyncKeyState } from "../../src/hotkeys.js";
@@ -82,11 +83,13 @@ setHost({
   soundFile: (id) => soundInfo(dir, config.sounds, id),
   discordReady: () => !!config.discord,
   discord: (png, text) => (config.discord ? postDiscord(config.discord, png, text) : false),
+  role: "app",
+  onLink: (d) => linkPlugin(d),
 });
 
 const config = Object.assign(
   { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true,
-    profiles: DEFAULT_PROFILES, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45 },
+    profiles: DEFAULT_PROFILES, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, openWithGame: true },
   readJson(CONFIG) || {},
 );
 // repair what an old or hand-edited app.json may hold
@@ -142,7 +145,7 @@ try { mergeProfilesOnce(); } catch (e) { log("error", "merge profiles", e); }
 // ---------- on-screen keys ----------
 
 const images = new Map(); // key id -> last image (so a reloaded panel gets them back)
-let side = null, stats = null, win = null, tray = null, quitting = false;
+let side = null, stats = null, win = null, tray = null, quitting = false, welcome = null;
 const toSide = (ch, ...a) => { if (side && !side.webContents.isDestroyed()) side.webContents.send(ch, ...a); };
 
 function makeKey(k) {
@@ -169,7 +172,9 @@ const deck = new Deck({
   treasureOf: (k) => k.treasure,
   openUrl: async () => { showWindow.stats = true; showWindow(); },
   onState: (s) => {
-    toSide("state", { ...s, ...appState() });
+    const full = { ...s, ...appState() };
+    toSide("state", full);
+    if (welcome && !welcome.webContents.isDestroyed()) welcome.webContents.send("state", full);
     updateTray(s);
     mini.update();
   },
@@ -188,6 +193,8 @@ function appState() {
     version: app.getVersion(),
     compact: !!config.compact,
     mini: !!config.mini,
+    openWithGame: !!config.openWithGame,
+    canWatchGame: process.platform === "win32",
     miniShow: config.miniShow,
     miniItems: MINI_ITEMS,
     miniOpacity: config.miniOpacity,
@@ -265,6 +272,49 @@ function backupBeforeUpdate() {
   const keep = 20;
   for (const f of files.slice(keep)) { try { fs.unlinkSync(path.join(to, f)); } catch {} }
   log("info", "backup before update " + stamp);
+}
+
+/**
+ * The Stream Deck plugin (1.6+) became this app's remote and handed in its own data. Same data: nothing
+ * to do. The plugin counted on while the app was closed: its data is newer, take it. Both changed: ask.
+ * Whatever is replaced is saved to update-backups first, so nothing is ever lost.
+ */
+const syncPrint = (d) => [d.total, d.game, d.games?.length, d.games?.at?.(-1)?.t, d.treasures?.length, d.treasures?.at?.(-1)?.t].map((x) => Number(x) || 0).join("|");
+const syncEmpty = (d) => !(Number(d.total) > 0) && !(Number(d.game) > 0) && !d.games?.length && !d.treasures?.length;
+function linkBackup(d, kind) {
+  const to = path.join(dir, "update-backups");
+  fs.mkdirSync(to, { recursive: true });
+  const f = path.join(to, `${kind}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`);
+  fs.writeFileSync(f, JSON.stringify({ app: "chestcounter", version: 1, exported: new Date().toISOString(), data: d }));
+  return f;
+}
+function linkPlugin(p) {
+  const d = p && typeof p === "object" && p.data && typeof p.data === "object" ? p.data : p;
+  if (!d || !Number.isFinite(Number(d.total)) || !d.days || typeof d.days !== "object") return false;
+  const a = deck.store.data();
+  if (syncEmpty(d) || syncPrint(d) === syncPrint(a)) return true;
+  const fileP = linkBackup(d, "plugin");
+  log("info", "plugin linked with other data, backup " + fileP);
+  if (syncEmpty(a) || (Number(d.syncBase) > 0 && Number(d.syncBase) === Number(a.rev))) {
+    // the plugin carried on from this app's data: it's simply newer
+    linkBackup(a, "app-before-plugin");
+    deck.store.importData(d);
+    return true;
+  }
+  // both changed: ask (the plugin shows the app's data meanwhile, nothing is counted twice)
+  setTimeout(async () => {
+    const t = T();
+    const r = await dialog.showMessageBox(win?.isVisible() ? win : undefined, {
+      type: "question", title: t.linkTitle, message: t.linkAsk, detail: t.linkDetail(fileP),
+      buttons: [t.linkApp, t.linkPlugin], defaultId: 0, cancelId: 0, noLink: true,
+    });
+    if (r.response === 1) {
+      const fileA = linkBackup(deck.store.data(), "app-before-plugin");
+      log("info", "plugin data kept, app data backed up to " + fileA);
+      deck.store.importData(d);
+    }
+  }, 500);
+  return true;
 }
 
 // celebrations reach the mini window, and (if on) Windows notifications
@@ -394,6 +444,9 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "import") importFromPlugin(false);
   else if (cmd === "folder") shell.openPath(dir);
   else if (cmd === "compact") setCompact(!config.compact);
+  else if (cmd === "welcome") openWelcome();
+  else if (cmd === "welcomeDone") { config.welcomeDone = true; saveConfig(); welcome?.close(); }
+  else if (cmd === "openWithGame") { config.openWithGame = !!v; saveConfig(); deck.pushState(); }
   else if (cmd === "mini") { mini.set(!!v); deck.pushState(); updateTray(); }
   else if (cmd === "miniShow") { config.miniShow = cleanMiniShow(v); saveConfig(); deck.pushState(); mini.update(); }
   else if (cmd === "miniOpacity") { config.miniOpacity = cleanMiniOpacity(v); saveConfig(); deck.pushState(); mini.update(); }
@@ -614,6 +667,51 @@ function showWindow() {
   win.focus();
 }
 
+// ---------- first start: a short guide ----------
+function openWelcome() {
+  if (welcome) { welcome.show(); welcome.focus(); return; }
+  welcome = new BrowserWindow({
+    parent: win || undefined, width: 640, height: 580, resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
+    title: "Fortnite Chest Counter", icon: path.join(ASSETS, "icon.png"), backgroundColor: themeOf(config).bg, autoHideMenuBar: true, show: false,
+    webPreferences: { preload: path.join(ROOT, "src", "preload.cjs"), contextIsolation: true, sandbox: true },
+  });
+  welcome.setMenu(null);
+  welcome.loadFile(path.join(ROOT, "src", "welcome.html"));
+  welcome.once("ready-to-show", () => welcome?.show());
+  welcome.on("closed", () => {
+    welcome = null;
+    if (!config.welcomeDone) { config.welcomeDone = true; saveConfig(); }
+  });
+}
+
+// ---------- Fortnite started: bring the app up ----------
+// Only the Windows process list is read (tasklist), like Task Manager does. The game, its files and its
+// memory are never touched, so this stays clear of Easy Anti-Cheat.
+const GAME_EXE = "FortniteClient-Win64-Shipping.exe";
+let gameRunning = null;
+function watchGame() {
+  if (process.platform !== "win32") return;
+  const check = () => {
+    if (!config.openWithGame) { gameRunning = null; return; }
+    execFile("tasklist", ["/FI", `IMAGENAME eq ${GAME_EXE}`, "/FO", "CSV", "/NH"], { windowsHide: true, timeout: 8000 }, (err, out) => {
+      if (err) return;
+      const on = String(out).toLowerCase().includes(GAME_EXE.toLowerCase());
+      if (on && gameRunning === false) onGameStart();
+      gameRunning = on;
+    });
+  };
+  check();
+  setInterval(check, 10000);
+}
+function onGameStart() {
+  log("info", "Fortnite started");
+  // shown without taking the focus away from the game
+  if (!win) createWindow(true);
+  if (win.isMinimized()) win.restore();
+  if (!win.isVisible()) win.showInactive();
+  if (config.mini) mini.open();
+}
+
 function openInBrowser() {
   shell.openExternal(deck.statsUrl("/"));
 }
@@ -738,8 +836,15 @@ app.whenReady().then(async () => {
   createTray();
   createWindow(process.argv.includes("--hidden"));
   if (config.mini) mini.open();
+  // the guide is for new users; whoever already has data skips it
+  if (!config.welcomeDone) {
+    if (firstRun && !process.argv.includes("--hidden")) openWelcome();
+    else { config.welcomeDone = true; saveConfig(); }
+  }
   backupDaily();
+  watchGame();
   updater.start().catch((e) => log("warn", "updater", e)); // always checks; downloads by itself only if allowed
+  // only when nothing answers the sync (an old plugin or another program holds the port)
   if (deck.server.port !== PLUGIN_PORT) {
     log("warn", `port ${PLUGIN_PORT} busy, stats on ${deck.server.port}`);
     const t = T();

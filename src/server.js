@@ -10,6 +10,7 @@ import sfxBonus from "./sfx/bonus.mp3";
 import sfxToken from "./sfx/token.mp3";
 const SFX = { reward: sfxReward, bonus: sfxBonus, token: sfxToken };
 import { TREASURES } from "./rewards.js";
+import { xlsx } from "./xlsx.js";
 import { dayKey } from "./time.js";
 import { demoSnapshot, lastDemoData } from "./demo.js";
 import { wrapped, wrappedPeriods, periodRange } from "./wrapped.js";
@@ -19,7 +20,7 @@ const stamp = (t) => { const d = new Date(t); return `${dayKey(d)} ${pad(d.getHo
 // semicolons + BOM so Excel (also the Czech one) opens it right away
 const csv = (rows) => "\ufeff" + rows.map((r) => r.map((v) => (/[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(";")).join("\r\n") + "\r\n";
 
-const PREFERRED_PORT = 28999;
+export const PREFERRED_PORT = 28999;
 
 export class StatsServer {
   constructor(store) {
@@ -54,6 +55,12 @@ export class StatsServer {
   }
 
   start() {
+    if (!this._timers) {
+      this._timers = true;
+      setInterval(() => this.clients.forEach((c) => c.write(": ping\n\n")), 20000).unref();
+      // a new day / week resets quests even when nothing is pressed
+      setInterval(() => this.broadcast(), 60000).unref();
+    }
     return new Promise((resolve) => {
       const listen = (port) => {
         const onErr = (e) => {
@@ -71,15 +78,17 @@ export class StatsServer {
         });
       };
       listen(PREFERRED_PORT);
-      setInterval(() => this.clients.forEach((c) => c.write(": ping\n\n")), 20000).unref();
-      // a new day / week resets quests even when nothing is pressed
-      setInterval(() => this.broadcast(), 60000).unref();
     });
   }
 
   stop() {
     for (const c of this.clients) c.end();
-    this.server.close();
+    this.clients.clear();
+    return new Promise((resolve) => {
+      if (!this.server.listening) return resolve();
+      this.server.close(() => resolve());
+      this.server.closeAllConnections?.();
+    });
   }
 
   /** Backup / export downloads: ?format=json (full backup), csv (games), drops (treasures). */
@@ -97,6 +106,27 @@ export class StatsServer {
         rows.push([stamp(g.t), g.n, g.d ? Math.round(g.d / 6000) / 10 : "", drops.join(", ")]);
       }
       body = csv(rows); type = "text/csv; charset=utf-8"; file = `chestcounter-${cs ? "hry" : "games"}-${day}.csv`;
+    } else if (format === "xlsx") {
+      // one Excel file: games, days and treasures (with the tag names the app gives)
+      const st = this.store;
+      let tags = {};
+      try { for (const p of (host.profiles && host.profiles().list) || []) tags[p.id] = p.name; } catch {}
+      const games = [cs ? ["Konec hry", "Chestky", "Délka (min)", "Chestek/min", "Tag", "Poznámka", "Poklady"] : ["Game ended", "Chests", "Length (min)", "Chests/min", "Tag", "Note", "Treasures"]];
+      for (const g of [...st.games].reverse()) {
+        const drops = st.treasures.filter((x) => x.game === g.t).map((x) => name(x.id));
+        const min = g.d ? Math.round(g.d / 6000) / 10 : "";
+        games.push([{ date: g.t }, g.n, min, g.d >= 60000 ? Math.round((g.n / (g.d / 60000)) * 100) / 100 : "", tags[g.tag] || g.tag || "", g.note || "", drops.join(", ")]);
+      }
+      const days = [cs ? ["Den", "Chestky"] : ["Day", "Chests"]];
+      for (const d of Object.keys(st.days).sort().reverse()) { const [y, m, dd] = d.split("-").map(Number); days.push([{ date: new Date(y, m - 1, dd).getTime(), dayOnly: true }, st.days[d]]); }
+      const drops = [cs ? ["Kdy", "Poklad", "Chestka č.", "Hra"] : ["When", "Treasure", "Chest #", "Game"]];
+      for (const x of [...st.treasures].reverse()) drops.push([{ date: x.t }, name(x.id), x.chest, x.game > 0 ? { date: x.game } : x.game === -1 ? (cs ? "aktuální" : "current") : ""]);
+      body = xlsx([
+        { name: cs ? "Hry" : "Games", rows: games, widths: [18, 10, 12, 12, 12, 30, 40] },
+        { name: cs ? "Dny" : "Days", rows: days, widths: [14, 10] },
+        { name: cs ? "Poklady" : "Treasures", rows: drops, widths: [18, 30, 12, 18] },
+      ]);
+      type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; file = `chestcounter-${day}.xlsx`;
     } else if (format === "drops") {
       const rows = [cs ? ["datum", "poklad", "chestka č.", "ve hře"] : ["date", "treasure", "chest #", "in game"]];
       for (const x of this.store.treasures) rows.push([stamp(x.t), name(x.id), x.chest, x.game > 0 ? stamp(x.game) : x.game === -1 ? (cs ? "aktuální" : "current") : ""]);
@@ -161,6 +191,29 @@ export class StatsServer {
       // preview mode: random data from a throwaway store, nothing is saved
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify(demoSnapshot()));
+    } else if (req.method === "GET" && url === "/api/hello") {
+      // lets the plugin and the desktop app find each other (sync.js)
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ app: "chestcounter", role: host.role }));
+    } else if (req.method === "POST" && url === "/api/handover") {
+      // the desktop app asks a running plugin for the port; never from a web page (those send an Origin)
+      if (req.headers.origin || host.role !== "plugin" || !this.onHandover) { res.writeHead(403).end("forbidden"); return; }
+      req.resume();
+      res.writeHead(204).end();
+      setTimeout(() => this.onHandover(), 50);
+    } else if (req.method === "POST" && url === "/api/link") {
+      // the plugin became the app's remote and hands in its own data, so nothing it counted alone gets lost
+      if (req.headers.origin || host.role !== "app" || !host.onLink) { req.resume(); res.writeHead(403).end("forbidden"); return; }
+      let body = "";
+      req.on("data", (d) => { body += d; if (body.length > 8000000) req.destroy(); });
+      req.on("end", () => {
+        let p = null;
+        try { p = JSON.parse(body); } catch {}
+        if (!p || typeof p !== "object") { res.writeHead(400).end(); return; }
+        Promise.resolve()
+          .then(() => host.onLink(p))
+          .then((r) => res.writeHead(r === false ? 400 : 204).end(), (e) => { host.log.warn("link", e); res.writeHead(500).end(); });
+      });
     } else if (req.method === "GET" && url === "/api/state") {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify(this.payload()));
