@@ -86,6 +86,14 @@ setHost({
   save: async (d) => writeJson(DATA, d),
   // profiles are tags since 1.4: one set of stats, each game tagged solo / duo / …
   profiles: () => ({ active: config.profile, list: config.profiles.map((p) => ({ id: p.id, name: p.name })) }),
+  // the Stream Deck plugin's Game Tag key, while the app keeps the data
+  setTag: (p) => {
+    const list = config.profiles;
+    const id = p && p.cmd === "next" ? list[(list.findIndex((x) => x.id === config.profile) + 1) % list.length]?.id : String((p && p.id) || "");
+    if (!id || !list.some((x) => x.id === id)) return false;
+    switchProfile(id);
+    return true;
+  },
   customSounds: () => Object.fromEntries(Object.entries(config.sounds).map(([id, v]) => [id, v.v])),
   soundFile: (id) => soundInfo(dir, config.sounds, id),
   discordReady: () => !!config.discord,
