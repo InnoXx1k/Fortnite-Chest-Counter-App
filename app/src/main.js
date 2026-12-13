@@ -90,6 +90,7 @@ setHost({
   soundFile: (id) => soundInfo(dir, config.sounds, id),
   discordReady: () => !!config.discord,
   discord: (png, text) => (config.discord ? postDiscord(config.discord, png, text) : false),
+  statsCss: () => statsCss(themeOf(config)),
   role: "app",
   onLink: (d) => linkPlugin(d),
 });
@@ -533,16 +534,10 @@ function deleteProfile(id) {
 
 // ---------- look, sounds, Discord ----------
 
-let cssKey = null;
-async function applyTheme() {
+// the stats server sends the theme's CSS with the page (host.statsCss), also to a browser or the plugin's Stats key
+function applyTheme() {
   deck.server.friendsBroadcast();
-  if (!stats || stats.webContents.isDestroyed()) return;
-  try {
-    if (cssKey) await stats.webContents.removeInsertedCSS(cssKey).catch(() => {});
-    cssKey = null;
-    const css = statsCss(themeOf(config));
-    if (css) cssKey = await stats.webContents.insertCSS(css);
-  } catch (e) { log("warn", "theme", e); }
+  if (stats && !stats.webContents.isDestroyed()) stats.webContents.reload();
 }
 
 function soundsChanged() {
@@ -644,7 +639,6 @@ function createWindow(hidden) {
   guardLinks(stats.webContents);
   side.webContents.loadFile(path.join(ROOT, "src", "deck.html"));
   stats.webContents.loadURL(deck.statsUrl("/"));
-  stats.webContents.on("did-finish-load", applyTheme);
   stats.webContents.on("did-fail-load", () => setTimeout(() => stats.webContents.loadURL(deck.statsUrl("/")), 1500));
   layout();
   win.on("resize", layout);
