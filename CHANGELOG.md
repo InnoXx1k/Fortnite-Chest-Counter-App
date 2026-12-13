@@ -4,7 +4,7 @@ The app is versioned separately from the Stream Deck plugin. The shared counting
 
 ## 1.6.2
 - Fix: the stats page opened from the Stream Deck plugin's Stats key or a browser now has the app's look and theme. Before, only the stats inside the app window got it.
-- Fix: the stats page in the app no longer shows Leaderboard and Settings menu items that do nothing there (the app has its own buttons for those).
+- Fix: the stats page in the app no longer shows Leaderboard and Settings menu items. Clicking Leaderboard there opened the leaderboard in place of the stats with no way back, so you had to quit and restart the app. Open the leaderboard with the app's own Leaderboard button (its own window).
 - The friends leaderboard links to the privacy policy. PRIVACY.md now has the GDPR details for the leaderboards (controller, legal basis, Google as processor, retention, your rights, complaints) and LEGAL.md has the disclaimer from Epic's Fan Content Policy.
 
 ## 1.6.1
