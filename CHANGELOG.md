@@ -3,7 +3,7 @@
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
 ## 1.6.1
-- Under the hood: the app now uses the same shared code as the Stream Deck plugin 1.7 (looks, sounds, Discord, backups, tags and the friends leaderboard). Nothing changes in how the app looks or works.
+- Under the hood: the app now uses the same shared code as the Stream Deck plugin 1.6.1 (looks, sounds, Discord, backups, tags and the friends leaderboard). Nothing changes in how the app looks or works.
 - The friends leaderboard window now loads from the app's local stats server, like the stats page.
 
 ## 1.6.0
