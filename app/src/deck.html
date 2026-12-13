@@ -116,6 +116,10 @@ details[open] summary::before{transform:rotate(45deg)}
 #strip b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 #strip .ib{width:34px;padding:0;height:32px;font-size:15px}
 #strip #sSave{background:var(--acc);border-color:var(--acc);color:var(--accTxt)}
+.frow{padding:12px 16px 0}
+.fr{width:100%;height:34px;display:flex;align-items:center;gap:8px;text-align:left}
+.fr svg{color:var(--acc);flex:none}.fr span{flex:1}
+.fr i{font-style:normal;font-size:11px;color:var(--mut2)}
 body.collapsed header,body.collapsed main,body.collapsed .upd{display:none!important}
 body.collapsed #strip{display:flex}
 </style>
@@ -135,6 +139,7 @@ body.collapsed #strip{display:flex}
 <div class="tl"><div class="sl" id="t-tr"></div>
 <div id="grid"></div></div>
 <div class="hint" id="hint"></div>
+<div class="frow"><button class="ib fr" id="friendsBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg><span id="t-friends"></span><i id="friendsOn"></i></button></div>
 <details id="set">
 <summary id="t-set"></summary>
 <div class="lbl" id="t-plus"></div>
@@ -185,7 +190,7 @@ var D={
 cs:{edit:"Upravit",done:"Hotovo",set:"Nastavení",plus:"Klávesa +1",minus:"Klávesa −1",press:"Stiskni klávesy…",none:"Nenastaveno",clear:"Smazat",
 note:"Klikni do pole a stiskni klávesu (volitelně s Ctrl / Alt / Shift). Funguje i když je hra v popředí. Krátký stisk = +1 chestka. PODRŽENÍ klávesy +1 (cca 0,7 s) uloží hru a začne novou.",
 mac:"Globální klávesy fungují jen ve Windows. Tlačítka v aplikaci fungují všude.",err:"Globální klávesy se nepodařilo spustit. Zkus je nastavit znovu, případně restartuj aplikaci.",
-lang:"Jazyk",auto:"Spouštět s Windows",welcome:"Průvodce nastavením",openGame:"Ukázat appku, když spustíš Fortnite",openGameTip:"Appka jen čte seznam běžících programů (jako Správce úloh), do hry nijak nezasahuje. Funguje, když appka běží na pozadí (spouštění s Windows).",browser:"Otevřít statistiky v prohlížeči",overlay:"Zkopírovat adresu OBS overlaye",copied:"Zkopírováno ✓",imp:"Načíst data ze Stream Deck pluginu",folder:"Otevřít složku s daty",
+friends:"Žebříček s kámoši",friendsOn:"zapnuto",lang:"Jazyk",auto:"Spouštět s Windows",welcome:"Průvodce nastavením",openGame:"Ukázat appku, když spustíš Fortnite",openGameTip:"Appka jen čte seznam běžících programů (jako Správce úloh), do hry nijak nezasahuje. Funguje, když appka běží na pozadí (spouštění s Windows).",browser:"Otevřít statistiky v prohlížeči",overlay:"Zkopírovat adresu OBS overlaye",copied:"Zkopírováno ✓",imp:"Načíst data ze Stream Deck pluginu",folder:"Otevřít složku s daty",
 reset:"Vynulovat vše",sure:"Opravdu? Klikni znovu",
 playing:"Hraju",game:"Aktuální hra",trs:"Poklady",today:"dnes",total:"celkem",counterRow:"Počítadlo chestek",tokOn:"aktivní",tokNo:"nepadl",inGame:"ve hře",hint:"Levé kliknutí = přidat, pravé = odebrat. Podržení levého na chestce = uložit hru a začít novou.",
 hintEdit:"Přetažením změníš pořadí, dole vybereš, co klávesa dělá, ✕ ji odebere.",
@@ -202,7 +207,7 @@ dcNote:"Vlož adresu webhooku z Discordu (Nastavení serveru → Integrace → W
 en:{edit:"Edit",done:"Done",set:"Settings",plus:"+1 hotkey",minus:"−1 hotkey",press:"Press keys…",none:"Not set",clear:"Clear",
 note:"Click a field and press a key (optionally with Ctrl / Alt / Shift). Works while your game is focused. Tap = +1 chest. HOLD the +1 hotkey (about 0.7 s) to save the game and start a new one.",
 mac:"Global hotkeys work on Windows only. The buttons in the app work everywhere.",err:"Global hotkeys could not be started. Try setting them again or restart the app.",
-lang:"Language",auto:"Start with Windows",welcome:"Setup guide",openGame:"Show the app when you start Fortnite",openGameTip:"The app only reads the list of running programs (like Task Manager) and never touches the game. Works while the app runs in the background (start with Windows).",browser:"Open stats in the browser",overlay:"Copy OBS overlay URL",copied:"Copied ✓",imp:"Load data from the Stream Deck plugin",folder:"Open data folder",
+friends:"Friends leaderboard",friendsOn:"on",lang:"Language",auto:"Start with Windows",welcome:"Setup guide",openGame:"Show the app when you start Fortnite",openGameTip:"The app only reads the list of running programs (like Task Manager) and never touches the game. Works while the app runs in the background (start with Windows).",browser:"Open stats in the browser",overlay:"Copy OBS overlay URL",copied:"Copied ✓",imp:"Load data from the Stream Deck plugin",folder:"Open data folder",
 reset:"Reset all",sure:"Sure? Click again",
 playing:"Playing",game:"Current game",trs:"Treasures",today:"today",total:"total",counterRow:"Chest counter",tokOn:"active",tokNo:"not yet",inGame:"this game",hint:"Left click = add, right click = remove. Hold left click on the chest = save the game and start a new one.",
 hintEdit:"Drag to reorder, pick what a key does below it, ✕ removes it.",
@@ -407,6 +412,7 @@ $("browser").addEventListener("click",function(){cc.app("browser")});
 $("overlay").addEventListener("click",function(){cc.app("overlay");var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.overlay},1500)});
 $("import").addEventListener("click",function(){cc.app("import")});
 $("welcomeBtn").addEventListener("click",function(){cc.app("welcome")});
+$("friendsBtn").addEventListener("click",function(){cc.app("friendsOpen")});
 $("folder").addEventListener("click",function(){cc.app("folder")});
 var armTimer=null;
 $("reset").addEventListener("click",function(){
@@ -418,6 +424,7 @@ function texts(){
   $("editBtn").textContent=editing?T.done:"✎";$("editBtn").title=T.edit;$("t-set").textContent=T.set;
   $("t-plus").textContent=T.plus;$("t-minus").textContent=T.minus;$("note").textContent=T.note;
   $("x-plus").title=$("x-minus").title=T.clear;$("t-lang").textContent=T.lang;$("t-auto").textContent=T.auto;$("t-openGame").textContent=T.openGame;$("gameRow").title=T.openGameTip;
+  $("t-friends").textContent=T.friends;
   $("browser").textContent=T.browser;$("overlay").textContent=T.overlay;$("import").textContent=T.imp;$("welcomeBtn").textContent=T.welcome;$("folder").textContent=T.folder;
   if(!$("reset").classList.contains("armed"))$("reset").textContent=T.reset;
   [].forEach.call(document.querySelectorAll("#langSw button"),function(b){b.classList.toggle("on",b.getAttribute("data-l")===lang)});
@@ -479,6 +486,7 @@ function tick(){
 }
 setInterval(tick,1000);
 function appSettings(s){
+  $("friendsOn").textContent=s.friendsOn?T.friendsOn:"";
   $("compactBtn").classList.toggle("on",!!s.compact);
   $("mini").checked=!!s.mini;$("miniSet").classList.toggle("on",!!s.mini);miniItems(s);$("t-miniShow").textContent=T.miniShow;
   if(document.activeElement!==$("miniOp")){$("miniOp").value=100-(s.miniOpacity||45);$("t-miniOp").textContent=T.miniOp.replace("{p}",100-(s.miniOpacity||45))}

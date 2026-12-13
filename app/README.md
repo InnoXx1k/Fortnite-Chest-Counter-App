@@ -22,6 +22,7 @@ The same Chest Counter as the Stream Deck plugin, as a normal Windows app. No St
 - **Automatic updates** in the installed version (setup .exe), from the `app-latest` release on GitHub.
 - **Tags** (Solo / Duo / Trio / Squad / your own): pick what you're playing and every saved game gets that tag. Stats stay shared; filter the history by tag and change a game's tag from History → 🎁.
 - **Game notes** with search in the history, **season comparison**, **game timer** with chests per minute.
+- **Friends leaderboard** (1.6): groups with a join code, shared leaderboard of chests, records, tokens and level. Opt-in, anonymous, see PRIVACY.md. Backend: Firebase (free plan), rules in `firebase/firestore.rules`.
 - **Themes and accent colours**, **custom sounds**, **day summary to Discord** (your own webhook), foldable left panel.
 - Data: `%APPDATA%\Fortnite Chest Counter\data.json` (a `.bak` of the previous save sits next to it).
 
