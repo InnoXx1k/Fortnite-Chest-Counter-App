@@ -2,6 +2,10 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.6.1
+- Under the hood: the app now uses the same shared code as the Stream Deck plugin 1.7 (looks, sounds, Discord, backups, tags and the friends leaderboard). Nothing changes in how the app looks or works.
+- The friends leaderboard window now loads from the app's local stats server, like the stats page.
+
 ## 1.6.0
 - **Friends leaderboard**: compare chests with your friends. Create a group and send them its code, or join with a code you got. The leaderboard shows today, this week, total, best game, best day, tokens and level, refreshes every minute and your own numbers are always current. Up to 5 groups; the group's creator can rename it and remove members. Open it from the left panel or the tray menu.
 - Strictly opt-in: nothing is shared until you join a group, and then only your nickname and totals. No e-mail or password (anonymous account). Leaving a group deletes your numbers from it. Details in PRIVACY.md.
