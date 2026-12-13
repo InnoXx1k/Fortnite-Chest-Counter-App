@@ -2,6 +2,9 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.6.3
+- The stats page sits in the middle of the window next to the left menu, instead of hugging the left edge on wide screens.
+
 ## 1.6.2
 - Fix: the stats page opened from the Stream Deck plugin's Stats key or a browser now has the app's look and theme. Before, only the stats inside the app window got it.
 - Fix: the stats page in the app no longer shows Leaderboard and Settings menu items. Clicking Leaderboard there opened the leaderboard in place of the stats with no way back, so you had to quit and restart the app. Open the leaderboard with the app's own Leaderboard button (its own window).
