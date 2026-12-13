@@ -3,7 +3,6 @@
 import { app, BrowserWindow, Notification, nativeImage, screen } from "electron";
 import fs from "node:fs";
 import path from "node:path";
-import { dayKey } from "../../src/time.js";
 import { TREASURES } from "../../src/rewards.js";
 
 // ---------- mini window (always on top) ----------
@@ -138,20 +137,6 @@ export function notifyFor(info, t, icon) {
 // ---------- daily backups ----------
 
 export const defaultBackupDir = () => path.join(app.getPath("documents"), "Fortnite Chest Counter", "Backups");
-const KEEP = 30;
-
-/** Writes today's backup (same file as Export → Backup on the stats page). Returns the file path. */
-export function writeBackup(store, dir, cs, tag = "") {
-  fs.mkdirSync(dir, { recursive: true });
-  const prefix = (cs ? "chestcounter-zaloha-" : "chestcounter-backup-") + (tag ? tag + "-" : "");
-  const file = path.join(dir, `${prefix}${dayKey()}.json`);
-  const { twitch, ...data } = store.data();
-  fs.writeFileSync(file, JSON.stringify({ app: "chestcounter", version: 1, exported: new Date().toISOString(), data }, null, 1));
-  // keep the newest 30
-  const old = fs.readdirSync(dir).filter((f) => f.startsWith(prefix) && /^\d{4}-\d{2}-\d{2}\.json$/.test(f.slice(prefix.length))).sort((a, b) => b.slice(-15).localeCompare(a.slice(-15)));
-  for (const f of old.slice(KEEP)) { try { fs.unlinkSync(path.join(dir, f)); } catch {} }
-  return file;
-}
 
 // ---------- automatic updates ----------
 

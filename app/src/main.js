@@ -11,10 +11,15 @@ import { Deck } from "../../src/deck.js";
 import { loadGetAsyncKeyState } from "../../src/hotkeys.js";
 import { TREASURES } from "../../src/rewards.js";
 import { texts } from "./texts.js";
-import { FriendsHub, friendStats } from "./friends.js";
-import { FIREBASE } from "./firebase-config.js";
-import { MiniWindow, TrayIcon, notifyFor, writeBackup, defaultBackupDir, Updater, canUpdate } from "./features.js";
-import { DEFAULT_PROFILES, MAX_PROFILES, cleanProfileName, newProfileId, mergeProfiles, THEMES, ACCENTS, themeOf, statsCss, SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo, cleanWebhook, postDiscord, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
+import { FriendsHub, friendStats } from "../../src/friends.js";
+import { FIREBASE } from "../../src/firebase-config.js";
+import { writeBackup } from "../../src/backup.js";
+import { DEFAULT_TAGS, MAX_TAGS, cleanTagList, cleanTagName, newTagId } from "../../src/tags.js";
+import { THEMES, ACCENTS, themeOf, statsCss } from "../../src/theme.js";
+import { SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo } from "../../src/sounds.js";
+import { cleanWebhook, postDiscord } from "../../src/discord.js";
+import { MiniWindow, TrayIcon, notifyFor, defaultBackupDir, Updater, canUpdate } from "./features.js";
+import { mergeProfiles, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
 
 const SIDE_W = 256;
 const SIDE_MIN = 52; // the panel folded away: just a thin strip
@@ -91,12 +96,11 @@ setHost({
 
 const config = Object.assign(
   { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true,
-    profiles: DEFAULT_PROFILES, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, openWithGame: true, friends: {} },
+    profiles: DEFAULT_TAGS, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, openWithGame: true, friends: {} },
   readJson(CONFIG) || {},
 );
 // repair what an old or hand-edited app.json may hold
-if (!Array.isArray(config.profiles) || !config.profiles.some((p) => p?.id === "main")) config.profiles = DEFAULT_PROFILES;
-config.profiles = config.profiles.filter((p) => p && /^(main|duo|trio|squad|p\d{1,3})$/.test(p.id)).map((p) => ({ id: p.id, name: cleanProfileName(p.name) || p.id })).slice(0, MAX_PROFILES);
+config.profiles = cleanTagList(config.profiles);
 if (!config.profiles.some((p) => p.id === config.profile)) config.profile = "main";
 if (!config.sounds || typeof config.sounds !== "object") config.sounds = {};
 // 1.4 design: whoever had the old default look gets the new one (a theme picked on purpose stays)
@@ -134,7 +138,7 @@ function mergeProfilesOnce() {
     for (const o of others) fs.copyFileSync(o.file, path.join(bdir, "profiles", path.basename(o.file)));
     // a profile that is not in the list any more still keeps its games, with a tag of its own
     for (const o of others) {
-      if (!config.profiles.some((p) => p.id === o.id) && config.profiles.length < MAX_PROFILES) config.profiles.push({ id: o.id, name: o.id });
+      if (!config.profiles.some((p) => p.id === o.id) && config.profiles.length < MAX_TAGS) config.profiles.push({ id: o.id, name: o.id });
     }
     writeJson(DATA, mergeProfiles(main || {}, others, Date.now(), config.profile));
     for (const o of others) fs.renameSync(o.file, o.file.replace(/\.json$/, `-merged-${stamp}.json`));
@@ -453,7 +457,6 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "compact") setCompact(!config.compact);
   else if (cmd === "welcome") openWelcome();
   else if (cmd === "friendsOpen") openFriends();
-  else if (cmd === "friends") friendsCommand(v);
   else if (cmd === "welcomeDone") { config.welcomeDone = true; saveConfig(); welcome?.close(); }
   else if (cmd === "openWithGame") { config.openWithGame = !!v; saveConfig(); deck.pushState(); }
   else if (cmd === "mini") { mini.set(!!v); deck.pushState(); updateTray(); }
@@ -501,15 +504,15 @@ function switchProfile(id) {
   updateTray();
 }
 function addProfile(name) {
-  const n = cleanProfileName(name);
-  if (!n || config.profiles.length >= MAX_PROFILES) return;
-  config.profiles.push({ id: newProfileId(config.profiles), name: n });
+  const n = cleanTagName(name);
+  if (!n || config.profiles.length >= MAX_TAGS) return;
+  config.profiles.push({ id: newTagId(config.profiles), name: n });
   saveConfig();
   deck.server.broadcast();
   deck.pushState();
 }
 function renameProfile(id, name) {
-  const p = config.profiles.find((x) => x.id === id), n = cleanProfileName(name);
+  const p = config.profiles.find((x) => x.id === id), n = cleanTagName(name);
   if (!p || !n) return;
   p.name = n;
   saveConfig();
@@ -532,6 +535,7 @@ function deleteProfile(id) {
 
 let cssKey = null;
 async function applyTheme() {
+  deck.server.friendsBroadcast();
   if (!stats || stats.webContents.isDestroyed()) return;
   try {
     if (cssKey) await stats.webContents.removeInsertedCSS(cssKey).catch(() => {});
@@ -716,12 +720,14 @@ function keepFriendsSession(s) {
   saveConfig();
 }
 const myFriendStats = (name) => friendStats(deck.store, name);
-function friendsPayload(st = friends.state()) {
-  return { ...st, me: myFriendStats(st.name), theme: themeOf(config), lang: deck.isCs() ? "cs" : "en" };
-}
-function sendFriends(st) {
-  if (friendsWin && !friendsWin.webContents.isDestroyed()) friendsWin.webContents.send("friends", friendsPayload(st));
-}
+// the leaderboard page (src/friends.html) is served by the stats server and talks to it over HTTP
+setHost({
+  friends: () => friends && {
+    payload: () => { const st = friends.state(); return { ...st, me: myFriendStats(st.name), theme: themeOf(config), lang: deck.isCs() ? "cs" : "en" }; },
+    command: friendsCommand,
+    watch: (on) => friends.watch(on),
+  },
+});
 function startFriends() {
   friends = new FriendsHub({
     // tests run against the local Firebase emulator: CHESTCOUNTER_FIREBASE_EMULATOR=127.0.0.1:8085,127.0.0.1:9099
@@ -735,7 +741,7 @@ function startFriends() {
     stats: myFriendStats,
     log: { warn: (m) => log("warn", m), info: (m) => log("info", m) },
     onState: (st) => {
-      sendFriends(st);
+      deck.server.friendsBroadcast();
       // the side panel only shows whether sharing is on
       const on = st.groups.length > 0;
       if (on !== startFriends.on) { startFriends.on = on; deck.pushState(); }
@@ -747,8 +753,7 @@ function startFriends() {
 function friendsCommand(p) {
   if (!friends || !p || typeof p !== "object") return;
   const c = p.cmd;
-  if (c === "get") sendFriends();
-  else if (c === "name") friends.setName(p.name);
+  if (c === "name") friends.setName(p.name);
   else if (c === "create") { if (p.name !== undefined) friends.setName(p.name); friends.create(p.group); }
   else if (c === "join") { if (p.name !== undefined) friends.setName(p.name); friends.join(p.code); }
   else if (c === "select") friends.select(String(p.code || ""));
@@ -757,25 +762,20 @@ function friendsCommand(p) {
   else if (c === "leaveAll") friends.leaveAll();
   else if (c === "kick") friends.kick(String(p.code || ""), String(p.uid || ""));
   else if (c === "rename") friends.renameGroup(String(p.code || ""), p.name);
-  else if (c === "copy") { const code = String(p.code || ""); if (/^[A-Z0-9-]{8,9}$/.test(code)) clipboard.writeText(code); }
 }
 function openFriends() {
   if (friendsWin) { friendsWin.show(); friendsWin.focus(); return; }
   friendsWin = new BrowserWindow({
     width: 860, height: 660, minWidth: 680, minHeight: 520,
     title: "Fortnite Chest Counter", icon: path.join(ASSETS, "icon.png"), backgroundColor: themeOf(config).bg, autoHideMenuBar: true, show: false,
-    webPreferences: { preload: path.join(ROOT, "src", "preload.cjs"), contextIsolation: true, sandbox: true },
+    webPreferences: { contextIsolation: true, sandbox: true },
   });
   friendsWin.setMenu(null);
   guardLinks(friendsWin.webContents);
-  friendsWin.loadFile(path.join(ROOT, "src", "friends.html"));
+  // the page loads the leaderboard while it is open (its live connection to the stats server)
+  friendsWin.loadURL(deck.statsUrl("/friends"));
   friendsWin.once("ready-to-show", () => friendsWin?.show());
-  friendsWin.webContents.on("did-finish-load", () => sendFriends());
-  friends?.watch(true);
-  friendsWin.on("closed", () => {
-    friendsWin = null;
-    friends?.watch(false);
-  });
+  friendsWin.on("closed", () => { friendsWin = null; });
 }
 
 // ---------- Fortnite started: bring the app up ----------

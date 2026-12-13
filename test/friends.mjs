@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cleanCode, showCode, newCode, cleanName, friendStats, boardRow, toFields, fromFields, FriendsHub, LIMITS, CODE_ABC } from "../app/src/friends.js";
+import { cleanCode, showCode, newCode, cleanName, friendStats, boardRow, toFields, fromFields, FriendsHub, LIMITS, CODE_ABC } from "../src/friends.js";
 
 assert.equal(cleanCode(" abcd-2345 "), "ABCD2345");
 assert.equal(cleanCode("ABCD 2345"), "ABCD2345");

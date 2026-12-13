@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'">
 <title>Fortnite Chest Counter</title>
 <style>
 *{box-sizing:border-box}
@@ -16,6 +16,7 @@ button,input{font:inherit}
 header{display:flex;align-items:center;gap:10px;padding:14px 22px;border-bottom:1px solid var(--sep)}
 .logo{width:24px;height:24px;border-radius:6px;background:var(--acc);color:var(--accTxt);display:grid;place-items:center;flex:none}
 header h1{margin:0;font-size:15px;font-weight:600;flex:1;white-space:nowrap}
+.back{display:inline-flex;align-items:center;text-decoration:none}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .tab{height:30px;padding:0 12px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tab:hover{background:var(--card);color:var(--txt)}
@@ -86,6 +87,7 @@ p{margin:0 0 12px;color:var(--mut)}
 <header>
 <span class="logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg></span>
 <h1 id="t-title"></h1>
+<a class="btn ghost back" id="toStats" href="/" style="display:none"></a>
 <div class="tabs" id="tabs"></div>
 </header>
 <main>
@@ -128,7 +130,7 @@ p{margin:0 0 12px;color:var(--mut)}
 <script>
 (function(){
 var D={
-cs:{title:"Žebříček s kámoši",sh:"Porovnávej chestky s kámoši",sp:"Vytvoř skupinu a pošli kámošům kód, nebo se připoj kódem, který ti poslali. Funguje to jen v téhle aplikaci a jen s lidmi, kteří znají kód.",
+cs:{title:"Žebříček s kámoši",toStats:"← Statistiky",sh:"Porovnávej chestky s kámoši",sp:"Vytvoř skupinu a pošli kámošům kód, nebo se připoj kódem, který ti poslali. Funguje v aplikaci Chest Counter i ve Stream Deck pluginu, jen s lidmi, kteří znají kód.",
 nick:"Tvoje přezdívka (uvidí ji jen lidi ve skupině)",nickPh:"např. Alex",
 privacy:"<b>Co se sdílí:</b> přezdívka a součty: chestky celkem, dnes a tento týden, počet her, nejlepší hra a den, tokeny, poklady a level. Jednotlivé hry, poznámky, časy ani nic jiného z počítače neodchází. Dokud se nepřidáš do skupiny, nesdílí se nic. Bez e-mailu a hesla.",
 newH:"Nová skupina",newP:"Dostaneš kód, který pošleš kámošům.",gNamePh:"Název, třeba Squad",create:"Vytvořit",
@@ -142,9 +144,9 @@ leave:"Opustit skupinu",off:"Vypnout sdílení",sure:"Opravdu? Klikni znovu",kic
 share:"Tvoje čísla se posílají do skupiny asi 20 s po změně. Žebříček se obnovuje každou minutu.",
 ago:function(ms){var m=Math.round(ms/60000);if(m<1)return "právě teď";if(m<60)return "před "+m+" min";var h=Math.round(m/60);if(h<24)return "před "+h+" h";var d=Math.round(h/24);return "před "+d+" "+(d===1?"dnem":"dny")},
 busy:{create:"Vytvářím skupinu…",join:"Připojuji…",leave:"Odcházím ze skupiny…",kick:"Odebírám…",rename:"Ukládám…"},
-err:{offline:"Nepodařilo se spojit se serverem (jsi online?). Zkusím to znovu.",notFound:"Skupina s tímhle kódem neexistuje. Zkontroluj ho.",badCode:"Kód má 8 znaků, třeba ABCD-2345.",denied:"Server požadavek odmítl. Zkus to za chvíli znovu.",config:"Žebříčky nejsou v téhle verzi aplikace nastavené.",auth:"Přihlášení k serveru se nepovedlo. Zkus to za chvíli znovu.",exists:"Zkus to prosím znovu.",other:"Něco se pokazilo, zkus to znovu."},
+err:{offline:"Nepodařilo se spojit se serverem (jsi online?). Zkusím to znovu.",notFound:"Skupina s tímhle kódem neexistuje. Zkontroluj ho.",badCode:"Kód má 8 znaků, třeba ABCD-2345.",denied:"Server požadavek odmítl. Zkus to za chvíli znovu.",config:"Žebříčky nejsou v téhle verzi nastavené.",auth:"Přihlášení k serveru se nepovedlo. Zkus to za chvíli znovu.",exists:"Zkus to prosím znovu.",other:"Něco se pokazilo, zkus to znovu."},
 removed:"Vlastník skupiny tě z ní odebral.",needNick:"Nejdřív napiš přezdívku.",needGroup:"Napiš název skupiny.",max:"Můžeš být nejvýš v 5 skupinách."},
-en:{title:"Friends leaderboard",sh:"Compare chests with your friends",sp:"Create a group and send your friends the code, or join with a code they sent you. It only works in this app and only with people who know the code.",
+en:{title:"Friends leaderboard",toStats:"← Stats",sh:"Compare chests with your friends",sp:"Create a group and send your friends the code, or join with a code they sent you. It works in the Chest Counter app and the Stream Deck plugin, only with people who know the code.",
 nick:"Your nickname (only people in your groups see it)",nickPh:"e.g. Alex",
 privacy:"<b>What is shared:</b> your nickname and totals: chests overall, today and this week, number of games, best game and day, tokens, treasures and level. Single games, notes, times or anything else never leave your computer. Nothing is shared until you join a group. No e-mail, no password.",
 newH:"New group",newP:"You get a code to send to your friends.",gNamePh:"Name, e.g. Squad",create:"Create",
@@ -158,14 +160,14 @@ leave:"Leave group",off:"Turn sharing off",sure:"Sure? Click again",kick:"Remove
 share:"Your numbers go to the group about 20 s after they change. The leaderboard refreshes every minute.",
 ago:function(ms){var m=Math.round(ms/60000);if(m<1)return "just now";if(m<60)return m+" min ago";var h=Math.round(m/60);if(h<24)return h+" h ago";var d=Math.round(h/24);return d+(d===1?" day ago":" days ago")},
 busy:{create:"Creating the group…",join:"Joining…",leave:"Leaving the group…",kick:"Removing…",rename:"Saving…"},
-err:{offline:"Couldn't reach the server (are you online?). Trying again later.",notFound:"There's no group with this code. Check it.",badCode:"The code has 8 characters, like ABCD-2345.",denied:"The server refused the request. Try again in a moment.",config:"Leaderboards are not set up in this version of the app.",auth:"Signing in to the server failed. Try again in a moment.",exists:"Please try again.",other:"Something went wrong, please try again."},
+err:{offline:"Couldn't reach the server (are you online?). Trying again later.",notFound:"There's no group with this code. Check it.",badCode:"The code has 8 characters, like ABCD-2345.",denied:"The server refused the request. Try again in a moment.",config:"Leaderboards are not set up in this version.",auth:"Signing in to the server failed. Try again in a moment.",exists:"Please try again.",other:"Something went wrong, please try again."},
 removed:"The group's owner removed you from it.",needNick:"Type a nickname first.",needGroup:"Type a name for the group.",max:"You can be in at most 5 groups."}};
 var METRICS=["today","week","total","best","bestDay","tokens","level"];
 function $(id){return document.getElementById(id)}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 var lang="cs",T=D.cs,S=null,adding=false,metric="today",localMsg="";
 try{metric=localStorage.getItem("ccFriendsMetric")||"today";if(METRICS.indexOf(metric)<0)metric="today"}catch(e){}
-function send(p){cc.app("friends",p)}
+function send(p){fetch("/api/friends",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(p)}).catch(function(){})}
 function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ")}
 function showCode(c){return c?c.slice(0,4)+"-"+c.slice(4):""}
 function bold(node,html){node.textContent="";html.split(/(<b>.*?<\/b>)/).forEach(function(part){var m=/^<b>(.*)<\/b>$/.exec(part);var n=m?el("b",null,m[1]):document.createTextNode(part);node.appendChild(n)})}
@@ -174,7 +176,7 @@ function arm(btn,label,fn){
   btn.classList.add("armed");btn.textContent=T.sure;btn._t=setTimeout(function(){btn.classList.remove("armed");btn.textContent=label},4000)}
 
 function texts(){
-  [["t-title","title"],["t-sh","sh"],["t-sp","sp"],["t-nick","nick"],["t-newH","newH"],["t-newP","newP"],["t-joinH","joinH"],["t-joinP","joinP"],["create","create"],["join","join"],["back","back"],["t-code","code"],["copy","copy"],["refresh","refresh"],["t-nick2","nick2"],["nickSave","save"],["renameSave","save"],["t-rename","rename"],["shareNote","share"]].forEach(function(x){$(x[0]).textContent=T[x[1]]});
+  [["toStats","toStats"],["t-title","title"],["t-sh","sh"],["t-sp","sp"],["t-nick","nick"],["t-newH","newH"],["t-newP","newP"],["t-joinH","joinH"],["t-joinP","joinP"],["create","create"],["join","join"],["back","back"],["t-code","code"],["copy","copy"],["refresh","refresh"],["t-nick2","nick2"],["nickSave","save"],["renameSave","save"],["t-rename","rename"],["shareNote","share"]].forEach(function(x){$(x[0]).textContent=T[x[1]]});
   if(!$("leave").classList.contains("armed"))$("leave").textContent=T.leave;
   if(!$("off").classList.contains("armed"))$("off").textContent=T.off;
   $("nick").placeholder=T.nickPh;$("gName").placeholder=T.gNamePh;$("code").placeholder=T.codePh;
@@ -252,7 +254,7 @@ $("code").addEventListener("input",function(){var v=this.value.toUpperCase().rep
 $("code").addEventListener("keydown",function(e){if(e.key==="Enter")$("join").click()});
 $("gName").addEventListener("keydown",function(e){if(e.key==="Enter")$("create").click()});
 $("back").addEventListener("click",function(){adding=false;localMsg="";render()});
-$("copy").addEventListener("click",function(){send({cmd:"copy",code:$("gCode").textContent});var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.copy},1500)});
+$("copy").addEventListener("click",function(){try{navigator.clipboard.writeText($("gCode").textContent)}catch(e){}var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.copy},1500)});
 $("refresh").addEventListener("click",function(){send({cmd:"refresh"})});
 $("nickSave").addEventListener("click",function(){var v=$("nick2").value.trim();if(v)send({cmd:"name",name:v})});
 $("nick2").addEventListener("keydown",function(e){if(e.key==="Enter")$("nickSave").click()});
@@ -261,15 +263,17 @@ $("gRename").addEventListener("keydown",function(e){if(e.key==="Enter")$("rename
 $("leave").addEventListener("click",function(){arm(this,T.leave,function(){send({cmd:"leave",code:S.active})})});
 $("off").addEventListener("click",function(){arm(this,T.off,function(){send({cmd:"leaveAll"})})});
 
-cc.on("friends",function(s){
+function got(s){
   S=s;
+  $("toStats").style.display=s.back?"":"none";
   if(s.theme){var r=document.documentElement.style;r.setProperty("--bg",s.theme.bg);r.setProperty("--card",s.theme.card);r.setProperty("--line",s.theme.line);r.setProperty("--txt",s.theme.txt);r.setProperty("--mut",s.theme.mut);r.setProperty("--acc",s.theme.acc);r.setProperty("--accTxt",s.theme.accTxt||"#1a1a1a");if(s.theme.field)r.setProperty("--field",s.theme.field);document.documentElement.style.colorScheme=s.theme.light?"light":"dark"}
   var l=s.lang==="en"?"en":"cs";if(l!==lang||!texts.done){lang=l;T=D[lang];document.documentElement.lang=lang;texts.done=true;texts()}
   render();
-});
+}
+// live updates from the stats server (the leaderboard is only loaded while this page is open)
+new EventSource("/api/friends/events").onmessage=function(e){try{got(JSON.parse(e.data))}catch(x){if(window.console)console.error(x)}};
 // "updated 2 min ago" stays true
 setInterval(render,30000);
-send({cmd:"get"});
 })();
 </script>
 </body>
