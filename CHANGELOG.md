@@ -2,6 +2,11 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.6.4
+- The Stream Deck plugin's **Game Tag** key (plugin 1.6.4) now switches the app's tag while the app runs. Before, it only showed an alert.
+- The stats page opened in a browser (for example with the Stream Deck Stats key) shows the **Leaderboard** again, with a way back to the stats. The app's own window keeps its Leaderboard button.
+- Works with the plugin's new **Remove Chest** key: its −1 counts in the app.
+
 ## 1.6.3
 - The stats page sits in the middle of the window next to the left menu, instead of hugging the left edge on wide screens.
 
