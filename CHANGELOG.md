@@ -2,6 +2,9 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## Unreleased
+- The friends leaderboard links to the privacy policy. PRIVACY.md now has the GDPR details for the leaderboards (controller, legal basis, Google as processor, retention, your rights, complaints) and LEGAL.md has the disclaimer from Epic's Fan Content Policy.
+
 ## 1.6.1
 - Under the hood: the app now uses the same shared code as the Stream Deck plugin 1.6.1 (looks, sounds, Discord, backups, tags and the friends leaderboard). Nothing changes in how the app looks or works.
 - The friends leaderboard window now loads from the app's local stats server, like the stats page.

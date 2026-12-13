@@ -8,7 +8,7 @@
 
 ## Releasing an app update
 
-The app has its own versions (from 1.1.0), separate from the Stream Deck plugin (1.5.x).
+Since 1.6.1 the app and the Stream Deck plugin share the same version number.
 
 1. Set `version` in `app/package.json` and add the changes to the top of `CHANGELOG.md` (in English).
 2. Commit and push.

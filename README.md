@@ -12,7 +12,7 @@ Author: [InnoXx1k](https://github.com/InnoXx1k)
 
 > Made by a Fortnite player as a passion project to help other players. The idea and the feature ideas are mine; the code, design and documentation were created by AI (Claude), and I tested everything and gave feedback.
 
-> Unofficial fan project. Not affiliated with, endorsed, sponsored or approved by Epic Games, Inc. See [LEGAL.md](LEGAL.md).
+> Unofficial fan project. Not affiliated with, endorsed, sponsored or approved by Epic Games, Inc. Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic. See [LEGAL.md](LEGAL.md).
 
 **Requirements:** Windows 10 or later (64-bit).
 
