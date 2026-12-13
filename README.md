@@ -2,11 +2,11 @@
 
 # Fortnite Chest Counter (desktop app)
 
-A standalone Windows app for counting the Fortnite chests you open and logging rare treasure drops. No Stream Deck needed: the keys are on screen, and global hotkeys work while you play. You also get the full stats page, an OBS overlay and (optionally) Twitch chat commands.
+A standalone Windows app for counting the Fortnite chests you open and logging rare treasure drops. No Stream Deck needed: the counter is on screen, and global hotkeys work while you play. You also get the full stats page, a mini window over the game, a friends leaderboard, an OBS overlay and (optionally) Twitch chat commands.
 
 Looking for the Stream Deck plugin? It lives in its own repository: **[Fortnite-Chest-Counter-Stream-Deck-Plugin](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin)**.
 
-<img src="docs/images/app-panel-mini.png" alt="The app's key panel and the mini window" width="470">
+![Fortnite Chest Counter desktop app](docs/images/app-00-thumbnail.jpg)
 
 Author: [InnoXx1k](https://github.com/InnoXx1k)
 
@@ -31,9 +31,10 @@ Author: [InnoXx1k](https://github.com/InnoXx1k)
 
 | | |
 |---|---|
-| ![Stats page](docs/images/02-dashboard.jpg) | ![Records and milestones](docs/images/03-records.jpg) |
-| ![Treasures](docs/images/04-treasures.jpg) | ![Wrapped](docs/images/05-wrapped.jpg) |
-| ![OBS overlay](docs/images/06-overlay.jpg) | ![Twitch chat](docs/images/07-twitch.jpg) |
+| ![The counter and the stats page](docs/images/app-01-app.jpg) | ![Mini window on top of the game](docs/images/app-02-mini.jpg) |
+| ![History with tags](docs/images/app-03-history.jpg) | ![Treasures, odds and luck](docs/images/app-04-treasures.jpg) |
+| ![Friends leaderboard](docs/images/app-05-leaderboard.jpg) | ![Chest Wrapped](docs/images/app-06-wrapped.jpg) |
+| ![Settings and the setup guide](docs/images/app-07-settings.jpg) | ![OBS overlay](docs/images/app-08-stream.jpg) |
 
 The stats page, overlay and Twitch work the same in the app and in the Stream Deck plugin.
 
@@ -47,13 +48,14 @@ There is also a **portable** .exe that runs without installing. The portable ver
 
 ## Using the app
 
-- **Keys on screen.** Left click adds, right click removes.
-  - Chest key: +1 / −1. **Hold** left click to save the current game.
-  - Treasure keys: log a drop / take the last one back.
-  - **✎ Edit** adds, removes, reorders and changes keys.
-- **−, + and Save game** buttons above the keys.
+- **The left panel** holds everything you press while playing:
+  - **The big number** is the current game: left click +1, right click −1, **hold** left click to save the game. The −, + and *Save game* buttons do the same.
+  - **Playing**: pick the tag for this game (Solo, Duo, Trio, Squad or your own). Every saved game keeps its tag, and History can filter by it.
+  - **Treasures**: left click logs a drop, right click takes it back. Each row shows the odds and how many you have.
+  - **✎ Edit** adds, removes, reorders and changes the keys.
 - **Global hotkeys** (+1, −1, hold +1 = save the game) work while Fortnite is focused. Set them in Settings.
-- **Stats inside the app.** The stats page opens in the app window.
+- **Stats inside the app.** The stats page opens in the app window: overview, treasures, quests, achievements, history with notes and tags, and Chest Wrapped.
+- **Friends leaderboard** (opt-in): make a group, send friends the code, and compare today, week, total, best game and more. Only your nickname and totals are shared.
 - **Mini window** (optional): a small always-on-top chest counter over the game. Works over borderless or windowed Fortnite, not exclusive fullscreen.
 - **Compact mode** (⇔): only the key panel, for a second screen.
 - **Tray.** Closing the window keeps the app in the tray, so hotkeys, the overlay and Twitch keep working. The tray icon shows the chest count of the current game. Right-click it for +1 / −1, Save game, *Start with Windows* and *Quit*.
@@ -63,6 +65,7 @@ There is also a **portable** .exe that runs without installing. The portable ver
 - **Setup guide** on the first start (language, hotkeys, tag, start with Windows). Open it again in Settings → *Setup guide*.
 - **Show the app when you start Fortnite** (on by default, can be turned off in Settings): while the app runs in the tray, its window (and the mini window, if on) pops up when you launch Fortnite. It only checks the Windows process list for the game's name.
 - **Excel export**: Export & backup tab → *Excel*: games, days and treasures in one .xlsx.
+- **Look and sound**: themes and accent colours, your own sounds, and a day summary you can send to Discord.
 
 ## Moving from the Stream Deck plugin
 
