@@ -34,7 +34,6 @@
       "src/deck.html",
       "src/mini.html",
       "src/welcome.html",
-      "src/friends.html",
       "src/preload.cjs",
       "assets/**",
       "package.json"

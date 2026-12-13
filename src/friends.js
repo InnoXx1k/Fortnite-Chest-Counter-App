@@ -3,9 +3,9 @@
 //   - Anonymous sign-in: no e-mail, no password. The account is just a random id kept in app.json.
 //   - Firestore: groups/{code} and groups/{code}/members/{uid}. Access is checked by firebase/firestore.rules.
 // What is sent: the nickname the player types and the numbers from friendStats() below. Nothing else.
-import { dayKey, weekStart, weekDays } from "../../src/time.js";
-import { records } from "../../src/records.js";
-import { levelFor } from "../../src/rewards.js";
+import { dayKey, weekStart, weekDays } from "./time.js";
+import { records } from "./records.js";
+import { levelFor } from "./rewards.js";
 
 export const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1: easy to read out loud
 export const MAX_GROUPS = 5;
@@ -270,7 +270,7 @@ export class FriendsApi {
 }
 
 /**
- * Everything the app does with friends: keeps app.json's `friends` part, sends our numbers a while after
+ * Everything the app or plugin does with friends: keeps its settings' `friends` part, sends our numbers a while after
  * they change (at most every PUSH_MS), and loads the leaderboard of the group that is open.
  * conf: { name, session, groups: [{ code, name, owner }], active }
  */
