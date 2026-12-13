@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Fortnite Chest Counter</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#1d1f24;--card:#262930;--line:#353a44;--txt:#f3f4f6;--mut:#a9adb7;--acc:#f0b232;--accTxt:#1a1a1a;--btn:#2e323a}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:13.5px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,Arial,sans-serif;user-select:none;-webkit-font-smoothing:antialiased;overflow:hidden}
+#box{border:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--mut);-webkit-app-region:drag}
+.logo{width:18px;height:18px;border-radius:5px;background:var(--acc);color:var(--accTxt);display:grid;place-items:center;font-weight:800;font-size:10px}
+.body{padding:6px 24px 20px}
+h1{margin:0 0 8px;font-size:20px;font-weight:600;line-height:1.3}
+p{margin:0 0 8px;color:var(--mut)}
+p.lead{color:var(--txt)}
+ul{margin:4px 0 8px;padding:0;list-style:none}
+li{position:relative;padding:7px 0 7px 22px;border-top:1px solid color-mix(in srgb,var(--line),transparent 40%)}
+li:first-child{border-top:0}
+li::before{content:"";position:absolute;left:4px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 24px;background:var(--card);border-top:1px solid var(--line)}
+button{font:inherit;height:32px;padding:0 16px;border-radius:5px;border:1px solid var(--line);background:var(--btn);color:var(--txt);cursor:pointer;min-width:90px}
+button:hover{border-color:color-mix(in srgb,var(--line),var(--txt) 22%)}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--accTxt);font-weight:600}
+button:focus-visible{outline:2px solid var(--txt);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="box"><div class="top"><span class="logo">C</span><span>Fortnite Chest Counter</span></div>
+<div class="body"><h1 id="title"></h1><p class="lead" id="text"></p><ul id="items"></ul><p id="detail"></p></div>
+<div class="foot" id="foot"></div></div>
+<script>
+(function(){
+// what to show comes in the address: #{"theme":…,"title":…,"text":…,"items":[…],"detail":…,"buttons":[…]}
+var d=JSON.parse(decodeURIComponent(location.hash.slice(1)));
+function $(id){return document.getElementById(id)}
+var th=d.theme,r=document.documentElement.style;
+r.setProperty("--bg",th.bg);r.setProperty("--card",th.card);r.setProperty("--line",th.line);r.setProperty("--txt",th.txt);r.setProperty("--mut",th.mut);r.setProperty("--acc",th.acc);r.setProperty("--accTxt",th.accTxt);r.setProperty("--btn",th.btn);
+document.documentElement.style.colorScheme=th.light?"light":"dark";
+$("title").textContent=d.title;
+$("text").textContent=d.text||"";$("text").style.display=d.text?"":"none";
+(d.items||[]).forEach(function(t){var li=document.createElement("li");li.textContent=t;$("items").appendChild(li)});
+$("items").style.display=d.items&&d.items.length?"":"none";
+$("detail").textContent=d.detail||"";$("detail").style.display=d.detail?"":"none";
+d.buttons.forEach(function(t,i){var b=document.createElement("button");b.textContent=t;if(i===0)b.className="p";b.addEventListener("click",function(){cc.pick(i)});$("foot").appendChild(b)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")cc.pick(d.buttons.length-1)});
+$("foot").firstChild.focus();
+})();
+</script>
+</body>
+</html>

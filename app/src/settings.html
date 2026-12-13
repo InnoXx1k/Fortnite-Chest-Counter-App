@@ -1,0 +1,401 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Chest Counter</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#1d1f24;--side:#191b1f;--card:#262930;--line:#353a44;--txt:#f3f4f6;--mut:#a9adb7;--acc:#f0b232;--accTxt:#1a1a1a;--field:#1a1c21;--btn:#2e323a;--bd:color-mix(in srgb,var(--line),var(--txt) 6%);--bd2:color-mix(in srgb,var(--line),var(--txt) 22%);--hov:color-mix(in srgb,var(--card),var(--txt) 5%);--mut2:color-mix(in srgb,var(--mut),var(--bg) 25%)}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;border:2px solid var(--bg)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,Arial,sans-serif;user-select:none;-webkit-font-smoothing:antialiased}
+body{display:flex}
+button,input,select{font:inherit;color:inherit}
+nav{width:250px;flex:none;padding:18px 10px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--bg),#000 10%);overflow:auto}
+.back{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;margin-bottom:12px;background:none;border:0;border-radius:5px;color:var(--mut);cursor:pointer;text-align:left}
+.back:hover{background:var(--card);color:var(--txt)}
+.search{display:block;width:calc(100% - 12px);margin:0 6px 14px;height:32px;border-radius:5px;background:var(--card);border:1px solid var(--bd);padding:0 10px;outline:none}
+.search::placeholder{color:var(--mut2)}.search:focus{border-color:var(--acc)}
+.nv{position:relative;display:flex;align-items:center;gap:12px;width:calc(100% - 8px);margin:1px 4px;padding:9px 12px;border:0;border-radius:5px;background:none;font-size:14px;cursor:pointer;text-align:left}
+.nv:hover{background:var(--card)}
+.nv.on{background:var(--card)}
+.nv.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--acc)}
+.nv svg,.ic svg{width:17px;height:17px;flex:none}
+.nv svg{color:var(--mut)}
+#page{flex:1;overflow:auto;padding:28px 40px 40px}
+section{max-width:860px;display:none}section.on{display:block}
+h1{margin:0 0 4px;font-size:28px;font-weight:600}
+.sub{color:var(--mut);font-size:13.5px;margin:0}
+h3{font-size:13px;font-weight:600;margin:22px 0 8px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:60px;background:var(--card);border:1px solid color-mix(in srgb,var(--line),transparent 30%);border-radius:6px;margin-bottom:3px}
+.ic{width:22px;display:flex;justify-content:center;color:var(--mut)}
+.tx{flex:1;min-width:0}.tx b{display:block;font-weight:400;font-size:14px}.tx small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.tx small.warn{color:#f0a088}
+.ct{display:flex;align-items:center;gap:6px;flex:none}
+.b{height:30px;padding:0 12px;border-radius:5px;background:var(--btn);border:1px solid var(--bd);cursor:pointer;white-space:nowrap}
+.b:hover{background:var(--hov);border-color:var(--bd2)}.b:disabled{opacity:.45;cursor:default}
+.b.p{background:var(--acc);border-color:var(--acc);color:var(--accTxt);font-weight:600}
+.b.danger.armed{background:#a12626;border-color:#d13b3b;color:#fff}
+.sw{position:relative;width:40px;height:20px;flex:none;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:10px;border:1px solid var(--mut);pointer-events:none;transition:background .15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--mut);transition:left .15s}
+.sw input:checked+i{background:var(--acc);border-color:var(--acc)}
+.sw input:checked+i::after{left:23px;background:var(--accTxt)}
+.seg{display:flex;padding:2px;border-radius:6px;background:var(--field);border:1px solid var(--bd)}
+.seg button{padding:5px 12px;border:0;border-radius:4px;background:none;color:var(--mut);cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--accTxt);font-weight:600}
+.cap{height:30px;min-width:120px;max-width:220px;padding:0 10px;border-radius:5px;background:var(--field);border:1px solid var(--bd);font-weight:700;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cap.empty{color:var(--mut);font-weight:400}.cap.rec{border-color:var(--acc);color:var(--acc)}
+.inp{height:30px;width:260px;padding:0 10px;border-radius:5px;background:var(--field);border:1px solid var(--bd);outline:none}
+.inp:focus{border-color:var(--acc)}.inp::placeholder{color:var(--mut2)}
+input[type=range]{width:200px;accent-color:var(--acc)}
+.chks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;padding:16px;background:var(--card);border:1px solid color-mix(in srgb,var(--line),transparent 30%);border-radius:6px;margin-bottom:3px}
+.chks label{display:flex;gap:8px;align-items:center;cursor:pointer}.chks input{accent-color:var(--acc);margin:0;width:15px;height:15px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tile{border-radius:8px;border:2px solid var(--line);overflow:hidden;background:var(--card);cursor:pointer;padding:0;text-align:left}
+.tile:hover{border-color:var(--bd2)}.tile.on{border-color:var(--acc)}
+.tile .pv{height:70px;display:flex;gap:6px;padding:10px}.tile .pv i{border-radius:4px}
+.tile span{display:block;padding:8px 10px;font-size:13px}
+.dots{display:flex;gap:8px}.dots button{width:22px;height:22px;border-radius:50%;border:0;padding:0;cursor:pointer}
+.dots button.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--acc)}
+.mine{color:var(--acc)}
+.path{word-break:break-all}
+.hide,.off{display:none!important}
+.empty-search{color:var(--mut);margin-top:20px}
+</style>
+</head>
+<body>
+<nav>
+<button class="back" id="back"><span>←</span><span data-t="back"></span></button>
+<input class="search" id="search" spellcheck="false">
+<div id="navList"></div>
+</nav>
+<div id="page">
+
+<section data-s="general">
+<h1 data-t="s_general"></h1><p class="sub" data-t="u_general"></p>
+<div class="grp"><h3 data-t="g_lang"></h3>
+<div class="row"><span class="ic" data-i="globe"></span><div class="tx"><b data-t="lang"></b><small data-t="langD"></small></div><div class="ct"><div class="seg" id="langSw"><button data-l="cs">Čeština</button><button data-l="en">English</button></div></div></div></div>
+<div class="grp"><h3 data-t="g_start"></h3>
+<div class="row" id="autoRow"><span class="ic" data-i="power"></span><div class="tx"><b data-t="auto"></b><small data-t="autoD"></small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div>
+<div class="row" id="gameRow"><span class="ic" data-i="pad"></span><div class="tx"><b data-t="openGame"></b><small data-t="openGameTip"></small></div><label class="sw"><input type="checkbox" id="openGame"><i></i></label></div></div>
+<div class="grp"><h3 data-t="g_notify"></h3>
+<div class="row"><span class="ic" data-i="bell"></span><div class="tx"><b data-t="notify"></b><small data-t="notifyD"></small></div><label class="sw"><input type="checkbox" id="notify"><i></i></label></div></div>
+<div class="grp"><h3 data-t="g_help"></h3>
+<div class="row"><span class="ic" data-i="compass"></span><div class="tx"><b data-t="welcome"></b><small data-t="welcomeD"></small></div><div class="ct"><button class="b" id="welcomeBtn" data-t="run"></button></div></div>
+<div class="row"><span class="ic" data-i="bug"></span><div class="tx"><b data-t="bug"></b><small data-t="bugD"></small></div><div class="ct"><button class="b" data-cmd="bugReport" data-t="bugBtn"></button></div></div></div>
+</section>
+
+<section data-s="keys">
+<h1 data-t="s_keys"></h1><p class="sub" data-t="u_keys"></p>
+<div class="grp"><h3 data-t="g_hotkeys"></h3>
+<div class="row"><span class="ic" data-i="plus"></span><div class="tx"><b data-t="plus"></b><small data-t="plusD"></small></div><div class="ct"><button class="cap empty" id="cap-plus"></button><button class="b" id="x-plus">✕</button></div></div>
+<div class="row"><span class="ic" data-i="minus"></span><div class="tx"><b data-t="minus"></b><small data-t="minusD"></small></div><div class="ct"><button class="cap empty" id="cap-minus"></button><button class="b" id="x-minus">✕</button></div></div>
+<div class="row"><span class="ic" data-i="info"></span><div class="tx"><small data-t="note"></small><small class="warn hide" id="status"></small></div></div></div>
+</section>
+
+<section data-s="mini">
+<h1 data-t="s_mini"></h1><p class="sub" data-t="u_mini"></p>
+<div class="grp"><h3 data-t="g_mini"></h3>
+<div class="row"><span class="ic" data-i="window"></span><div class="tx"><b data-t="mini"></b><small data-t="miniD"></small></div><label class="sw"><input type="checkbox" id="mini"><i></i></label></div>
+<div class="row"><span class="ic" data-i="drop"></span><div class="tx"><b data-t="miniOpT"></b><small id="miniOpV"></small></div><input type="range" id="miniOp" min="0" max="90" step="5"></div></div>
+<div class="grp"><h3 data-t="miniShow"></h3><div class="chks" id="miniItems"></div></div>
+</section>
+
+<section data-s="look">
+<h1 data-t="s_look"></h1><p class="sub" data-t="u_look"></p>
+<div class="grp"><h3 data-t="g_theme"></h3><div class="tiles" id="tiles"></div></div>
+<div class="grp"><h3 data-t="g_accent"></h3>
+<div class="row"><span class="ic" data-i="palette"></span><div class="tx"><b data-t="accent"></b><small data-t="accentD"></small></div><div class="dots" id="accents"></div></div></div>
+</section>
+
+<section data-s="sounds">
+<h1 data-t="s_sounds"></h1><p class="sub" data-t="sndNote"></p>
+<div class="grp"><h3 data-t="g_sounds"></h3><div id="snds"></div></div>
+</section>
+
+<section data-s="tags">
+<h1 data-t="s_tags"></h1><p class="sub" data-t="profNote"></p>
+<div class="grp"><h3 data-t="g_tags"></h3><div id="profs"></div>
+<div class="row"><span class="ic" data-i="plus"></span><div class="tx"><b data-t="profAddT"></b></div><div class="ct"><input class="inp" id="profNew" maxlength="24"><button class="b p" id="profAdd" data-t="add"></button></div></div></div>
+</section>
+
+<section data-s="friends">
+<h1 data-t="s_friends"></h1><p class="sub" data-t="u_friends"></p>
+<div class="grp"><h3 data-t="g_friends"></h3>
+<div class="row"><span class="ic" data-i="trophy"></span><div class="tx"><b data-t="friends"></b><small id="friendsState"></small></div><div class="ct"><button class="b" data-cmd="friendsOpen" data-t="open"></button></div></div></div>
+</section>
+
+<section data-s="stream">
+<h1 data-t="s_stream"></h1><p class="sub" data-t="u_stream"></p>
+<div class="grp"><h3>Discord</h3>
+<div class="row"><span class="ic" data-i="send"></span><div class="tx"><b data-t="dcT"></b><small data-t="dcNote"></small><small id="dcState"></small></div><div class="ct"><input class="inp" id="dcUrl" type="password" spellcheck="false"><button class="b" id="dcSave" data-t="dcSave"></button></div></div>
+<div class="row"><span class="ic" data-i="check"></span><div class="tx"><b data-t="dcTest"></b></div><div class="ct"><button class="b" id="dcTest" data-t="dcTestB"></button></div></div></div>
+<div class="grp"><h3 data-t="g_stream"></h3>
+<div class="row"><span class="ic" data-i="video"></span><div class="tx"><b data-t="overlay"></b><small data-t="overlayD"></small></div><div class="ct"><button class="b" id="overlay" data-t="copy"></button></div></div>
+<div class="row"><span class="ic" data-i="link"></span><div class="tx"><b data-t="browser"></b></div><div class="ct"><button class="b" data-cmd="browser" data-t="open"></button></div></div></div>
+</section>
+
+<section data-s="data">
+<h1 data-t="s_data"></h1><p class="sub" data-t="u_data"></p>
+<div class="grp"><h3 data-t="bk"></h3>
+<div class="row"><span class="ic" data-i="save"></span><div class="tx"><b data-t="backup"></b><small id="bkLast"></small></div><label class="sw"><input type="checkbox" id="backup"><i></i></label></div>
+<div class="row"><span class="ic" data-i="folder"></span><div class="tx"><b data-t="bkFolder"></b><small class="path" id="bkPath"></small></div><div class="ct"><button class="b" data-cmd="backupDir" data-t="bkDir"></button><button class="b" data-cmd="backupOpen" data-t="open"></button></div></div>
+<div class="row"><span class="ic" data-i="check"></span><div class="tx"><b data-t="bkNowT"></b></div><div class="ct"><button class="b" data-cmd="backupNow" data-t="bkNow"></button></div></div></div>
+<div class="grp"><h3 data-t="g_data"></h3>
+<div class="row"><span class="ic" data-i="download"></span><div class="tx"><b data-t="imp"></b><small data-t="impD"></small></div><div class="ct"><button class="b" data-cmd="import" data-t="load"></button></div></div>
+<div class="row"><span class="ic" data-i="folder"></span><div class="tx"><b data-t="folder"></b></div><div class="ct"><button class="b" data-cmd="folder" data-t="open"></button></div></div>
+<div class="row"><span class="ic" data-i="trash"></span><div class="tx"><b data-t="reset"></b><small data-t="resetD"></small></div><div class="ct"><button class="b danger" id="reset" data-t="resetB"></button></div></div></div>
+</section>
+
+<section data-s="updates">
+<h1 data-t="s_updates"></h1><p class="sub" data-t="u_updates"></p>
+<div class="grp"><h3 data-t="g_updates"></h3>
+<div class="row"><span class="ic" data-i="refresh"></span><div class="tx"><b id="upTitle"></b><small id="upState"></small></div><div class="ct"><button class="b p hide" id="upGo"></button><button class="b" data-cmd="updateCheck" data-t="upCheck"></button></div></div>
+<div class="row" id="updRow"><span class="ic" data-i="download"></span><div class="tx"><b data-t="updates"></b><small data-t="updatesD"></small></div><label class="sw"><input type="checkbox" id="updates"><i></i></label></div></div>
+</section>
+
+<section data-s="about">
+<h1 data-t="s_about"></h1><p class="sub" data-t="u_about"></p>
+<div class="grp"><h3>Fortnite Chest Counter</h3>
+<div class="row"><span class="ic" data-i="info"></span><div class="tx"><b data-t="verT"></b><small id="ver"></small></div></div>
+<div class="row"><span class="ic" data-i="link"></span><div class="tx"><b>GitHub</b><small data-t="ghD"></small></div><div class="ct"><button class="b" data-url="https://github.com/InnoXx1k/Fortnite-Chest-Counter-App" data-t="open"></button></div></div>
+<div class="row"><span class="ic" data-i="bug"></span><div class="tx"><b data-t="bug"></b><small data-t="bugD"></small></div><div class="ct"><button class="b" data-cmd="bugReport" data-t="bugBtn"></button></div></div>
+<div class="row"><span class="ic" data-i="info"></span><div class="tx"><small data-t="legal"></small></div></div></div>
+</section>
+<div class="empty-search hide" id="noHit" data-t="noHit"></div>
+</div>
+<script>
+(function(){
+var NAV=[["general","home"],["keys","keyboard"],["mini","window"],["look","palette"],["sounds","sound"],["tags","tag"],["friends","trophy"],["stream","send"],["data","save"],["updates","refresh"],["about","info"]];
+var ICONS={home:"M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",keyboard:"M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",window:"M3 5h18v14H3zM3 9h18",palette:"M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5S13.5 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM7.5 11h.01M10 7h.01M15 7.5h.01",
+sound:"M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12",tag:"M3 12V4h8l10 10-8 8zM7.5 7.5h.01",trophy:"M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",
+save:"M5 3h11l5 5v13H3V3zM7 3v6h9V3M7 21v-7h10v7",refresh:"M21 12a9 9 0 0 1-15.5 6.3L3 16M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M3 21v-5h5",info:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01",globe:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z",
+power:"M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0",pad:"M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 15h-4l-1 .6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4zM7 11v3M5.5 12.5h3M16 12h.01M18 13.5h.01",bell:"M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",compass:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z",
+bug:"M8 8h8v8a4 4 0 0 1-8 0zM9 5l1.5 3M15 5l-1.5 3M4 12h4M16 12h4M5 7l3 2M19 7l-3 2M5 18l3-2M19 18l-3-2",plus:"M12 5v14M5 12h14",minus:"M5 12h14",list:"M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01",drop:"M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
+check:"M5 12l5 5L20 7",video:"M3 6h13v12H3zM16 10l5-3v10l-5-3",link:"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",folder:"M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z",download:"M12 3v12M7 10l5 5 5-5M4 20h16",trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",play:"M7 4l13 8-13 8z"};
+function svg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(ICONS[n]||"")+'"/></svg>'}
+var D={
+cs:{back:"Zpět na statistiky",search:"Hledat v nastavení",noHit:"Nic takového v nastavení není.",open:"Otevřít",run:"Spustit",copy:"Zkopírovat",copied:"Zkopírováno ✓",load:"Načíst",add:"Přidat",
+nav:{general:"Obecné",keys:"Klávesy",mini:"Mini okno",look:"Vzhled",sounds:"Zvuky",tags:"Tagy",friends:"Žebříček s kámoši",stream:"Discord a stream",data:"Data a zálohy",updates:"Aktualizace",about:"O aplikaci"},
+s_general:"Obecné",u_general:"Jazyk, spouštění a upozornění",g_lang:"Jazyk",lang:"Jazyk aplikace",langD:"Platí pro celou aplikaci",g_start:"Spouštění",auto:"Spouštět s Windows",autoD:"Appka běží potichu v trayi u hodin",openGame:"Ukázat appku, když spustíš Fortnite",openGameTip:"Jen čte seznam běžících programů (jako Správce úloh), do hry nesahá. Funguje, když appka běží na pozadí.",
+g_notify:"Upozornění",notify:"Upozornění Windows",notifyD:"Rekord, milník, vzácný poklad",g_help:"Pomoc",welcome:"Průvodce nastavením",welcomeD:"Projde jazyk, klávesy, tag a okna",bug:"Nahlásit chybu",bugD:"Přiloží log a verzi, nic dalšího",bugBtn:"Nahlásit…",
+s_keys:"Klávesy",u_keys:"Globální klávesy, které fungují i ve hře",g_hotkeys:"Klávesové zkratky",plus:"Klávesa +1",plusD:"Krátký stisk = +1 chestka, podržení (asi 0,7 s) = uložit hru",minus:"Klávesa −1",minusD:"Vezme poslední chestku zpět",press:"Stiskni klávesy…",none:"Nenastaveno",clear:"Smazat",
+note:"Klikni do pole a stiskni klávesu (volitelně s Ctrl / Alt / Shift). Funguje i když je hra v popředí. Klávesy v levém panelu upravíš tlačítkem ✎.",mac:"Globální klávesy fungují jen ve Windows. Tlačítka v aplikaci fungují všude.",err:"Globální klávesy se nepodařilo spustit. Zkus je nastavit znovu, případně restartuj aplikaci.",
+s_mini:"Mini okno",u_mini:"Malé okno navrchu s počtem chestek přes hru",g_mini:"Mini okno",mini:"Mini okno navrchu",miniD:"Počet chestek přes hru",miniShow:"Co v mini okně ukázat",miniOpT:"Průhlednost pozadí",miniI:{today:"Dnes",total:"Celkem",timer:"Časovač hry",pace:"Tempo (/min)",profile:"Tag",token:"Predikce tokenu",hour:"Nejlepší hodina"},
+s_look:"Vzhled",u_look:"Motiv a barva",g_theme:"Motiv",themes:{mica:"Mica",dark:"Grafit",black:"Černý (OLED)",blue:"Půlnoční modrý",light:"Světlý"},g_accent:"Barva zvýraznění",accent:"Barva",accentD:"Tlačítka, čísla a grafy",accents:{gold:"Zlatá",blue:"Modrá",purple:"Fialová",green:"Zelená",pink:"Růžová",red:"Červená",orange:"Oranžová"},
+s_sounds:"Zvuky",sndNote:"Vyber vlastní soubor (mp3, wav, ogg) místo vestavěného zvuku. Hraje na stránce statistik i v OBS overlayi (overlay načti v OBS znovu). Zvuky musí být zapnuté na stránce statistik.",g_sounds:"Zvuky událostí",
+sndN:{tick:"+1 chestka",minus:"−1 chestka",drop:"Malý poklad (gizmo, jam track, loading screen)",rare:"Krumpáč / batoh",fanfare:"Rekord / milník",vehicle:"Vozidlo",gold:"Zlatý outfit",token:"Token"},sndPick:"Vybrat…",sndDef:"Výchozí zvuk",sndMine:"Vlastní soubor",sndPlay:"Přehrát",sndReset:"Vrátit výchozí",
+s_tags:"Tagy",profNote:"Solo, duo, squad nebo vlastní: každá uložená hra dostane tag, který máš zrovna vybraný. Všechno se počítá dohromady, tag jen ukazuje, co jsi hrál.",g_tags:"Tvoje tagy",profAddT:"Nový tag",profNew:"např. Ranked",profDel:"Smazat",profSure:"Opravdu?",profActive:"Právě vybraný",
+s_friends:"Žebříček s kámoši",u_friends:"Soutěž s kámoši o nejvíc chestek",g_friends:"Žebříček",friends:"Žebříček s kámoši",friendsOn:"Zapnuto",friendsOff:"Vypnuto: zapneš ho v okně žebříčku",
+s_stream:"Discord a stream",u_stream:"Souhrn na Discord a overlay do OBS",dcT:"Discord webhook",dcNote:"Nastavení serveru → Integrace → Webhooky → Nový webhook → Kopírovat URL. Pak u Souhrnu dne klikneš na 📤 Na Discord.",dcSave:"Uložit",dcSaved:"Uloženo ✓",dcBad:"Tohle není adresa Discord webhooku",dcTest:"Poslat zkušební zprávu",dcTestB:"Poslat",dcOk:"Odesláno ✓",dcErr:"Nepovedlo se odeslat",dcOff:"Webhook není nastavený.",dcOn:"Webhook je nastavený.",
+g_stream:"Stream",overlay:"Adresa OBS overlaye",overlayD:"Vlož ji v OBS jako zdroj Prohlížeč",browser:"Otevřít statistiky v prohlížeči",
+s_data:"Data a zálohy",u_data:"Zálohy, import a tvoje data",bk:"Zálohy",backup:"Automaticky zálohovat jednou denně",bkFolder:"Složka záloh",bkDir:"Změnit",bkNowT:"Zálohovat teď",bkNow:"Zálohovat",bkLast:"Poslední záloha: ",bkNever:"Zatím žádná záloha.",bkKeep:" Ukládá se posledních 30 dní.",
+g_data:"Data",imp:"Načíst data ze Stream Deck pluginu",impD:"Plugin musí běžet",folder:"Složka s daty",reset:"Vynulovat vše",resetD:"Smaže všechny hry a poklady",resetB:"Vynulovat",sure:"Opravdu? Klikni znovu",
+s_updates:"Aktualizace",u_updates:"Nové verze aplikace",g_updates:"Verze",upTitle:"Aktualizace aplikace",updates:"Automaticky stahovat aktualizace",updatesD:"Stáhne se na pozadí, nainstaluje se po potvrzení",upCheck:"Zkontrolovat",upNo:"Automatické aktualizace fungují jen v nainstalované verzi (instalátor). Tahle verze ze zipu se neaktualizuje sama.",
+upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",upAvail:"Je dostupná nová verze {v}.",upDl:"Stáhnout a aktualizovat",upGet:"Stáhnout z GitHubu",upManual:"Je dostupná nová verze {v}. Stáhni nový zip z GitHubu, data zůstanou.",
+s_about:"O aplikaci",u_about:"Verze, zdrojový kód a podpora",verT:"Verze",ghD:"Zdrojový kód, novinky a hlášení chyb",legal:"Neoficiální fanouškovský projekt, není spojený s Epic Games, Inc."},
+en:{back:"Back to stats",search:"Search settings",noHit:"Nothing like that in the settings.",open:"Open",run:"Start",copy:"Copy",copied:"Copied ✓",load:"Load",add:"Add",
+nav:{general:"General",keys:"Hotkeys",mini:"Mini window",look:"Look",sounds:"Sounds",tags:"Tags",friends:"Friends leaderboard",stream:"Discord and stream",data:"Data and backups",updates:"Updates",about:"About"},
+s_general:"General",u_general:"Language, startup and notifications",g_lang:"Language",lang:"App language",langD:"Applies to the whole app",g_start:"Startup",auto:"Start with Windows",autoD:"The app runs quietly in the tray by the clock",openGame:"Show the app when you start Fortnite",openGameTip:"Only reads the list of running programs (like Task Manager) and never touches the game. Works while the app runs in the background.",
+g_notify:"Notifications",notify:"Windows notifications",notifyD:"Record, milestone, rare treasure",g_help:"Help",welcome:"Setup guide",welcomeD:"Walks through language, hotkeys, tag and windows",bug:"Report a bug",bugD:"Attaches the log and version, nothing else",bugBtn:"Report…",
+s_keys:"Hotkeys",u_keys:"Global hotkeys that work while you play",g_hotkeys:"Hotkeys",plus:"+1 hotkey",plusD:"Tap = +1 chest, hold (about 0.7 s) = save the game",minus:"−1 hotkey",minusD:"Takes the last chest back",press:"Press keys…",none:"Not set",clear:"Clear",
+note:"Click a field and press a key (optionally with Ctrl / Alt / Shift). Works while your game is focused. Edit the keys in the left panel with ✎.",mac:"Global hotkeys work on Windows only. The buttons in the app work everywhere.",err:"Global hotkeys could not be started. Try setting them again or restart the app.",
+s_mini:"Mini window",u_mini:"A small always-on-top window with your chest count",g_mini:"Mini window",mini:"Mini window on top",miniD:"Chest count over the game",miniShow:"Show in the mini window",miniOpT:"Background transparency",miniI:{today:"Today",total:"Total",timer:"Game timer",pace:"Pace (/min)",profile:"Tag",token:"Token prediction",hour:"Best hour"},
+s_look:"Look",u_look:"Theme and colour",g_theme:"Theme",themes:{mica:"Mica",dark:"Graphite",black:"Black (OLED)",blue:"Midnight blue",light:"Light"},g_accent:"Accent colour",accent:"Colour",accentD:"Buttons, numbers and charts",accents:{gold:"Gold",blue:"Blue",purple:"Purple",green:"Green",pink:"Pink",red:"Red",orange:"Orange"},
+s_sounds:"Sounds",sndNote:"Pick your own file (mp3, wav, ogg) instead of a built-in sound. It plays on the stats page and in the OBS overlay (refresh the overlay in OBS). Sounds must be on on the stats page.",g_sounds:"Event sounds",
+sndN:{tick:"+1 chest",minus:"−1 chest",drop:"Small treasure (gizmo, Jam Track, loading screen)",rare:"Pickaxe / back bling",fanfare:"Record / milestone",vehicle:"Vehicle",gold:"Gold outfit",token:"Token"},sndPick:"Pick…",sndDef:"Default sound",sndMine:"Your own file",sndPlay:"Play",sndReset:"Back to default",
+s_tags:"Tags",profNote:"Solo, duo, squad or your own: every saved game gets the tag you have picked. Everything counts together; the tag just shows what you played.",g_tags:"Your tags",profAddT:"New tag",profNew:"e.g. Ranked",profDel:"Delete",profSure:"Sure?",profActive:"Picked now",
+s_friends:"Friends leaderboard",u_friends:"Compete with friends for the most chests",g_friends:"Leaderboard",friends:"Friends leaderboard",friendsOn:"On",friendsOff:"Off: turn it on in the leaderboard window",
+s_stream:"Discord and stream",u_stream:"Summary to Discord and the OBS overlay",dcT:"Discord webhook",dcNote:"Server settings → Integrations → Webhooks → New webhook → Copy URL. Then click 📤 To Discord at the Day summary.",dcSave:"Save",dcSaved:"Saved ✓",dcBad:"This isn't a Discord webhook URL",dcTest:"Send a test message",dcTestB:"Send",dcOk:"Sent ✓",dcErr:"Couldn't send",dcOff:"No webhook set.",dcOn:"Webhook is set.",
+g_stream:"Stream",overlay:"OBS overlay URL",overlayD:"Add it in OBS as a Browser source",browser:"Open stats in the browser",
+s_data:"Data and backups",u_data:"Backups, import and your data",bk:"Backups",backup:"Back up automatically once a day",bkFolder:"Backup folder",bkDir:"Change",bkNowT:"Back up now",bkNow:"Back up",bkLast:"Last backup: ",bkNever:"No backup yet.",bkKeep:" The last 30 days are kept.",
+g_data:"Data",imp:"Load data from the Stream Deck plugin",impD:"The plugin must be running",folder:"Data folder",reset:"Reset all",resetD:"Deletes every game and treasure",resetB:"Reset",sure:"Sure? Click again",
+s_updates:"Updates",u_updates:"New versions of the app",g_updates:"Version",upTitle:"App updates",updates:"Download updates automatically",updatesD:"Downloads in the background, installs when you confirm",upCheck:"Check",upNo:"Automatic updates work only in the installed version (setup). This zip version doesn't update itself.",
+upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",upAvail:"A new version {v} is available.",upDl:"Download and update",upGet:"Download from GitHub",upManual:"A new version {v} is available. Download the new zip from GitHub, your data stays.",
+s_about:"About",u_about:"Version, source code and support",verT:"Version",ghD:"Source code, news and bug reports",legal:"Unofficial fan project, not affiliated with Epic Games, Inc."}};
+var lang="",T=D.en,lastS=null,cur="general",recording=null,hk={plus:null,minus:null},uiKey="",dcLast=null;
+function $(id){return document.getElementById(id)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function row(icon,title,desc){var r=el("div","row"),i=el("span","ic");i.innerHTML=svg(icon);r.appendChild(i);var t=el("div","tx");t.appendChild(el("b",null,title));if(desc!=null)t.appendChild(el("small",null,desc));r.appendChild(t);var c=el("div","ct");r.appendChild(c);return{r:r,t:t,c:c}}
+
+// ---- navigation + search ----
+[].forEach.call(document.querySelectorAll("[data-i]"),function(e){e.innerHTML=svg(e.dataset.i)});
+NAV.forEach(function(n){var b=el("button","nv");b.dataset.s=n[0];b.innerHTML=svg(n[1]);b.appendChild(el("span"));b.addEventListener("click",function(){$("search").value="";go(n[0])});$("navList").appendChild(b)});
+function go(s){cur=s;filter();$("page").scrollTop=0}
+function filter(){
+  var q=$("search").value.trim().toLowerCase(),hits=0;
+  [].forEach.call(document.querySelectorAll(".nv"),function(b){b.classList.toggle("on",!q&&b.dataset.s===cur)});
+  [].forEach.call(document.querySelectorAll("section"),function(sec){
+    // a row is .off when it doesn't apply on this computer (no autostart on Linux, no updates in the zip version)
+    var any=false;
+    [].forEach.call(sec.querySelectorAll(".grp"),function(g){
+      var gh=false,h=g.querySelector("h3").textContent.toLowerCase();
+      [].forEach.call(g.querySelectorAll(".row,.chks,.tiles"),function(r){var m=!q||h.indexOf(q)>=0||r.textContent.toLowerCase().indexOf(q)>=0;r.classList.toggle("hide",!m);if(m&&!r.classList.contains("off"))gh=true});
+      g.classList.toggle("hide",!gh);if(gh)any=true;
+    });
+    sec.querySelector(".sub").classList.toggle("hide",!!q);
+    sec.classList.toggle("on",q?any:sec.dataset.s===cur);if(any)hits++;
+  });
+  $("noHit").classList.toggle("hide",!q||hits>0);
+}
+$("search").addEventListener("input",filter);
+$("back").addEventListener("click",function(){cc.app("settings",false)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!recording){if($("search").value){$("search").value="";filter()}else cc.app("settings",false)}});
+
+// ---- simple buttons and switches ----
+[].forEach.call(document.querySelectorAll("[data-cmd]"),function(b){b.addEventListener("click",function(){cc.app(b.dataset.cmd)})});
+[].forEach.call(document.querySelectorAll("[data-url]"),function(b){b.addEventListener("click",function(){window.open(b.dataset.url)})});
+$("welcomeBtn").addEventListener("click",function(){cc.app("welcome")});
+$("auto").addEventListener("change",function(){cc.app("autostart",this.checked)});
+$("openGame").addEventListener("change",function(){cc.app("openWithGame",this.checked)});
+$("notify").addEventListener("change",function(){cc.app("notify",this.checked)});
+$("mini").addEventListener("change",function(){cc.app("mini",this.checked)});
+$("backup").addEventListener("change",function(){cc.app("backup",this.checked)});
+$("updates").addEventListener("change",function(){cc.app("updates",this.checked)});
+$("upGo").addEventListener("click",function(){cc.app(this.dataset.cmd)});
+[].forEach.call(document.querySelectorAll("#langSw button"),function(b){b.addEventListener("click",function(){cc.command({cmd:"lang",lang:b.dataset.l})})});
+var miniOpT=null;
+$("miniOp").addEventListener("input",function(){var v=+this.value;$("miniOpV").textContent=v+" %";clearTimeout(miniOpT);miniOpT=setTimeout(function(){cc.app("miniOpacity",100-v)},120)});
+$("overlay").addEventListener("click",function(){cc.app("overlay");var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.copy},1500)});
+$("profAdd").addEventListener("click",function(){var v=$("profNew").value.trim();if(v){cc.app("profileAdd",v);$("profNew").value=""}});
+$("profNew").addEventListener("keydown",function(e){if(e.key==="Enter")$("profAdd").click()});
+$("dcSave").addEventListener("click",function(){cc.app("discord",$("dcUrl").value.trim())});
+$("dcTest").addEventListener("click",function(){$("dcState").textContent="…";cc.app("discordTest")});
+cc.on("discordSaved",function(ok){$("dcState").textContent=ok?T.dcSaved:T.dcBad;if(ok)$("dcUrl").value=""});
+cc.on("discordTested",function(ok){$("dcState").textContent=ok?T.dcOk:T.dcErr});
+var armTimer=null;
+$("reset").addEventListener("click",function(){
+  var b=$("reset");
+  if(b.classList.contains("armed")){clearTimeout(armTimer);b.classList.remove("armed");b.textContent=T.resetB;cc.command({cmd:"reset"})}
+  else{b.classList.add("armed");b.textContent=T.sure;armTimer=setTimeout(function(){b.classList.remove("armed");b.textContent=T.resetB},4000)}
+});
+
+// ---- hotkey recording (same as the Stream Deck key settings) ----
+function show(which){
+  var e=$("cap-"+which),h=hk[which];
+  e.classList.toggle("rec",recording===which);
+  if(recording===which){e.textContent=T.press;e.classList.remove("empty")}
+  else if(h){e.textContent=h.label;e.classList.remove("empty")}
+  else{e.textContent=T.none;e.classList.add("empty")}
+}
+function stopRec(){var r=recording;recording=null;if(r)show(r)}
+var NAMES={8:"Backspace",9:"Tab",13:"Enter",19:"Pause",20:"CapsLock",27:"Esc",32:"Space",33:"PageUp",34:"PageDown",35:"End",36:"Home",37:"←",38:"↑",39:"→",40:"↓",45:"Insert",46:"Delete",106:"Num *",107:"Num +",109:"Num -",110:"Num .",111:"Num /",144:"NumLock",145:"ScrollLock",186:";",187:"=",188:",",189:"-",190:".",191:"/",192:"`",219:"[",220:"\\",221:"]",222:"'"};
+function keyName(e){
+  var k=e.keyCode;
+  if(k>=65&&k<=90)return String.fromCharCode(k);
+  if(k>=48&&k<=57)return String.fromCharCode(k);
+  if(k>=96&&k<=105)return "Num "+(k-96);
+  if(k>=112&&k<=135)return "F"+(k-111);
+  return NAMES[k]||("Key "+k);
+}
+var MODS={16:1,17:1,18:1,91:1,92:1,93:1,229:1};
+document.addEventListener("keydown",function(e){
+  if(!recording)return;
+  e.preventDefault();e.stopPropagation();
+  if(MODS[e.keyCode])return;
+  if(e.keyCode===27){stopRec();return}
+  var h={vk:e.keyCode,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey};
+  var parts=[];if(h.ctrl)parts.push("Ctrl");if(h.alt)parts.push("Alt");if(h.shift)parts.push("Shift");
+  parts.push(keyName(e));h.label=parts.join(" + ");
+  var w=recording;recording=null;hk[w]=h;show(w);
+  cc.command({cmd:"setHotkey",which:w,hotkey:h});
+},true);
+["plus","minus"].forEach(function(w){
+  $("cap-"+w).addEventListener("click",function(){var o=recording;recording=w;if(o)show(o);show(w);this.focus()});
+  $("cap-"+w).addEventListener("blur",function(){if(recording===w)stopRec()});
+  $("x-"+w).addEventListener("click",function(){recording=null;hk[w]=null;show(w);cc.command({cmd:"setHotkey",which:w,hotkey:null})});
+});
+
+// ---- texts and state ----
+function texts(){
+  [].forEach.call(document.querySelectorAll("[data-t]"),function(e){if(!e.classList.contains("armed"))e.textContent=T[e.dataset.t]});
+  [].forEach.call(document.querySelectorAll(".nv"),function(b){b.querySelector("span").textContent=T.nav[b.dataset.s]});
+  $("search").placeholder=T.search;$("profNew").placeholder=T.profNew;
+  $("x-plus").title=$("x-minus").title=T.clear;
+  [].forEach.call(document.querySelectorAll("#langSw button"),function(b){b.classList.toggle("on",b.dataset.l===lang)});
+  show("plus");show("minus");
+  uiKey="";dcLast=null;$("miniItems").dataset.k="";
+  filter();
+}
+function setTheme(th){var r=document.documentElement.style;
+  r.setProperty("--bg",th.bg);r.setProperty("--side",th.side);r.setProperty("--card",th.card);r.setProperty("--line",th.line);r.setProperty("--txt",th.txt);r.setProperty("--mut",th.mut);
+  r.setProperty("--acc",th.acc);r.setProperty("--accTxt",th.accTxt||"#1a1a1a");r.setProperty("--field",th.field);r.setProperty("--btn",th.btn);
+  document.documentElement.style.colorScheme=th.light?"light":"dark"}
+function miniItems(s){
+  var box=$("miniItems"),key=s.miniItems.join()+"|"+s.miniShow.join()+"|"+lang;
+  if(box.dataset.k===key)return;box.dataset.k=key;box.textContent="";
+  s.miniItems.forEach(function(id){
+    var l=el("label"),c=el("input");c.type="checkbox";c.checked=s.miniShow.indexOf(id)>=0;c.dataset.id=id;
+    c.addEventListener("change",function(){cc.app("miniShow",[].slice.call(box.querySelectorAll("input")).filter(function(x){return x.checked}).map(function(x){return x.dataset.id}))});
+    l.appendChild(c);l.appendChild(el("span",null,T.miniI[id]||id));box.appendChild(l);
+  });
+}
+/** Lists that only change when tags, themes or sounds change (rebuilding them while typing would lose the focus). */
+function lists(s){
+  var k=JSON.stringify([lang,s.profiles,s.profile,s.theme,s.sounds]);
+  if(k===uiKey)return;uiKey=k;
+  var tl=$("tiles");tl.textContent="";Object.keys(s.themes).forEach(function(id){
+    var c=s.themes[id],b=el("button","tile"+(id===s.theme.id?" on":"")),pv=el("div","pv");pv.style.background=c[0];
+    var a=el("i");a.style.cssText="width:30%;background:"+c[1];var z=el("i");z.style.cssText="flex:1;background:"+c[1];pv.appendChild(a);pv.appendChild(z);
+    b.appendChild(pv);b.appendChild(el("span",null,(T.themes[id]||id)+(id===s.theme.id?" ✓":"")));b.addEventListener("click",function(){cc.app("theme",id)});tl.appendChild(b)});
+  var ac=$("accents");ac.textContent="";Object.keys(s.accents).forEach(function(id){var b=el("button",id===s.theme.accent?"on":"");b.style.background=s.accents[id];b.title=T.accents[id]||id;b.addEventListener("click",function(){cc.app("accent",id)});ac.appendChild(b)});
+  var box=$("snds");box.textContent="";s.soundIds.forEach(function(id){
+    var mine=s.sounds.indexOf(id)>=0,r=row("sound",T.sndN[id]||id,mine?T.sndMine:T.sndDef);
+    if(mine)r.t.querySelector("small").className="mine";
+    var p=el("button","b","▶");p.title=T.sndPlay;p.addEventListener("click",function(){cc.app("soundTest",id)});r.c.appendChild(p);
+    var c=el("button","b",T.sndPick);c.addEventListener("click",function(){cc.app("soundPick",id)});r.c.appendChild(c);
+    var d=el("button","b","↺");d.title=T.sndReset;d.disabled=!mine;d.addEventListener("click",function(){cc.app("soundReset",id)});r.c.appendChild(d);
+    box.appendChild(r.r)});
+  var pb=$("profs");pb.textContent="";s.profiles.forEach(function(p){
+    var r=row("tag",null,p.id===s.profile?T.profActive:null);r.t.querySelector("b").remove();
+    var i=el("input","inp");i.value=p.name;i.maxLength=24;i.addEventListener("change",function(){if(i.value.trim())cc.app("profileRename",{id:p.id,name:i.value})});r.t.insertBefore(i,r.t.firstChild);
+    if(p.id!=="main"){var d=el("button","b danger",T.profDel),tm=null;d.addEventListener("click",function(){if(d.classList.contains("armed")){clearTimeout(tm);cc.app("profileDelete",p.id)}else{d.classList.add("armed");d.textContent=T.profSure;tm=setTimeout(function(){d.classList.remove("armed");d.textContent=T.profDel},4000)}});r.c.appendChild(d)}
+    pb.appendChild(r.r)});
+  $("profAdd").disabled=s.profiles.length>=12;
+  filter();
+}
+function updates(s){
+  var u=s.update||{},txt="";
+  if(u.state==="manual")txt=T.upManual.replace("{v}",u.version||"");
+  else if(u.state==="available")txt=T.upAvail.replace("{v}",u.version||"");
+  else if(!s.canUpdate)txt=T.upNo+(u.state==="latest"?" "+T.upLatest:"");
+  else if(u.state==="checking")txt=T.upChecking;else if(u.state==="latest")txt=T.upLatest;else if(u.state==="error")txt=T.upErr;
+  else if(u.state==="downloading")txt=T.upDown.replace("{v}",u.version||"").replace("{p}",u.pct||0);
+  else if(u.state==="ready")txt=T.upReady.replace("{v}",u.version||"");
+  $("upTitle").textContent=T.upTitle+" · "+s.version;$("upState").textContent=txt;
+  var go=u.state==="ready"||u.state==="manual"||u.state==="available";
+  $("upGo").classList.toggle("hide",!go);
+  $("upGo").textContent=u.state==="ready"?T.upBtn:u.state==="manual"?T.upGet:T.upDl;
+  $("upGo").dataset.cmd=u.state==="ready"?"updateInstall":"updateDownload";
+  $("updates").checked=!!s.updates;$("updRow").classList.toggle("off",!s.canUpdate);
+}
+function apply(s){
+  lastS=s;
+  setTheme(s.theme);
+  if(s.lang!==lang){lang=s.lang;T=D[lang]||D.en;document.documentElement.lang=lang;texts()}
+  if(!recording){hk.plus=s.hotkeys.plus;hk.minus=s.hotkeys.minus;show("plus");show("minus")}
+  var st=$("status");
+  if(s.platform!=="win32"){st.textContent=T.mac;st.classList.remove("hide")}
+  else if(s.hotkeyStatus==="error"){st.textContent=T.err;st.classList.remove("hide")}
+  else st.classList.add("hide");
+  $("auto").checked=!!s.autostart;$("autoRow").classList.toggle("off",!s.canAutostart);
+  $("openGame").checked=!!s.openWithGame;$("gameRow").classList.toggle("off",!s.canWatchGame);
+  $("notify").checked=!!s.notify;
+  $("mini").checked=!!s.mini;miniItems(s);
+  if(document.activeElement!==$("miniOp")){$("miniOp").value=100-s.miniOpacity;$("miniOpV").textContent=(100-s.miniOpacity)+" %"}
+  $("backup").checked=!!s.backup;$("bkPath").textContent=s.backupDir||"";
+  $("bkLast").textContent=(s.backupLast?T.bkLast+new Date(s.backupLast).toLocaleString(lang==="cs"?"cs-CZ":"en-GB"):T.bkNever)+T.bkKeep;
+  if(s.discord!==dcLast){dcLast=s.discord;$("dcState").textContent=s.discord?T.dcOn:T.dcOff}
+  $("friendsState").textContent=s.friendsOn?T.friendsOn:T.friendsOff;
+  $("ver").textContent="Fortnite Chest Counter "+s.version;
+  updates(s);
+  lists(s); // also re-filters, after the .off rows above are set
+}
+cc.on("state",apply);
+go("general");
+})();
+</script>
+</body>
+</html>

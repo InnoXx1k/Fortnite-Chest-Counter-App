@@ -20,6 +20,9 @@ import { SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo } from "../../s
 import { cleanWebhook, postDiscord } from "../../src/discord.js";
 import { MiniWindow, TrayIcon, notifyFor, defaultBackupDir, Updater, canUpdate } from "./features.js";
 import { mergeProfiles, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
+import { popup } from "./popup.js";
+import { NEWS } from "./news.js";
+import { bugReport } from "./report.js";
 
 const SIDE_W = 256;
 const SIDE_MIN = 52; // the panel folded away: just a thin strip
@@ -161,8 +164,9 @@ try { mergeProfilesOnce(); } catch (e) { log("error", "merge profiles", e); }
 // ---------- on-screen keys ----------
 
 const images = new Map(); // key id -> last image (so a reloaded panel gets them back)
-let side = null, stats = null, win = null, tray = null, quitting = false, welcome = null, friendsWin = null, friends = null;
+let side = null, stats = null, settings = null, settingsOpen = false, win = null, tray = null, quitting = false, welcome = null, friendsWin = null, friends = null;
 const toSide = (ch, ...a) => { if (side && !side.webContents.isDestroyed()) side.webContents.send(ch, ...a); };
+const toSettings = (ch, ...a) => { if (settings && !settings.webContents.isDestroyed()) settings.webContents.send(ch, ...a); };
 
 function makeKey(k) {
   return {
@@ -190,6 +194,7 @@ const deck = new Deck({
   onState: (s) => {
     const full = { ...s, ...appState() };
     toSide("state", full);
+    toSettings("state", full);
     if (welcome && !welcome.webContents.isDestroyed()) welcome.webContents.send("state", full);
     updateTray(s);
     mini.update();
@@ -224,12 +229,13 @@ function appState() {
     profiles: config.profiles,
     profile: config.profile,
     theme: themeOf(config),
-    themes: Object.keys(THEMES),
+    themes: Object.fromEntries(Object.entries(THEMES).map(([id, t]) => [id, [t.bg, t.card]])),
     accents: Object.fromEntries(Object.entries(ACCENTS).map(([k, v]) => [k, v[0]])),
     sounds: Object.keys(config.sounds),
     soundIds: SOUND_IDS,
     discord: !!config.discord,
     sideCollapsed: !!config.sideCollapsed,
+    settingsOpen,
     friendsOn: !!friends?.on,
     gameStart: deck.store.gameStart,
     gameNote: deck.store.gameNote,
@@ -259,10 +265,12 @@ const mini = new MiniWindow({
 const trayIcon = new TrayIcon();
 const FEED = "https://github.com/InnoXx1k/Fortnite-Chest-Counter-App/releases/download/app-latest";
 const DOWNLOAD_PAGE = "https://github.com/InnoXx1k/Fortnite-Chest-Counter-App/releases/latest";
-const ask = async (message, detail, yes, no) => {
-  const r = await dialog.showMessageBox(win?.isVisible() ? win : undefined, { type: "info", title: "Fortnite Chest Counter", message, detail, buttons: [yes, no], defaultId: 0, cancelId: 1, noLink: true });
-  return r.response === 0;
-};
+/** A pop-up in the app's look; resolves with the index of the clicked button. */
+const showPopup = (data) => popup({
+  parent: win, preload: path.join(ROOT, "src", "preload.cjs"), file: path.join(ROOT, "src", "popup.html"), icon: ICON,
+  data: { theme: themeOf(config), ...data },
+});
+const ask = async (title, detail, yes, no) => (await showPopup({ title, detail, buttons: [yes, no] })) === 0;
 const updater = new Updater({
   log,
   feed: FEED,
@@ -466,6 +474,8 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "compact") setCompact(!config.compact);
   else if (cmd === "welcome") openWelcome();
   else if (cmd === "friendsOpen") openFriends();
+  else if (cmd === "settings") showSettings(!!v);
+  else if (cmd === "bugReport") reportBug();
   else if (cmd === "welcomeDone") { config.welcomeDone = true; saveConfig(); welcome?.close(); }
   else if (cmd === "openWithGame") { config.openWithGame = !!v; saveConfig(); deck.pushState(); }
   else if (cmd === "mini") { mini.set(!!v); deck.pushState(); updateTray(); }
@@ -490,7 +500,7 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "soundPick") pickSound(String(v || ""));
   else if (cmd === "soundReset") { if (SOUND_IDS.includes(v)) { removeSound(dir, v); delete config.sounds[v]; saveConfig(); soundsChanged(); } }
   else if (cmd === "soundTest") { if (SOUND_IDS.includes(v)) stats?.webContents.executeJavaScript(`window.CCSound&&(CCSound.unlock(),CCSound.play(${JSON.stringify(v)}))`).catch(() => {}); }
-  else if (cmd === "discord") { const u = cleanWebhook(v); if (u || !v) { config.discord = u; saveConfig(); deck.server.broadcast(); deck.pushState(); } toSide("discordSaved", !!u || !v); }
+  else if (cmd === "discord") { const u = cleanWebhook(v); if (u || !v) { config.discord = u; saveConfig(); deck.server.broadcast(); deck.pushState(); } toSettings("discordSaved", !!u || !v); }
   else if (cmd === "discordTest") discordTest();
   else if (cmd === "note") deck.store.setGameNote(-1, v);
   else if (cmd === "plus") deck.store.add(1);
@@ -573,7 +583,7 @@ async function discordTest() {
     const m = /^data:image\/png;base64,(.+)$/.exec(img || "");
     ok = !!(m && config.discord && (await postDiscord(config.discord, Buffer.from(m[1], "base64"), T().discordTest)));
   } catch (e) { log("warn", "discord test", e); }
-  toSide("discordTested", ok);
+  toSettings("discordTested", ok);
 }
 
 // ---------- autostart ----------
@@ -597,8 +607,20 @@ function layout() {
   const compact = !!config.compact;
   const sw = compact ? width : config.sideCollapsed ? SIDE_MIN : SIDE_W;
   side.setBounds({ x: 0, y: 0, width: sw, height });
-  stats.setVisible(!compact);
-  stats.setBounds({ x: sw, y: 0, width: compact ? 0 : Math.max(0, width - sw), height });
+  const main = { x: sw, y: 0, width: compact ? 0 : Math.max(0, width - sw), height };
+  stats.setVisible(!compact && !settingsOpen);
+  stats.setBounds(main);
+  settings.setVisible(!compact && settingsOpen);
+  settings.setBounds(main);
+}
+
+/** Settings is its own page in the stats area (like Windows 11 Settings); the stats page stays loaded underneath. */
+function showSettings(on) {
+  settingsOpen = on;
+  if (on && config.compact) setCompact(false);
+  layout();
+  if (on) settings.webContents.focus();
+  deck.pushState();
 }
 
 function isAppUrl(url) {
@@ -642,10 +664,18 @@ function createWindow(hidden) {
   side.setBackgroundColor(themeOf(config).side);
   stats.setBackgroundColor(themeOf(config).bg);
   win.contentView.addChildView(side);
+  settings = new WebContentsView({
+    webPreferences: { preload: path.join(ROOT, "src", "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+  settings.setBackgroundColor(themeOf(config).bg);
   win.contentView.addChildView(stats);
+  win.contentView.addChildView(settings);
   guardLinks(side.webContents);
   guardLinks(stats.webContents);
+  guardLinks(settings.webContents);
   side.webContents.loadFile(path.join(ROOT, "src", "deck.html"));
+  settings.webContents.loadFile(path.join(ROOT, "src", "settings.html"));
+  settings.webContents.on("did-finish-load", () => deck.pushState());
   stats.webContents.loadURL(deck.statsUrl("/"));
   stats.webContents.on("did-fail-load", () => setTimeout(() => stats.webContents.loadURL(deck.statsUrl("/")), 1500));
   layout();
@@ -671,6 +701,8 @@ function createWindow(hidden) {
     }
   });
   if (!hidden) win.show();
+  win.on("show", showNews);
+  showNews();
 }
 
 function showWindow() {
@@ -697,6 +729,46 @@ function openWelcome() {
     welcome = null;
     if (!config.welcomeDone) { config.welcomeDone = true; saveConfig(); }
   });
+}
+
+// ---------- after an update: what's new (once per version) ----------
+
+let newsPending = false;
+/** Remembers the version that last ran; an update to a version with notes shows them once the window is visible. */
+function checkNews() {
+  const v = app.getVersion();
+  newsPending = !firstRun && config.lastVersion !== v && !!NEWS[v];
+  if (config.lastVersion !== v) { config.lastVersion = v; saveConfig(); }
+}
+function showNews() {
+  if (!newsPending || !win?.isVisible()) return;
+  newsPending = false;
+  const cs = deck.isCs(), v = app.getVersion();
+  showPopup({ title: T().newsTitle(v), items: NEWS[v][cs ? "cs" : "en"], buttons: [T().newsOk] });
+}
+
+// ---------- report a bug ----------
+
+const ISSUES = "https://github.com/InnoXx1k/Fortnite-Chest-Counter-App/issues/new";
+const SUPPORT_MAIL = "innoxgamescz@gmail.com";
+/** Writes the report into the data folder, shows it, and offers GitHub or e-mail to send it. */
+async function reportBug() {
+  const t = T(), v = app.getVersion();
+  const file = path.join(dir, "logs", `bug-report-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.txt`);
+  try {
+    fs.writeFileSync(file, bugReport({ version: v, electron: process.versions.electron, logFile, config, lang: deck.isCs() ? "cs" : "en", port: deck.server.port }));
+  } catch (e) {
+    log("error", "bug report", e);
+    dialog.showMessageBox(win, { type: "error", title: "Fortnite Chest Counter", message: t.bugFail, detail: String(e.message || e) });
+    return;
+  }
+  log("info", "bug report " + path.basename(file));
+  const r = await showPopup({ title: t.bugTitle, text: t.bugText, detail: t.bugDetail(SUPPORT_MAIL), buttons: [t.bugGithub, t.bugMail, t.bugClose] });
+  if (r === 2) return;
+  shell.showItemInFolder(file);
+  const subject = `Bug report ${v}`;
+  if (r === 0) shell.openExternal(`${ISSUES}?title=${encodeURIComponent(subject)}&body=${encodeURIComponent(t.bugBody(v, path.basename(file)))}`);
+  else shell.openExternal(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(t.bugBody(v, path.basename(file)))}`);
 }
 
 // ---------- friends' leaderboards (1.6, opt-in) ----------
@@ -933,6 +1005,7 @@ app.whenReady().then(async () => {
   startFriends();
   await repaintKeys();
   createTray();
+  checkNews();
   createWindow(process.argv.includes("--hidden"));
   if (config.mini) mini.open();
   // the guide is for new users; whoever already has data skips it

@@ -34,7 +34,7 @@ Author: [InnoXx1k](https://github.com/InnoXx1k)
 | ![The counter and the stats page](docs/images/app-01-app.jpg) | ![Mini window on top of the game](docs/images/app-02-mini.jpg) |
 | ![History with tags](docs/images/app-03-history.jpg) | ![Treasures, odds and luck](docs/images/app-04-treasures.jpg) |
 | ![Friends leaderboard](docs/images/app-05-leaderboard.jpg) | ![Chest Wrapped](docs/images/app-06-wrapped.jpg) |
-| ![Settings and the setup guide](docs/images/app-07-settings.jpg) | ![OBS overlay](docs/images/app-08-stream.jpg) |
+| ![Settings](docs/images/app-07-settings.jpg) | ![OBS overlay](docs/images/app-08-stream.jpg) |
 
 The stats page, overlay and Twitch work the same in the app and in the Stream Deck plugin.
 
@@ -62,14 +62,16 @@ There is also a **portable** .exe that runs without installing. The portable ver
 - **Windows notifications** (optional) for records, milestones and rare treasures.
 - **Daily backups** into a folder you pick (default `Documents\Fortnite Chest Counter\Backups`). The last 30 days are kept.
 - **Language:** English or Czech (CZ / EN in the stats page header).
-- **Setup guide** on the first start (language, hotkeys, tag, start with Windows). Open it again in Settings → *Setup guide*.
+- **Settings** as their own page, like Windows 11 Settings, with search. Open them with the *Settings* button in the left panel.
+- **Report a bug** (Settings → General): saves a file with the version and the end of the log (no games, webhook or sign-ins) and opens a GitHub issue or an e-mail.
+- **Setup guide** on the first start (language, hotkeys, tag, start with Windows). Open it again in Settings → General → *Setup guide*.
 - **Show the app when you start Fortnite** (on by default, can be turned off in Settings): while the app runs in the tray, its window (and the mini window, if on) pops up when you launch Fortnite. It only checks the Windows process list for the game's name.
 - **Excel export**: Export & backup tab → *Excel*: games, days and treasures in one .xlsx.
 - **Look and sound**: themes and accent colours, your own sounds, and a day summary you can send to Discord.
 
 ## Moving from the Stream Deck plugin
 
-On the first start the app looks for a running Chest Counter plugin and offers to move its data (games, treasures, records, quests and hotkeys). Later you can do it in Settings → *Load data from the Stream Deck plugin*, or restore a backup file saved on the plugin's stats page.
+On the first start the app looks for a running Chest Counter plugin and offers to move its data (games, treasures, records, quests and hotkeys). Later you can do it in Settings → Data and backups → *Load data from the Stream Deck plugin*, or restore a backup file saved on the plugin's stats page.
 
 **Using both:** the plugin 1.6 and newer links up with the app by itself. While the app runs, the Stream Deck keys count straight into the app, and hotkeys are read only once. When the app closes, the plugin carries on with the same data, and whatever it counts alone reaches the app next time. If both changed in the meantime, the app asks which data to keep and saves the other one as a backup. An older plugin can't do this: clear its hotkeys so they don't count twice.
 
@@ -87,7 +89,7 @@ These work the same as in the plugin, and the [plugin README](https://github.com
 
 ## Updates
 
-The installed version checks this repository's releases and updates itself. You can see the version in Settings.
+The installed version checks this repository's releases and updates itself. You can see the version in Settings → Updates.
 
 ## Your data
 
