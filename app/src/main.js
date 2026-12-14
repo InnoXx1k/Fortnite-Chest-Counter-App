@@ -23,6 +23,7 @@ import { mergeProfiles, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, b
 import { popup } from "./popup.js";
 import { NEWS } from "./news.js";
 import { bugReport } from "./report.js";
+import { loadChecked } from "./datacheck.js";
 
 const SIDE_W = 256;
 const SIDE_MIN = 52; // the panel folded away: just a thin strip
@@ -82,10 +83,18 @@ function writeJson(file, obj) {
 }
 
 let firstRun = !fs.existsSync(DATA);
+let dataCheck = null; // what the start-up check of data.json found (datacheck.js)
 fs.mkdirSync(path.join(dir, "profiles"), { recursive: true });
 setHost({
   log: { error: (m, e) => log("error", m, e), warn: (m, e) => log("warn", m, e) },
-  load: async () => readJson(DATA) || readJson(DATA + ".bak") || {},
+  load: async () => {
+    dataCheck = loadChecked(DATA, config.backupDir || defaultBackupDir());
+    if (dataCheck.from !== "file" && dataCheck.from !== "new") {
+      log("warn", `data.json ${dataCheck.from}${dataCheck.broken ? ", damaged file kept as " + path.basename(dataCheck.broken) : ""}`);
+      writeJson(DATA, dataCheck.data); // a good data.json again right away (else the next start would count as a first start)
+    }
+    return dataCheck.data;
+  },
   save: async (d) => writeJson(DATA, d),
   // profiles are tags since 1.4: one set of stats, each game tagged solo / duo / …
   profiles: () => ({ active: config.profile, list: config.profiles.map((p) => ({ id: p.id, name: p.name })) }),
@@ -701,7 +710,8 @@ function createWindow(hidden) {
     }
   });
   if (!hidden) win.show();
-  win.on("show", showNews);
+  win.on("show", () => { showDataCheck(); showNews(); });
+  showDataCheck();
   showNews();
 }
 
@@ -739,6 +749,14 @@ function checkNews() {
   const v = app.getVersion();
   newsPending = !firstRun && config.lastVersion !== v && !!NEWS[v];
   if (config.lastVersion !== v) { config.lastVersion = v; saveConfig(); }
+}
+/** A damaged data.json was replaced at start: say what was restored (once the window is visible). */
+async function showDataCheck() {
+  if (!dataCheck?.broken || !win?.isVisible()) return;
+  const d = dataCheck, t = T();
+  dataCheck = null;
+  const r = await showPopup({ title: t.dataTitle, text: t.dataText[d.from](d.backup ? path.basename(d.backup) : ""), detail: t.dataKept(path.basename(d.broken)), buttons: [t.dataOk, t.dataFolder] });
+  if (r === 1) shell.showItemInFolder(d.broken);
 }
 function showNews() {
   if (!newsPending || !win?.isVisible()) return;

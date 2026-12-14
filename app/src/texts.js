@@ -52,7 +52,7 @@ const D = {
     pluginOff: "Plugin od verze 1.6 se s aplikací sám propojí: když běží obojí, klávesy na Stream Decku počítají rovnou do aplikace. Se starším pluginem by se hotkeys započítaly dvakrát, tak mu je smaž nebo ho aktualizuj.",
     linkTitle: "Stream Deck plugin má jiná data",
     linkAsk: "Plugin počítal, když aplikace neběžela, a mezitím se změnila i data v aplikaci. Která data si nechat?",
-    linkDetail: (f) => `Ta druhá se neztratí, uložily se jako záloha:\n${f}\n\nObnovit ji jde kdykoli v Export a záloha → Obnovit ze zálohy.`,
+    linkDetail: (f) => `Ta druhá se neztratí, uložily se jako záloha:\n${f}\n\nObnovit ji jde kdykoli v Export a záloha → Obnovit zálohu.`,
     linkApp: "Data aplikace",
     linkPlugin: "Data pluginu",
     portBusy: "Port 28999 už používá něco jiného (nejspíš Stream Deck plugin Chest Counter).",
@@ -67,6 +67,15 @@ const D = {
     bugClose: "Zavřít",
     bugBody: (v, f) => `**Co se stalo:**\n\n\n**Co jsem zrovna dělal:**\n\n\n_Verze ${v}. Přilož prosím soubor ${f} (otevřela se složka s ním)._`,
     bugFail: "Hlášení chyby se nepodařilo uložit.",
+    dataTitle: "Soubor s daty byl poškozený",
+    dataText: {
+      bak: () => "Obnovil jsem poslední dobrou verzi, uloženou chvíli před poškozením. Nejspíš chybí jen pár posledních chestek.",
+      backup: (f) => `Obnovil jsem data z poslední denní zálohy (${f}). Chybí, co přibylo od té zálohy.`,
+      none: () => "Nenašel jsem žádnou zálohu, takže appka začíná s prázdnými daty. Pokud máš zálohu jinde, obnovíš ji na stránce statistik v Export a záloha → Obnovit zálohu.",
+    },
+    dataKept: (f) => `Poškozený soubor jsem nesmazal, je ve složce s daty jako ${f}.`,
+    dataOk: "OK",
+    dataFolder: "Ukázat soubor",
   },
   en: {
     upAsk: (v, cur) => `A new version ${v} is available (you have ${cur}). Update?`,
@@ -135,6 +144,15 @@ const D = {
     bugClose: "Close",
     bugBody: (v, f) => `**What happened:**\n\n\n**What I was doing:**\n\n\n_Version ${v}. Please attach the file ${f} (its folder just opened)._`,
     bugFail: "The bug report could not be saved.",
+    dataTitle: "The data file was damaged",
+    dataText: {
+      bak: () => "The last good copy, saved just before the damage, is restored. At most the last few chests are missing.",
+      backup: (f) => `Your data is restored from the newest daily backup (${f}). What you added since that backup is missing.`,
+      none: () => "No backup was found, so the app starts with empty data. If you have a backup elsewhere, restore it on the stats page under Export & backup → Restore backup.",
+    },
+    dataKept: (f) => `The damaged file is not deleted; it is in the data folder as ${f}.`,
+    dataOk: "OK",
+    dataFolder: "Show the file",
   },
 };
 
