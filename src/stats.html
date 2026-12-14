@@ -263,12 +263,45 @@ body.shake>.wrap,body.shake>main,body.shake>.page{animation:shake .7s ease-in-ou
 .undoBar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:12px;background:#0d0f22;border:1px solid var(--line);box-shadow:0 10px 30px -8px #000;font-size:14px}
 .undoBar.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .undoBar button{font-size:13px;font-weight:700;padding:5px 14px;background:var(--gold);color:#1a1300}
+/* 1.7 Overview: own layout, compact mode, explanations, session, insights, new season, token calculator */
+.lbl[data-tip]::after{content:"ⓘ";margin-left:6px;font-size:11px;opacity:.55;text-transform:none;cursor:help}
+.ovBar,.seasBanner{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:12px;font-size:14px}
+.ovBar{border:1px dashed var(--gold);background:color-mix(in srgb,var(--gold) 8%,transparent)}
+.ovBar span{margin-right:auto}
+body.ovEdit .ovBar{display:flex}
+.seasBanner{border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--card))}
+.seasBanner.on{display:flex}.seasBanner>span:first-child{margin-right:auto}
+.seasBanner button,.ovBar button{font-size:13px;padding:5px 12px}
+.ovBar button.on,.seasBanner #seasOk{background:var(--gold);color:#1a1300}
+#p-overview [data-card]{position:relative}
+.cardTools{display:none;position:absolute;top:8px;right:8px;gap:4px;z-index:3}
+body.ovEdit .cardTools{display:flex}
+body.ovEdit #p-overview [data-card]{outline:1px dashed color-mix(in srgb,var(--gold) 60%,transparent);outline-offset:3px;border-radius:16px}
+.cardTools button{padding:2px 8px;font-size:13px;line-height:20px}
+.cardTools .grip{cursor:grab}
+#p-overview [data-card].off{display:none}
+body.ovEdit #p-overview [data-card].off{display:block;opacity:.35}
+body.ovEdit #p-overview .grid[data-card].off{display:grid}
+#p-overview [data-card].drag{opacity:.3}
+.demoBtn.on{background:var(--gold);color:#1a1300;border-color:var(--gold)}
+body.compactStats #p-overview.on{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+body.compactStats #p-overview>*{grid-column:span 1}
+body.compactStats #p-overview>.grid,body.compactStats #p-overview>.ovBar,body.compactStats #p-overview>.seasBanner,body.compactStats #p-overview>.btns,body.compactStats #p-overview>[data-card=ms],body.compactStats #p-overview>[data-card=hist],body.compactStats #p-overview>[data-card=games]{grid-column:1/-1}
+body.compactStats #p-overview .wide{margin-top:0}
+body.compactStats #p-overview .card{padding:12px 14px}
+body.compactStats #p-overview>[data-card=sum]{display:none}
+body.compactStats #p-overview .pace{gap:8px}
+.ins{margin:8px 0 0;padding:0;list-style:none}
+.ins li{padding:6px 0;border-top:1px solid var(--line);font-size:14.5px}.ins li:first-child{border-top:0}
+.calc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;color:var(--mut)}
+.calc input{width:64px;background:#0d0f22;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:3px 6px;font:inherit;font-size:13.5px;margin-right:4px}
+.calc b{color:var(--gold)}
 </style>
 </head>
 <body>
 <div class="undoBar" id="undoBar"><span id="undoTxt"></span><button id="undoBtn"></button></div>
 <main>
-<h1>🪙 <small class="brandF">Fortnite</small> <span>Chest</span> Counter <em class="beta">BETA</em><button class="demoBtn dm" id="demoBtn"></button><button class="sndBtn dm" id="sndBtn"></button><input class="sndVol dm" id="sndVol" type="range" min="0" max="100" step="5"><span class="langSw" id="langSw"><button class="dm" data-l="cs">CZ</button><button class="dm" data-l="en">EN</button></span></h1>
+<h1>🪙 <small class="brandF">Fortnite</small> <span>Chest</span> Counter <em class="beta">BETA</em><button class="demoBtn dm" id="ovEdit"></button><button class="demoBtn dm" id="cmpBtn"></button><button class="demoBtn dm" id="demoBtn"></button><button class="sndBtn dm" id="sndBtn"></button><input class="sndVol dm" id="sndVol" type="range" min="0" max="100" step="5"><span class="langSw" id="langSw"><button class="dm" data-l="cs">CZ</button><button class="dm" data-l="en">EN</button></span></h1>
 <div class="sub"><span id="dot" class="dot"></span><span id="conn"></span><span class="profTag" id="profTag"></span></div>
 <div class="demoBar" id="demoBar"><span id="demoTxt"></span><span style="display:flex;gap:8px"><button class="dm" id="demoNew"></button><button class="dm off" id="demoOff"></button></span></div>
 <div class="tabs" id="tabs">
@@ -283,17 +316,19 @@ body.shake>.wrap,body.shake>main,body.shake>.page{animation:shake .7s ease-in-ou
 </div>
 
 <section class="pane" id="p-overview">
-<div class="grid">
+<div class="seasBanner" id="seasBanner"><span id="seasTxt"></span><span><button class="dm" id="seasCmp"></button><button class="dm" id="seasOk"></button></span></div>
+<div class="ovBar" id="ovBar"><span id="ovHint"></span><button class="dm" id="ovReset"></button><button class="dm on" id="ovDone"></button></div>
+<div class="grid" data-card="stats">
   <div class="card"><div class="lbl" id="l-total"></div><div class="big" id="total">0</div></div>
   <div class="card"><div class="lbl" id="l-today"></div><div class="big" id="today">0</div></div>
   <div class="card"><div class="lbl" id="l-session"></div><div class="big" id="session">0</div></div>
   <div class="card"><div class="lbl" id="l-tokens"></div><div class="big tok" id="tokens">–</div></div>
 </div>
-<div class="card wide">
+<div class="card wide" data-card="token">
   <div class="hdr"><div class="lbl" id="l-tstat"></div><div class="mut" id="anySince"></div></div>
   <div class="row" style="margin-top:8px;font-size:15px;color:var(--txt)"><span id="tstat"></span><span id="anyFound2"></span></div>
 </div>
-<div class="card wide">
+<div class="card wide" data-card="pace">
   <div class="hdr"><div class="lbl" id="l-pace"></div><div class="mut" id="paceNote"></div></div>
   <div class="pace">
     <div><b id="pNow">–</b><span id="l-pNow"></span></div>
@@ -302,7 +337,11 @@ body.shake>.wrap,body.shake>main,body.shake>.page{animation:shake .7s ease-in-ou
     <div><b id="pLen">–</b><span id="l-pLen"></span></div>
   </div>
 </div>
-<div class="card wide" id="msCard">
+<div class="card wide" data-card="session" id="sessCard">
+  <div class="hdr"><div class="lbl" id="l-sess"></div><div class="mut" id="sessSub"></div></div>
+  <div class="pace" id="sessBox"></div>
+</div>
+<div class="card wide" id="msCard" data-card="ms">
   <div class="hdr"><div class="lbl" id="l-ms"></div><div class="mut" id="msNext"></div></div>
   <div class="bar"><i id="msBar"></i></div>
   <div class="msGrid">
@@ -310,31 +349,35 @@ body.shake>.wrap,body.shake>main,body.shake>.page{animation:shake .7s ease-in-ou
     <div><div class="msH" id="l-msRec"></div><div id="msRec"></div></div>
   </div>
 </div>
-<div class="card wide">
+<div class="card wide" data-card="insights" id="insCard">
+  <div class="lbl" id="l-ins"></div>
+  <ul class="ins" id="insList"></ul>
+</div>
+<div class="card wide" data-card="sum">
   <div class="hdr"><div class="lbl" id="l-sum"></div><div class="sumTop"><select id="sumDay"></select><button class="dm" id="sumSave"></button><button class="dm" id="sumCopy"></button><button class="dm" id="sumDc" style="display:none"></button></div></div>
   <canvas id="sumCv" width="1200" height="630"></canvas>
   <div class="mut" id="sumNote" style="margin-top:8px;font-size:13px"></div>
 </div>
-<div class="card wide">
+<div class="card wide" data-card="level">
   <div class="hdr"><div class="lbl" id="l-level"></div><div class="mut" id="xpText"></div></div>
   <div class="bar"><i id="lvlbar"></i></div>
   <div class="row"><span id="lvlName"></span><span id="lvlNext"></span></div>
 </div>
-<div class="card wide">
+<div class="card wide" data-card="next">
   <div class="lbl" id="l-next"></div>
   <div class="bar"><i id="bar"></i></div>
   <div class="row"><span id="nextName"></span><span id="nextCount"></span></div>
 </div>
-<div class="card wide">
+<div class="card wide" data-card="quests">
   <div class="hdr"><div class="lbl" id="l-qsum"></div><div class="mut" id="qsum"></div></div>
   <div id="qmini"></div>
 </div>
-<div class="card wide">
+<div class="card wide" data-card="hist">
   <div class="hdr"><div class="lbl" id="l-hist2"></div></div>
   <div class="chart" id="chart2"></div>
   <div class="legend" id="legend2"></div>
 </div>
-<div class="card wide">
+<div class="card wide" data-card="games">
   <div class="hdr"><div class="lbl" id="l-games2"></div><div class="mut" id="gsum2"></div></div>
   <div id="glist2" style="margin-top:8px"></div>
   <div class="mut" id="gnone2"></div>
@@ -353,6 +396,7 @@ body.shake>.wrap,body.shake>main,body.shake>.page{animation:shake .7s ease-in-ou
   <summary class="hdr"><div class="lbl" id="l-pred"></div><div class="mut" id="predSub"></div></summary>
   <div class="seas" id="pred"></div>
   <div class="mut" id="predHelp" style="margin-top:8px;font-size:13px"></div>
+  <div class="calc" id="calc"><span id="calcA"></span><label><input class="dm" type="number" id="calcN" min="1" max="2000" step="1"><span id="calcU"></span></label><span id="calcOut"></span></div>
 </details>
 <div class="card wide">
   <div class="hdr"><div class="lbl" id="l-luck"></div><div class="mut" id="luckMood"></div></div>
@@ -827,7 +871,7 @@ function renderUndo(u){
 }
 $("undoBtn").onclick=function(){$("undoBar").classList.remove("on");gameApi({cmd:"undo"})};
 /* ---------- season comparison ---------- */
-var SEASONS=[["C5 S1 · Underground","2023-12-03"],["C5 S2 · Myths & Mortals","2024-03-08"],["C5 S3 · Wrecked","2024-05-24"],["C5 S4 · Absolute Doom","2024-08-16"],["C5 S5 · Remix","2024-11-02"],["C6 S1 · Hunters","2024-12-01"],["C6 S2 · Lawless","2025-02-21"],["C6 Mini 1 · Galactic Battle","2025-05-02"],["C6 S3 · Super","2025-06-07"],["C6 S4 · Shock 'N Awesome","2025-08-08"],["C6 Mini 2","2025-11-01"],["C7 S1 · Pacific Break","2025-11-29"],["C7 S2 · Showdown","2026-03-19"],["C7 S3 · Runners","2026-06-06"],["C7 S4 · Override","2026-08-20"]];
+var SEASONS=[["C5 S1 · Underground","2023-12-03"],["C5 S2 · Myths & Mortals","2024-03-08"],["C5 S3 · Wrecked","2024-05-24"],["C5 S4 · Absolute Doom","2024-08-16"],["C5 S5 · Remix","2024-11-02"],["C6 S1 · Hunters","2024-12-01"],["C6 S2 · Lawless","2025-02-21"],["C6 Mini 1 · Galactic Battle","2025-05-02"],["C6 S3 · Super","2025-06-07"],["C6 S4 · Shock 'N Awesome","2025-08-08"],["C6 Mini 2","2025-11-01"],["C7 S1 · Pacific Break","2025-11-29"],["C7 S2 · Showdown","2026-03-19"],["C7 S3 · Runners","2026-06-06"],["C7 S4 · Override","2026-08-20"],["C7 Mini 1 · Treasure Hunters","2026-11-01"],["Infinite S1","2026-12-05"]];
 var seasKey="";
 /** start day ("YYYY-MM-DD") -> name of every season, built-in and the user's own */
 function seasonMap(s){var all={};SEASONS.forEach(function(x){all[x[1]]=x[0]});(s.seasons||[]).forEach(function(x){all[x.start]=x.name});return all}
@@ -1417,7 +1461,7 @@ var msKey="";
 function renderMilestones(s){
   var k=s.total+":"+JSON.stringify(s.records||{})+cs;if(k===msKey)return;msKey=k;
   var r=msList(s.total),prev=r.done.length?r.done[r.done.length-1]:0;
-  set($("msNext"),T.msNextT.replace("{m}",fmt.format(r.next)).replace("{l}",fmt.format(r.next-s.total)));
+  set($("msNext"),T.msNextT.replace("{m}",fmt.format(r.next)).replace("{l}",fmt.format(r.next-s.total))+msWhen(s,r.next-s.total));
   width($("msBar"),(s.total-prev)/(r.next-prev)*100);
   // when was each milestone reached: walk the days (chests from before day tracking count first)
   var days=Object.keys(s.days||{}).sort(),sum=0;days.forEach(function(d){sum+=s.days[d]});
@@ -1451,6 +1495,135 @@ function langCheck(s){
   b.onclick=function(){var l=b.getAttribute("data-l");if(l===(cs?"cs":"en"))return;
     fetch("/api/lang",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({lang:l})}).then(function(r){if(!r.ok)throw 0;langCheck({lang:l})}).catch(function(){try{localStorage.setItem("cc-lang",l)}catch(e){}location.reload()})};
 });
+/* ---------- 1.7 Overview: own layout, compact mode, explanations ---------- */
+var T5=cs?{edit:"✎ Upravit",editDone:"✓ Hotovo",compact:"▤ Kompaktní",compactTip:"Karty ve dvou sloupcích, menší mezery, bez souhrnu dne",editTip:"Přeskládat nebo schovat karty na Přehledu",ovHint:"Přetáhni karty za ⠿, 👁 kartu schová nebo zase ukáže.",ovReset:"Obnovit výchozí",ovDone:"Hotovo",hide:"Schovat",show:"Ukázat",grip:"Přetáhni",
+tips:{"l-total":"Všechny chestky, co jsi kdy započítal (i ty z rozehrané hry).","l-today":"Chestky od půlnoci podle hodin v počítači.","l-session":"Chestky v rozehrané hře. Uložíš ji podržením +1 nebo tlačítkem Uložit hru.","l-tokens":"Jestli ti už padl Pirate Shop Access (token na 14 dní free item shopu).","l-tstat":"Poklady jsou vzácné dropy z chestek, co sis zapsal. Odhad se počítá ze šancí na záložce Poklady.","l-pace":"Tempo = chestky za minutu hry. Měří se od první chestky hry do jejího uložení; hry kratší než minuta se nepočítají.","l-ms":"Milníky jsou kulatá čísla celkového počtu (50, 100, 250, pak každých 500). Rekordy se počítají vždy z tvých dat, takže smazání hry je může změnit.","l-level":"XP dostáváš za achievementy a splněné úkoly. Level roste s XP.","l-next":"Achievement, ke kterému máš nejblíž.","l-qsum":"Denní a týdenní úkoly se plní samy z chestek a uložených her.","l-sess":"Hry odehrané v jednom kuse (mezi hrami méně než 30 minut) tvoří jednu session.","l-ins":"Krátké postřehy z tvých her. Ukážou se, jen když je dost dat, aby dávaly smysl."},
+sess:"Session",sessNow:"právě hraješ",sessLast:"poslední session",sessGames:"her",sessChests:"chestek",sessTime:"odehráno",sessPace:"chestek/min",sessNone:"Session se ukáže po první uložené hře.",
+ins:"Postřehy",insLong:"Ve hrách nad {m} min máš průměrně {a} chestek, v kratších {b}.",insDay:"Nejvíc ti to jde {d}: průměrně {a} chestek za herní den, celkově {b}.",insTag:"Nejvíc chestek na hru máš v tagu {t}: {a}, celkově {b}.",insEvening:"Večer po 20:00 máš průměrně {a} chestek na hru, přes den {b}.",insFew:"Postřehy se ukážou, až bude víc odehraných her.",
+msWhen:" · asi {d}",seasNew:"Začala nová sezóna {n}! Hry se teď počítají do ní.",seasCmp:"Porovnat sezóny",seasOk:"OK",
+calcA:"🧮 Kdybych hrál",calcU:"chestek denně",calcOut:"→ s 50% šancí: {list}",calcItem:"{n} za ≈ {d}",calcNone:"Šance jsou na nule nebo už máš všechno."}
+:{edit:"✎ Edit",editDone:"✓ Done",compact:"▤ Compact",compactTip:"Cards in two columns, smaller gaps, no day summary",editTip:"Rearrange or hide the cards on the Overview",ovHint:"Drag cards by ⠿, 👁 hides or shows a card.",ovReset:"Reset to default",ovDone:"Done",hide:"Hide",show:"Show",grip:"Drag",
+tips:{"l-total":"Every chest you ever counted (the running game included).","l-today":"Chests since midnight by your computer's clock.","l-session":"Chests in the running game. Save it by holding +1 or with Save game.","l-tokens":"Whether Pirate Shop Access dropped (a token for 14 days of free item shop).","l-tstat":"Treasures are the rare drops you logged. The estimate uses the odds on the Treasures tab.","l-pace":"Pace = chests per minute of play, from a game's first chest until it's saved; games under a minute don't count.","l-ms":"Milestones are round totals (50, 100, 250, then every 500). Records are always computed from your data, so deleting a game can change them.","l-level":"You get XP for achievements and finished quests. Your level grows with XP.","l-next":"The achievement you are closest to.","l-qsum":"Daily and weekly quests fill up by themselves from chests and saved games.","l-sess":"Games played in one go (less than 30 minutes between them) make one session.","l-ins":"Short findings from your games. They only show when there is enough data for them to mean something."},
+sess:"Session",sessNow:"playing now",sessLast:"last session",sessGames:"games",sessChests:"chests",sessTime:"played",sessPace:"chests/min",sessNone:"A session shows up after your first saved game.",
+ins:"Insights",insLong:"In games over {m} min you average {a} chests, in shorter ones {b}.",insDay:"You do best on {d}: {a} chests per day played on average, {b} overall.",insTag:"Your most chests per game are in {t}: {a}, overall {b}.",insEvening:"After 8 pm you average {a} chests per game, during the day {b}.",insFew:"Insights show up once you have played more games.",
+msWhen:" · around {d}",seasNew:"A new season started: {n}! Your games now count towards it.",seasCmp:"Compare seasons",seasOk:"OK",
+calcA:"🧮 If I played",calcU:"chests a day",calcOut:"→ with a 50 % chance: {list}",calcItem:"{n} in ≈ {d}",calcNone:"The odds are zero or you have everything already."};
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var OV_DEFAULT=[].map.call(document.querySelectorAll("#p-overview>[data-card]"),function(c){return c.dataset.card});
+var ov=lsGet("cc-overview",{order:[],hidden:[]}),ovGrip=false;
+function ovApply(){
+  var pane=$("p-overview"),btns=pane.querySelector(".btns");
+  var order=ov.order.filter(function(k){return OV_DEFAULT.indexOf(k)>=0});
+  OV_DEFAULT.forEach(function(k,i){if(order.indexOf(k)<0)order.splice(Math.min(i,order.length),0,k)});
+  order.forEach(function(k){var c=pane.querySelector('[data-card="'+k+'"]');pane.insertBefore(c,btns);c.classList.toggle("off",ov.hidden.indexOf(k)>=0);
+    var eye=c.querySelector(".cardTools .eye");if(eye){eye.textContent=ov.hidden.indexOf(k)>=0?"🙈":"👁";eye.title=ov.hidden.indexOf(k)>=0?T5.show:T5.hide}});
+}
+[].forEach.call(document.querySelectorAll("#p-overview>[data-card]"),function(c){
+  var tl=document.createElement("div");tl.className="cardTools";
+  var g=document.createElement("button");g.className="dm grip";g.textContent="⠿";g.title=T5.grip;
+  var e=document.createElement("button");e.className="dm eye";
+  e.onclick=function(){var k=c.dataset.card,i=ov.hidden.indexOf(k);if(i>=0)ov.hidden.splice(i,1);else ov.hidden.push(k);lsSet("cc-overview",ov);ovApply()};
+  tl.appendChild(g);tl.appendChild(e);c.appendChild(tl);
+  // only the ⠿ handle starts a drag, so text and buttons in the card still work
+  c.addEventListener("pointerdown",function(ev){ovGrip=g.contains(ev.target)});
+  c.addEventListener("dragstart",function(ev){if(!ovGrip){ev.preventDefault();return}c.classList.add("drag");ev.dataTransfer.effectAllowed="move";ev.dataTransfer.setData("text/plain",c.dataset.card)});
+  c.addEventListener("dragend",function(){c.classList.remove("drag");ovGrip=false});
+  c.addEventListener("dragover",function(ev){if(document.body.classList.contains("ovEdit"))ev.preventDefault()});
+  c.addEventListener("drop",function(ev){ev.preventDefault();var from=ev.dataTransfer.getData("text/plain");if(!from||from===c.dataset.card)return;
+    var cur=[].map.call(document.querySelectorAll("#p-overview>[data-card]"),function(x){return x.dataset.card});
+    cur.splice(cur.indexOf(from),1);var at=cur.indexOf(c.dataset.card);var r=c.getBoundingClientRect();if(ev.clientY>r.top+r.height/2)at++;cur.splice(at,0,from);
+    ov.order=cur;lsSet("cc-overview",ov);ovApply()});
+});
+function ovEdit(on){document.body.classList.toggle("ovEdit",on);[].forEach.call(document.querySelectorAll("#p-overview>[data-card]"),function(c){c.draggable=on});$("ovEdit").classList.toggle("on",on);txt("ovEdit",on?T5.editDone:T5.edit);if(on)showTab("overview")}
+$("ovEdit").onclick=function(){ovEdit(!document.body.classList.contains("ovEdit"))};
+$("ovDone").onclick=function(){ovEdit(false)};
+$("ovReset").onclick=function(){ov={order:[],hidden:[]};lsSet("cc-overview",ov);ovApply()};
+txt("ovEdit",T5.edit);$("ovEdit").title=T5.editTip;txt("ovHint",T5.ovHint);txt("ovReset",T5.ovReset);txt("ovDone",T5.ovDone);
+var compact=lsGet("cc-compact",false);
+function compactUi(){document.body.classList.toggle("compactStats",!!compact);$("cmpBtn").classList.toggle("on",!!compact)}
+$("cmpBtn").onclick=function(){compact=!compact;lsSet("cc-compact",compact);compactUi()};
+txt("cmpBtn",T5.compact);$("cmpBtn").title=T5.compactTip;
+txt("l-sess",T5.sess);txt("l-ins",T5.ins);
+Object.keys(T5.tips).forEach(function(id){var e=$(id);if(e){e.dataset.tip="1";e.title=T5.tips[id]}});
+ovApply();compactUi();
+/* ---------- 1.7: session (games in one go), insights, next milestone date, new season, token calculator ---------- */
+var SESSION_GAP=30*60000;
+/** Sessions from the saved games: a gap of 30 min or more between one game's end and the next one's start starts a new one. */
+function sessions(games){
+  var out=[],cur=null;
+  games.slice().sort(function(a,b){return a.t-b.t}).forEach(function(g){var st=g.t-(g.d||0);
+    if(cur&&st-cur.end<SESSION_GAP){cur.games++;cur.n+=g.n;cur.end=g.t;cur.ms+=g.d||0;cur.timed+=g.d?g.n:0}
+    else{cur={start:st,end:g.t,games:1,n:g.n,ms:g.d||0,timed:g.d?g.n:0};out.push(cur)}});
+  return out;
+}
+var sessKey="";
+function renderSession(s){
+  var list=sessions(s.games||[]),ss=list[list.length-1],now=Date.now();
+  // the running game belongs to the last session if it started soon after it
+  var live=s.game>0&&s.gameStart>0&&now-s.gameStart<6*3600000; // a game left running overnight is no session
+  if(ss&&live&&s.gameStart-ss.end<SESSION_GAP){ss={start:ss.start,end:now,games:ss.games+1,n:ss.n+s.game,ms:ss.ms+(now-s.gameStart),timed:ss.timed+s.game,live:true}}
+  else if(live)ss={start:s.gameStart,end:now,games:1,n:s.game,ms:now-s.gameStart,timed:s.game,live:true};
+  var k=JSON.stringify(ss)+cs;if(k===sessKey)return;sessKey=k;
+  var box=$("sessBox");box.textContent="";
+  if(!ss){set($("sessSub"),T5.sessNone);return}
+  set($("sessSub"),(ss.live?T5.sessNow:T5.sessLast)+" · "+new Date(ss.start).toLocaleString(loc,{weekday:"short",hour:"2-digit",minute:"2-digit"}));
+  var pace=ss.ms>=60000?(ss.timed/(ss.ms/60000)):null;
+  [[fmt.format(ss.n),T5.sessChests],[fmt.format(ss.games),T5.sessGames],[ss.ms?dur(ss.ms):"–",T5.sessTime],[pace!=null?(Math.round(pace*100)/100).toLocaleString(loc):"–",T5.sessPace]].forEach(function(x){
+    var d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");b.textContent=x[0];sp.textContent=x[1];d.appendChild(b);d.appendChild(sp);box.appendChild(d)});
+}
+function avg(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:0}
+function r1(v){return (Math.round(v*10)/10).toLocaleString(loc)}
+var insKey=null;
+/** A few sober sentences, each only when there is enough data and a clear difference (at least 20 %). */
+function insights(s){
+  var g=s.games||[],out=[],all=avg(g.map(function(x){return x.n}));
+  var clear=function(a,b){return a>0&&b>0&&a/b>=1.2};
+  var timed=g.filter(function(x){return x.d>0});
+  if(timed.length>=20){var m=15,L=timed.filter(function(x){return x.d>=m*60000}).map(function(x){return x.n}),S=timed.filter(function(x){return x.d<m*60000}).map(function(x){return x.n});
+    if(L.length>=5&&S.length>=5&&clear(avg(L),avg(S)))out.push(T5.insLong.replace("{m}",m).replace("{a}",r1(avg(L))).replace("{b}",r1(avg(S))))}
+  var days=Object.keys(s.days||{});
+  if(days.length>=21){var by=[[],[],[],[],[],[],[]];days.forEach(function(k){var wd=(new Date(k+"T12:00:00").getDay()+6)%7;by[wd].push(s.days[k])});
+    var bestD=-1,bestA=0;by.forEach(function(l,i){if(l.length>=3&&avg(l)>bestA){bestA=avg(l);bestD=i}});
+    var allD=avg(days.map(function(k){return s.days[k]}));
+    if(bestD>=0&&clear(bestA,allD))out.push(T5.insDay.replace("{d}",T.wdaysIn[bestD]).replace("{a}",r1(bestA)).replace("{b}",r1(allD)))}
+  if(g.length>=20){var tags={};g.forEach(function(x){var n=tagName(x.tag);if(n)(tags[n]=tags[n]||[]).push(x.n)});
+    var tb="",ta=0,cnt=0;Object.keys(tags).forEach(function(n){if(tags[n].length>=5){cnt++;if(avg(tags[n])>ta){ta=avg(tags[n]);tb=n}}});
+    if(cnt>=2&&clear(ta,all))out.push(T5.insTag.replace("{t}",tb).replace("{a}",r1(ta)).replace("{b}",r1(all)))}
+  if(g.length>=20){var ev=g.filter(function(x){return new Date(x.t).getHours()>=20}).map(function(x){return x.n}),dy=g.filter(function(x){var h=new Date(x.t).getHours();return h>=8&&h<20}).map(function(x){return x.n});
+    if(ev.length>=5&&dy.length>=5){if(clear(avg(ev),avg(dy))||clear(avg(dy),avg(ev)))out.push(T5.insEvening.replace("{a}",r1(avg(ev))).replace("{b}",r1(avg(dy))))}}
+  return out.slice(0,3);
+}
+function renderInsights(s){
+  var list=insights(s),k=list.join("|");if(k===insKey)return;insKey=k;
+  var ul=$("insList");ul.textContent="";
+  (list.length?list:[T5.insFew]).forEach(function(t){var li=document.createElement("li");li.textContent=t;if(!list.length)li.className="mut";ul.appendChild(li)});
+}
+/** Average chests per calendar day over the last 30 days (days without play count as 0). */
+function perCalDay(s){var n=0,d=new Date();for(var i=0;i<30;i++){n+=(s.days||{})[key(d)]||0;d.setDate(d.getDate()-1)}return n/30}
+function msWhen(s,left){var pd=perCalDay(s);if(!(pd>0)||left<=0)return "";var d=new Date(Date.now()+Math.ceil(left/pd)*86400000);return T5.msWhen.replace("{d}",d.toLocaleDateString(loc,{day:"numeric",month:"numeric",year:d.getFullYear()!==new Date().getFullYear()?"numeric":undefined}))}
+/* new season: a banner once, within 21 days of its start */
+function renderNewSeason(s){
+  var all=seasonMap(s),today=key(new Date()),st=seasonOf(all,today),seen=lsGet("cc-season","");
+  if(!seen){lsSet("cc-season",st);return} // first visit: nothing to announce
+  var fresh=st&&st!==seen&&(Date.parse(today)-Date.parse(st))<21*86400000;
+  $("seasBanner").classList.toggle("on",!!fresh&&!demo);
+  if(fresh)set($("seasTxt"),T5.seasNew.replace("{n}",all[st]));
+}
+$("seasOk").onclick=function(){if(last){lsSet("cc-season",seasonOf(seasonMap(last),key(new Date())))}$("seasBanner").classList.remove("on")};
+$("seasCmp").onclick=function(){$("seasOk").onclick();showTab("history");var e=$("seas");if(e)e.scrollIntoView({behavior:"smooth",block:"center"})};
+txt("seasCmp",T5.seasCmp);txt("seasOk",T5.seasOk);
+/* token calculator: hidden in the folded prediction card */
+var calcN=lsGet("cc-calc",0);
+function renderCalc(s){
+  var n=Number($("calcN").value)||0;
+  if(document.activeElement!==$("calcN")&&!$("calcN").value){n=calcN||Math.max(1,Math.round(perDay(s)))||40;$("calcN").value=n}
+  var cats=((s.treasure&&s.treasure.cats)||[]).filter(function(c){return !c.full&&c.median>0&&(c.token||c.id==="gizmo"||c.id==="vehicle"||c.id==="gold")});
+  if(!n||!cats.length){set($("calcOut"),T5.calcNone);return}
+  set($("calcOut"),T5.calcOut.replace("{list}",cats.map(function(c){return T5.calcItem.replace("{n}",c.icon+" "+nm(c)).replace("{d}",predDur(Math.ceil(c.median/n)))}).join(" · ")));
+}
+$("calcN").oninput=function(){var v=Math.floor(Number(this.value));if(v>0&&v<=2000){calcN=v;lsSet("cc-calc",v)}if(last)renderCalc(last)};
+txt("calcA",T5.calcA);txt("calcU",T5.calcU);
 function render(s){
   if(langCheck(s))return;
   fxCheck(s);evCheck(s);sndCheck(s);
@@ -1476,6 +1649,10 @@ function render(s){
   if(picking){var ids={};(s.games||[]).forEach(function(x){ids[x.t]=1});picked=picked.filter(function(t){return ids[t]});selUi()}
   renderSeasons(s);
   renderPred(s);
+  renderCalc(s);
+  renderSession(s);
+  renderInsights(s);
+  renderNewSeason(s);
   renderHours(s);
   renderApp(s);
   renderSettings(s);
