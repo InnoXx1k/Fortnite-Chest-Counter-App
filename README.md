@@ -55,7 +55,7 @@ There is also a **portable** .exe that runs without installing. The portable ver
   - **✎ Edit** adds, removes, reorders and changes the keys.
 - **Global hotkeys** (+1, −1, hold +1 = save the game) work while Fortnite is focused. Set them in Settings.
 - **Stats inside the app.** The stats page opens in the app window: overview, treasures, quests, achievements, history with notes and tags, and Chest Wrapped.
-- **Friends leaderboard** (opt-in): make a group, send friends the code, and compare today, week, total, best game and more. Only your nickname and totals are shared.
+- **Friends leaderboard** (opt-in): make a group, send friends the code, and compare today, week, total, best game and more. Weekly challenges (first to 100, Gizmo hunt, best weekend game, group goal), duels, winner of the week, who is playing right now, friends' profiles and badges. Only your nickname, totals and weekly numbers are shared (see PRIVACY.md).
 - **Mini window** (optional): a small always-on-top chest counter over the game. Works over borderless or windowed Fortnite, not exclusive fullscreen.
 - **Compact mode** (⇔): only the key panel, for a second screen.
 - **Tray.** Closing the window keeps the app in the tray, so hotkeys, the overlay and Twitch keep working. The tray icon shows the chest count of the current game. Right-click it for +1 / −1, Save game, *Start with Windows* and *Quit*.

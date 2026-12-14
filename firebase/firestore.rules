@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Fortnite Chest Counter: friends' leaderboards (desktop app 1.6+).
+// Fortnite Chest Counter: friends' leaderboards (desktop app 1.6+, challenges 1.7+).
 // Paste this whole file into Firebase console > Firestore Database > Rules > Publish.
 //
 // What the rules allow:
@@ -8,6 +8,8 @@ rules_version = '2';
 //                                 can be opened by their code but never listed or searched.
 //   groups/{code}/members/{uid}   one player's numbers in that group. Only members of the group can
 //                                 read them, and everybody writes only their own document.
+//   groups/{code}/challenges/{id} a duel between two members on one day (1.7). Members read them; a member
+//                                 challenges someone else; either player or the group's owner removes it.
 // Everything else in the database is closed.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -34,9 +36,40 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/groups/$(code)/members/$(request.auth.uid));
     }
 
+    // a time in ms (up to the year 2100), 0 = none
+    function timeMs(v) {
+      return v is int && v >= 0 && v <= 4102444800000;
+    }
+    // a list of n whole numbers: chests per day (Monday first), per treasure (gold, shop, vehicle, pickaxe,
+    // jam, loading, gizmo) or per badge (winner, first100, gizmo, weekend, duel). Kept short on purpose: rules
+    // may evaluate at most 1000 expressions per write, and the apps clamp the values before sending.
+    function ints(l, n) {
+      return l is list && l.size() == n;
+    }
+    // last week: chests, when 100 was reached, first Gizmo, best weekend game, chests per day
+    function lastWeek(m) {
+      return m is map && m.keys().hasOnly(['wk', 'week', 'w100', 'gz', 'we', 'd']) && m.keys().hasAll(['wk', 'week', 'w100', 'gz', 'we', 'd'])
+        && dateKey(m.wk) && num(m.week, 10000) && timeMs(m.w100) && timeMs(m.gz) && num(m.we, 300) && ints(m.d, 7);
+    }
+    // the 1.7 numbers are optional, so 1.6 apps keep working
+    function validWeekly(d) {
+      return (!('tr' in d) || ints(d.tr, 7))
+        && (!('wkd' in d) || ints(d.wkd, 7))
+        && (!('wb' in d) || num(d.wb, 300))
+        && (!('we' in d) || num(d.we, 300))
+        && (!('w100' in d) || timeMs(d.w100))
+        && (!('wtr' in d) || ints(d.wtr, 7))
+        && (!('wf' in d) || ints(d.wf, 7))
+        && (!('pw' in d) || lastWeek(d.pw))
+        && (!('play' in d) || num(d.play, 300))
+        && (!('sess' in d) || num(d.sess, 2000))
+        && (!('bdg' in d) || ints(d.bdg, 5));
+    }
+
     // Chests are counted by hand, so the numbers get sane upper limits and must agree with each other.
     function validStats(d) {
-      return d.keys().hasOnly(['v', 'name', 'total', 'day', 'today', 'wk', 'week', 'games', 'best', 'bestDay', 'tokens', 'treasures', 'level', 'updated'])
+      return d.keys().hasOnly(['v', 'name', 'total', 'day', 'today', 'wk', 'week', 'games', 'best', 'bestDay', 'tokens', 'treasures', 'level', 'updated',
+          'tr', 'wkd', 'wb', 'we', 'w100', 'wtr', 'wf', 'pw', 'play', 'sess', 'bdg'])
         && d.keys().hasAll(['v', 'name', 'total', 'day', 'today', 'wk', 'week', 'games', 'best', 'bestDay', 'tokens', 'treasures', 'level', 'updated'])
         && num(d.v, 100)
         && text(d.name, 20)
@@ -50,6 +83,7 @@ service cloud.firestore {
         && num(d.treasures, 1000)
         && num(d.level, 1000)
         && d.today <= d.week && d.week <= d.total && d.best <= d.total && d.bestDay <= d.total
+        && validWeekly(d)
         && d.updated == request.time;
     }
 
@@ -80,6 +114,24 @@ service cloud.firestore {
           && request.time > resource.data.updated + duration.value(15, 's');
         // leave the group yourself, or the group's owner removes you
         allow delete: if signedIn() && (uid == request.auth.uid || get(groupPath(code)).data.owner == request.auth.uid);
+      }
+
+      match /challenges/{id} {
+        allow read: if signedIn() && isMember(code);
+        // a duel: you challenge another member of the group for one day
+        allow create: if signedIn() && isMember(code) && id.matches('^[A-HJ-NP-Z2-9]{16}$')
+          && request.resource.data.keys().hasOnly(['type', 'a', 'b', 'day', 'created'])
+          && request.resource.data.keys().hasAll(['type', 'a', 'b', 'day', 'created'])
+          && request.resource.data.type == 'duel'
+          && request.resource.data.a == request.auth.uid
+          && text(request.resource.data.b, 128) && request.resource.data.b != request.auth.uid
+          && exists(/databases/$(database)/documents/groups/$(code)/members/$(request.resource.data.b))
+          && dateKey(request.resource.data.day)
+          && request.resource.data.created == request.time;
+        allow update: if false;
+        // either player calls it off, or the group's owner removes it
+        allow delete: if signedIn() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid
+          || get(groupPath(code)).data.owner == request.auth.uid);
       }
     }
 

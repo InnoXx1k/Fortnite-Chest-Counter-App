@@ -22,6 +22,12 @@ The app is versioned separately from the Stream Deck plugin. The shared counting
 - **End of play**: when you close Fortnite, the app saves the running game and shows how your evening went (chests, games, best game, treasures, time). Settings → General → Summary when you close Fortnite (on by default).
 - **Drop spots** (optional): type where you landed under the game note in the left panel (earlier spots are offered), or later in History ⚙. Profile shows chests and treasures per game for each spot. Leave it empty and nothing changes.
 - **Stream mode** (Settings → Friends leaderboard): the leaderboard shows "Player 2, Player 3…" instead of your friends' names and hides the group code, so you can show it on stream.
+- **Challenges with friends**, counted by themselves from what the app already knows: first to 100 chests this week, Gizmo hunt (first Gizmo of the week), best game of the weekend and a group goal of 1 000 chests together.
+- **Duels**: challenge a friend for today; whoever opens more chests that day wins. Either player can call it off.
+- **Winner of the week**: last week's winner gets a crown in the leaderboard and everyone gets a Windows notification once.
+- **Playing now**: a green dot shows who is playing right now, and a bar shows how many chests you have together tonight.
+- **Friend's profile**: click a name in the leaderboard to see their numbers, treasures and badges. Your own badges are in your Profile.
+- The friends' data grew for this (see PRIVACY.md). Members still on 1.6 keep working; they just take no part in the challenges. **The new Firebase rules must be published before this version goes out.**
 
 ## 1.6.5
 - **New Settings page**: Settings now open as their own page in the main window, like Windows 11 Settings, with a search box and sections on the left (General, Hotkeys, Mini window, Look, Sounds, Tags, Friends leaderboard, Discord and stream, Data and backups, Updates, About). Toggle switches instead of checkboxes, themes picked by their preview. Open them with the **Settings** button in the left panel; the panel no longer has the long fold-out list.
