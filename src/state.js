@@ -1,6 +1,6 @@
 import { host } from "./host.js";
 import { dayKey } from "./time.js";
-import { records, weekKey, weekTotals, lootPerGame, gamePace, RECORD_MIN, PACE_MIN_GAMES } from "./records.js";
+import { records, recordMarks, weekKey, weekTotals, lootPerGame, gamePace, RECORD_MIN, PACE_MIN_GAMES } from "./records.js";
 import { TREASURES, earnedRewards, questView, achView, levelFor, treasureView } from "./rewards.js";
 
 export { dayKey };
@@ -17,6 +17,8 @@ export function isMilestone(n) {
 const ODDS_KEYS = [...TREASURES.map((c) => c.id), "any"];
 const NOTE_MAX = 60;
 const MAX_SEASONS = 40;
+/** How long "Undo" stays possible after saving, deleting or merging games (if nothing else changes meanwhile). */
+export const UNDO_MS = 30000;
 
 /** A short note on a game ("duo with Pepa", "new season"): one line, at most 60 characters. */
 export function cleanNote(v) {
@@ -112,6 +114,7 @@ export class Store {
     this._recFired = false;
     // day / week / loot records fire once per day, week and game
     this._recDone = { day: "", week: "", loot: false };
+    this._undo = null; // { label, at, snap }: the data before the last save / delete / merge of games
     this.listeners = new Set();
     this._timer = null;
     this._loaded = false;
@@ -360,11 +363,15 @@ export class Store {
       today: this.today,
       session: this.session,
       game: this.game,
-      games: this.games.map((g) => {
-        const drops = {};
-        for (const x of this.treasures) if (x.game === g.t) drops[x.id] = (drops[x.id] || 0) + 1;
-        return { ...g, drops };
-      }),
+      games: (() => {
+        const marks = recordMarks(this);
+        return this.games.map((g) => {
+          const drops = {};
+          for (const x of this.treasures) if (x.game === g.t) drops[x.id] = (drops[x.id] || 0) + 1;
+          return marks[g.t] ? { ...g, drops, recs: marks[g.t] } : { ...g, drops };
+        });
+      })(),
+      undo: this.undoInfo(),
       currentDrops: this.treasures.filter((x) => x.game === -1).map((x) => x.id),
       // drops per day (by the drop's time; drops added to a saved game use that game's time)
       dayDrops: this.treasures.reduce((m, x) => {
@@ -466,6 +473,7 @@ export class Store {
   endGame() {
     if (this.game <= 0) return false;
     if (this.remote) { this.remote.post("/api/game", { cmd: "end" }); return true; }
+    this._keepUndo("end");
     // the time is the game's id, so keep it unique
     const t = Math.max(Date.now(), (this.games.at(-1)?.t || 0) + 1);
     const g = { t, n: this.game };
@@ -489,7 +497,7 @@ export class Store {
       const best = prev.reduce((b, v) => Math.max(b, v), 0);
       if (prev.length >= PACE_MIN_GAMES && p > best) ev = this._event("record", p, best, "pace");
     }
-    this._changed(ev ? { ended: true, event: ev, events: [ev] } : { ended: true });
+    this._changed(ev ? { ended: true, event: ev, events: [ev], undo: true } : { ended: true, undo: true });
     return true;
   }
 
@@ -631,11 +639,95 @@ export class Store {
 
   /** Deletes a saved game together with its chests (total and that day go down). */
   deleteGame(t) {
-    const i = this.games.findIndex((x) => x.t === Number(t));
-    if (i < 0) return false;
-    const [g] = this.games.splice(i, 1);
-    this._shiftDay(g.t, -g.n);
-    this.treasures = this.treasures.filter((x) => x.game !== g.t);
+    return this.deleteGames([t]);
+  }
+
+  /** The saved games with these ids (each once), oldest first. */
+  _pick(ts) {
+    const want = new Set((Array.isArray(ts) ? ts : []).map(Number));
+    return this.games.filter((g) => want.has(g.t));
+  }
+
+  /** Deletes saved games with their chests and treasures. Returns false if none of them exists. */
+  deleteGames(ts) {
+    const list = this._pick(ts);
+    if (!list.length) return false;
+    this._keepUndo(list.length > 1 ? "deleteMany" : "delete");
+    const gone = new Set(list.map((g) => g.t));
+    this.games = this.games.filter((g) => !gone.has(g.t));
+    for (const g of list) this._shiftDay(g.t, -g.n);
+    this.treasures = this.treasures.filter((x) => !gone.has(x.game));
+    this._changed({ undo: true });
+    return true;
+  }
+
+  /**
+   * Merges saved games into one (a game saved by mistake halfway through, for example). The merged game
+   * keeps the newest game's time, tag and season; chests, lengths, notes and treasures are added up,
+   * and the chests move to the merged game's day. Needs at least two games.
+   */
+  mergeGames(ts) {
+    const list = this._pick(ts);
+    if (list.length < 2) return false;
+    const into = list.at(-1), rest = list.slice(0, -1);
+    const n = list.reduce((s, g) => s + g.n, 0);
+    if (n > MAX) return false;
+    this._keepUndo("merge");
+    const d = list.every((g) => g.d > 0) ? list.reduce((s, g) => s + g.d, 0) : 0;
+    const note = cleanNote([...new Set(list.map((g) => g.note).filter(Boolean))].join(" · "));
+    const tag = into.tag || list.map((g) => g.tag).find(Boolean);
+    for (const g of rest) { this._shiftDay(g.t, -g.n); this._shiftDay(into.t, g.n); }
+    into.n = n;
+    if (d > 0 && d < 86400000) into.d = d; else delete into.d;
+    if (note) into.note = note; else delete into.note;
+    if (tag) into.tag = tag;
+    const gone = new Set(rest.map((g) => g.t));
+    this.games = this.games.filter((g) => !gone.has(g.t));
+    for (const x of this.treasures) if (gone.has(x.game)) x.game = into.t;
+    this._changed({ undo: true });
+    return true;
+  }
+
+  /** Gives several saved games the same tag ("" removes it). */
+  setGamesTag(ts, tag) {
+    const list = this._pick(ts);
+    if (!list.length) return false;
+    const v = cleanTag(tag);
+    this._keepUndo("tag");
+    for (const g of list) { if (v) g.tag = v; else delete g.tag; }
+    this._changed({ note: true, undo: true });
+    return true;
+  }
+
+  /** Puts several saved games in one season by hand ("" = by their dates again). */
+  setGamesSeason(ts, season) {
+    const list = this._pick(ts);
+    const v = cleanSeasonKey(season);
+    if (!list.length || (!v && season)) return false;
+    this._keepUndo("season");
+    for (const g of list) { if (v) g.season = v; else delete g.season; }
+    this._changed({ note: true, undo: true });
+    return true;
+  }
+
+  /** Remembers the games data before a change that "Undo" can take back. */
+  _keepUndo(label) {
+    const snap = JSON.parse(JSON.stringify({ total: this.total, days: this.days, games: this.games, treasures: this.treasures, game: this.game, gameStart: this.gameStart, gameNote: this.gameNote, session: this.session }));
+    this._undo = { label, at: Date.now(), snap };
+  }
+
+  /** What "Undo" would take back now ({ label, at }), or null. */
+  undoInfo(now = Date.now()) {
+    return this._undo && now - this._undo.at < UNDO_MS ? { label: this._undo.label, at: this._undo.at } : null;
+  }
+
+  /** Takes back the last save / delete / merge of games, if nothing else changed since. */
+  undo(now = Date.now()) {
+    if (!this.undoInfo(now)) return false;
+    const s = this._undo.snap;
+    this._undo = null;
+    Object.assign(this, s);
+    this._forgetMilestones();
     this._changed();
     return true;
   }
@@ -695,6 +787,7 @@ export class Store {
   }
 
   _changed(info = {}) {
+    if (!info.undo) this._undo = null; // any other change ends the chance to undo
     if (this._loaded && !info.hotkeys && !info.twitch && !info.lang) info.rewards = this._sync();
     this._scheduleSave();
     for (const fn of this.listeners) {

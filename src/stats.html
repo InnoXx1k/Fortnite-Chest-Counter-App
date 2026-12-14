@@ -246,9 +246,27 @@ body.shake>.wrap,body.shake>main,body.shake>.page{animation:shake .7s ease-in-ou
 .tr.tk .nm b{color:#7dd3fc}
 .hdr{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 @media(max-width:760px){.grid,.ach{grid-template-columns:repeat(2,1fr)}.q .rw{display:none}.tr{grid-template-columns:1fr 70px 150px}.tr .c3,.tr .c4{display:none}}
+/* 1.7 History: record marks, picking several games, Undo */
+.grow .recs{display:flex;gap:4px;flex-wrap:wrap}
+.grow .rec{font-size:11.5px;font-weight:700;white-space:nowrap;padding:1px 8px;border-radius:999px;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.grow .pick{display:none;width:18px;height:18px;flex:none;accent-color:var(--gold);margin:0;cursor:pointer}
+.picking .grow .pick{display:block}
+.picking .grow .ge,.picking .grow .n{pointer-events:none;opacity:.35}
+.grow.sel{background:color-mix(in srgb,var(--gold) 8%,transparent);border-radius:8px}
+.selBtn.on{background:var(--gold);color:#1a1300}
+.selBar{display:none;position:sticky;bottom:10px;z-index:5;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--gold);box-shadow:0 8px 30px -10px #000}
+.picking .selBar{display:flex}
+.selBar b{margin-right:auto;font-size:14px}
+.selBar button,.selBar select{font-size:13px;padding:5px 12px}
+.selBar select{max-width:170px;background:#0d0f22;border:1px solid var(--line);color:var(--txt);border-radius:9px;font:inherit;font-size:13px}
+.selBar .del.armed{background:#b3261e;color:#fff}
+.undoBar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:12px;background:#0d0f22;border:1px solid var(--line);box-shadow:0 10px 30px -8px #000;font-size:14px}
+.undoBar.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.undoBar button{font-size:13px;font-weight:700;padding:5px 14px;background:var(--gold);color:#1a1300}
 </style>
 </head>
 <body>
+<div class="undoBar" id="undoBar"><span id="undoTxt"></span><button id="undoBtn"></button></div>
 <main>
 <h1>🪙 <small class="brandF">Fortnite</small> <span>Chest</span> Counter <em class="beta">BETA</em><button class="demoBtn dm" id="demoBtn"></button><button class="sndBtn dm" id="sndBtn"></button><input class="sndVol dm" id="sndVol" type="range" min="0" max="100" step="5"><span class="langSw" id="langSw"><button class="dm" data-l="cs">CZ</button><button class="dm" data-l="en">EN</button></span></h1>
 <div class="sub"><span id="dot" class="dot"></span><span id="conn"></span><span class="profTag" id="profTag"></span></div>
@@ -413,9 +431,10 @@ body.shake>.wrap,body.shake>main,body.shake>.page{animation:shake .7s ease-in-ou
 <div class="card wide">
   <div class="lbl" id="l-games"></div>
   <div class="gsum"><div><b id="gcount">0</b><span id="l-gcount"></span></div><div><b id="gbest">0</b><span id="l-gbest"></span></div><div><b id="gavg">0</b><span id="l-gavg"></span></div></div>
-  <div class="gfilter"><input type="search" id="gFilter"><span class="mut" id="gFound"></span></div>
+  <div class="gfilter"><input type="search" id="gFilter"><span class="mut" id="gFound"></span><button class="selBtn" id="selBtn"></button></div>
   <div class="gtags" id="gTags"></div>
   <div id="glist"></div>
+  <div class="selBar" id="selBar"><b id="selN"></b><button id="selAll"></button><button id="selMerge"></button><select id="selTag"></select><select id="selSeas"></select><button class="del" id="selDel"></button></div>
   <div class="mut" id="gnone"></div>
   <div class="mut" style="margin-top:10px" id="ghelp"></div>
 </div>
@@ -527,6 +546,12 @@ var T2=cs?{notePh:"📝 Poznámka ke hře, např. duo s Pepou, nová sezóna…"
 for(var k2 in T2)T[k2]=T2[k2];
 var T3=cs?{settings:"Nastavení",friends:"Žebříček",stTags:"Tagy her",stTagNow:"Teď hraješ: {t}",stTagPh:"Nový tag, např. Ranked",stTagAdd:"+ Přidat",stTagUse:"Hraju",stTagOn:"✓ Hraju",stTagDel:"Smazat",stTagHelp:"Každá uložená hra dostane tag, který máš právě vybraný. Na Stream Decku ho přepneš klávesou Game Tag. Smazáním tagu se žádné hry nesmažou. Solo nejde smazat.",stLook:"Vzhled stránky",themes:{mica:"Mica (výchozí)",dark:"Grafit",black:"Černý (OLED)",blue:"Půlnoční modrý",light:"Světlý"},stSnd:"Vlastní zvuky",sndN:{tick:"+1 chestka",minus:"−1 chestka",drop:"Malý poklad (gizmo, jam track, loading screen)",rare:"Krumpáč / batoh",fanfare:"Rekord / milník",vehicle:"Vozidlo",gold:"Zlatý outfit",token:"Token"},sndDef:"výchozí",sndMine:"vlastní",sndPick:"Vybrat…",sndPlay:"▶",sndReset:"Výchozí",sndBad:"Tenhle soubor nejde použít. Vyber mp3, wav, ogg nebo m4a do 5 MB.",stSndHelp:"Nahraď kterýkoli zvuk vlastním souborem (mp3, wav, ogg, m4a, max. 5 MB). Hraje na téhle stránce i v OBS overlay (po jeho obnovení).",stDc:"Discord",stDcOn:"✓ webhook nastavený",stDcOff:"nenastaveno",stDcPh:"https://discord.com/api/webhooks/…",stDcSave:"Uložit",stDcTest:"Vyzkoušet",stDcBad:"Tohle není adresa Discord webhooku.",stDcOk:"Uloženo ✓",dcTest:"✅ Chest Counter je propojený s Discordem.",stDcHelp:"Souhrn dne pošleš jedním klikem (Přehled → Souhrn dne → Na Discord). Webhook vytvoříš na Discordu: Nastavení serveru → Integrace → Webhooky → Nový webhook → Kopírovat URL webhooku. Prázdné pole a Uložit webhook smaže.",stBak:"Denní zálohy",stBakOn:"Každý den uložit zálohu do složky (posledních 30 dní)",stBakSave:"Uložit složku",stBakNow:"Zálohovat teď",stBakLast:"poslední: {t}",stBakNone:"zatím žádná",stBakOk:"Záloha uložena ✓",stBakBad:"Zálohu se nepodařilo uložit. Zkontroluj složku (celá cesta, např. C:\\Zalohy).",stBakHelp:"Stejný soubor jako Export a záloha → Záloha (JSON), jde z něj vše obnovit. Ukládá se minutu po změně. Když běží i desktopová aplikace, zálohuje ona.",stDir:"Nastavení pluginu a vlastní zvuky jsou v {d}",saved:"Uloženo ✓",bad:"Nepodařilo se"}
 :{settings:"Settings",friends:"Leaderboard",stTags:"Game tags",stTagNow:"Playing now: {t}",stTagPh:"New tag, e.g. Ranked",stTagAdd:"+ Add",stTagUse:"Play",stTagOn:"✓ Playing",stTagDel:"Delete",stTagHelp:"Every saved game gets the tag you have picked right now. On the Stream Deck, switch it with the Game Tag key. Deleting a tag deletes no games. Solo can't be deleted.",stLook:"Page look",themes:{mica:"Mica (default)",dark:"Graphite",black:"Black (OLED)",blue:"Midnight blue",light:"Light"},stSnd:"Own sounds",sndN:{tick:"+1 chest",minus:"−1 chest",drop:"Small treasure (gizmo, Jam Track, loading screen)",rare:"Pickaxe / back bling",fanfare:"Record / milestone",vehicle:"Vehicle",gold:"Gold outfit",token:"Token"},sndDef:"default",sndMine:"custom",sndPick:"Pick…",sndPlay:"▶",sndReset:"Default",sndBad:"This file can't be used. Pick an mp3, wav, ogg or m4a up to 5 MB.",stSndHelp:"Replace any sound with your own file (mp3, wav, ogg, m4a, up to 5 MB). It plays on this page and in the OBS overlay (after it refreshes).",stDc:"Discord",stDcOn:"✓ webhook set",stDcOff:"not set",stDcPh:"https://discord.com/api/webhooks/…",stDcSave:"Save",stDcTest:"Test",stDcBad:"This is not a Discord webhook address.",stDcOk:"Saved ✓",dcTest:"✅ Chest Counter is connected to Discord.",stDcHelp:"Send the day summary in one click (Overview → Day summary → To Discord). Create the webhook on Discord: Server Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Save an empty field to remove it.",stBak:"Daily backups",stBakOn:"Save a backup to a folder every day (last 30 days kept)",stBakSave:"Save folder",stBakNow:"Back up now",stBakLast:"last: {t}",stBakNone:"none yet",stBakOk:"Backup saved ✓",stBakBad:"The backup could not be saved. Check the folder (full path, e.g. C:\\Backups).",stBakHelp:"The same file as Export & backup → Backup (JSON); everything can be restored from it. Saved a minute after a change. While the desktop app runs too, the app makes the backups.",stDir:"Plugin settings and own sounds are in {d}",saved:"Saved ✓",bad:"Didn't work"};
+var T4=cs?{sel:"☑ Vybrat",selDone:"Hotovo",selN:"Vybráno: {n}",selAll:"Vybrat vše",selNone:"Zrušit výběr",merge:"Spojit do jedné hry",mergeTip:"Sečte chestky, délku, poznámky a poklady do nejnovější vybrané hry",tagTo:"Změnit tag…",tagNone:"bez tagu",seasTo:"Přesunout do sezóny…",seasAuto:"podle data",del:"🗑 Smazat",delSure:"Opravdu smazat {n}?",undo:"Zpět",
+undoL:{end:"Hra uložena",delete:"Hra smazána",deleteMany:"Hry smazány",merge:"Hry spojeny",tag:"Tag změněn",season:"Sezóna změněna"},
+recM:{game:"🏆 Rekord hry",day:"🔥 Denní rekord",week:"📈 Týdenní rekord",loot:"💰 Rekord v pokladech",pace:"⚡ Nejrychlejší hra"},recTip:"Tahle hra tehdy překonala rekord"}
+:{sel:"☑ Select",selDone:"Done",selN:"Selected: {n}",selAll:"Select all",selNone:"Clear selection",merge:"Merge into one game",mergeTip:"Adds chests, length, notes and treasures into the newest selected game",tagTo:"Change tag…",tagNone:"no tag",seasTo:"Move to season…",seasAuto:"by date",del:"🗑 Delete",delSure:"Really delete {n}?",undo:"Undo",
+undoL:{end:"Game saved",delete:"Game deleted",deleteMany:"Games deleted",merge:"Games merged",tag:"Tag changed",season:"Season changed"},
+recM:{game:"🏆 Game record",day:"🔥 Day record",week:"📈 Week record",loot:"💰 Treasure record",pace:"⚡ Fastest game"},recTip:"This game broke a record back then"};
 for(var k3 in T3)T[k3]=T3[k3];
 function $(id){return document.getElementById(id)}
 function txt(id,v){$(id).textContent=v}
@@ -683,14 +708,17 @@ function renderGames(g){
 }
 function gameList(boxId,lastG,best){
   var box=$(boxId);
-  var k=lastG.map(function(x){return x.t+":"+(x.d||0)+":"+x.n+":"+(x.note||"")+":"+tagName(x.tag)+":"+JSON.stringify(x.drops||{})}).join("|")+"|"+best;
+  var k=lastG.map(function(x){return x.t+":"+(x.d||0)+":"+x.n+":"+(x.note||"")+":"+tagName(x.tag)+":"+JSON.stringify(x.drops||{})+":"+(x.recs||[]).join()}).join("|")+"|"+best+"|"+(boxId==="glist"?picked.join():"");
   if(gKeys[boxId]===k)return;
   // don't rebuild under the user's fingers while they type a number
   if(box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
   gKeys[boxId]=k;
   box.textContent="";
   lastG.forEach(function(x){
-    var r=document.createElement("div");r.className="grow";
+    var r=document.createElement("div");r.className="grow";r.dataset.t=x.t;
+    if(boxId==="glist"){var pk=document.createElement("input");pk.type="checkbox";pk.className="pick";pk.checked=picked.indexOf(x.t)>=0;if(pk.checked)r.classList.add("sel");
+      pk.onchange=function(){togglePick(x.t,pk.checked)};r.appendChild(pk);
+      r.addEventListener("click",function(e){if(!picking||e.target===pk)return;pk.checked=!pk.checked;togglePick(x.t,pk.checked)})}
     var t=document.createElement("span");t.className="t";
     t.textContent=new Date(x.t).toLocaleString(cs?"cs-CZ":"en-GB",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
     var tn=tagName(x.tag);if(tn){var tg=document.createElement("em");tg.className="gtag";tg.textContent=tn;t.appendChild(tg)}
@@ -724,6 +752,7 @@ function gameList(boxId,lastG,best){
     st.onclick=function(){openGset(x.t)};
     ge.appendChild(lo);ge.appendChild(st);ge.appendChild(mi);ge.appendChild(pl);ge.appendChild(dl);
     var gd=chips(x.drops);gd.classList.add("gd");
+    if(x.recs&&x.recs.length){var rc=document.createElement("span");rc.className="recs";x.recs.forEach(function(k){var e=document.createElement("span");e.className="rec";e.textContent=T4.recM[k]||k;e.title=T4.recTip;rc.appendChild(e)});gd.insertBefore(rc,gd.firstChild)}
     r.appendChild(t);r.appendChild(du);r.appendChild(gd);r.appendChild(b);r.appendChild(n);r.appendChild(ge);box.appendChild(r);
   });
 }
@@ -758,6 +787,45 @@ $("gsSave").onclick=function(){
   Promise.all(calls).then(function(rs){var ok=rs.every(function(r){return r&&r.ok});set($("gsOk"),ok?T.moveOk:T.moveBad);if(ok)setTimeout(closeGset,700)})};
 txt("gsTitle",T.gsTitle);txt("gsTagT",T.move);txt("gsSeasT",T.gsSeas);txt("gsHelp",T.gsHelp);txt("gsSave",T.moveBtn);
 $("gFilter").placeholder=T.gFilterPh;$("gFilter").oninput=function(){delete gKeys.glist;if(last)renderGames(last.games||[])};
+/* ---------- 1.7: pick several games (merge, delete, tag, season) ---------- */
+var picking=false,picked=[];
+function setPicking(on){picking=on;if(!on)picked=[];$("glist").parentNode.classList.toggle("picking",on);$("selBtn").classList.toggle("on",on);txt("selBtn",on?T4.selDone:T4.sel);selUi();delete gKeys.glist;if(last)renderGames(last.games||[])}
+function togglePick(t,on){var i=picked.indexOf(t);if(on&&i<0)picked.push(t);if(!on&&i>=0)picked.splice(i,1);
+  [].forEach.call($("glist").querySelectorAll(".grow"),function(r){var c=r.querySelector(".pick");if(c)r.classList.toggle("sel",c.checked)});selUi()}
+function selUi(){
+  var n=picked.length;set($("selN"),T4.selN.replace("{n}",n));
+  $("selMerge").disabled=n<2;$("selTag").disabled=$("selSeas").disabled=$("selDel").disabled=!n;
+  txt("selAll",n?T4.selNone:T4.selAll);
+  var d=$("selDel");if(!d.classList.contains("armed"))txt("selDel",T4.del);
+  var tg=$("selTag");tg.textContent="";opt(tg,"",T4.tagTo);var P=last&&last.profiles;
+  if(P&&P.list&&P.list.length){opt(tg,"-",T4.tagNone);P.list.forEach(function(p){opt(tg,p.id,p.name)});tg.style.display=""}else tg.style.display="none";
+  var ss=$("selSeas");ss.textContent="";opt(ss,"",T4.seasTo);opt(ss,"-",T4.seasAuto);
+  if(last){var all=seasonMap(last);Object.keys(all).sort().reverse().forEach(function(st){opt(ss,st,all[st])})}
+}
+function bulk(p){p.ts=picked.slice();return gameApi(p).then(function(){setPicking(false)})}
+$("selBtn").onclick=function(){setPicking(!picking)};
+$("selAll").onclick=function(){
+  picked=picked.length?[]:[].map.call($("glist").querySelectorAll(".grow"),function(r){return Number(r.dataset.t)});
+  delete gKeys.glist;if(last)renderGames(last.games||[]);selUi()};
+$("selMerge").onclick=function(){if(picked.length>=2)bulk({cmd:"merge"})};
+$("selMerge").title=T4.mergeTip;
+$("selTag").onchange=function(){var v=this.value;if(!v)return;bulk({cmd:"tagMany",tag:v==="-"?"":v})};
+$("selSeas").onchange=function(){var v=this.value;if(!v)return;bulk({cmd:"seasonMany",season:v==="-"?"":v})};
+var selArm=null;
+$("selDel").onclick=function(){var d=$("selDel");
+  if(d.classList.contains("armed")){clearTimeout(selArm);d.classList.remove("armed");bulk({cmd:"deleteMany"})}
+  else{d.classList.add("armed");txt("selDel",T4.delSure.replace("{n}",picked.length));selArm=setTimeout(function(){d.classList.remove("armed");txt("selDel",T4.del)},4000)}};
+txt("selBtn",T4.sel);txt("selMerge",T4.merge);
+/* ---------- 1.7: Undo after saving, deleting or merging games ---------- */
+var undoShown=0,undoT=null;
+function renderUndo(u){
+  var bar=$("undoBar");
+  if(!u||demo||Date.now()-u.at>10000){if(!u||u.at!==undoShown)bar.classList.remove("on");return}
+  if(u.at===undoShown)return;undoShown=u.at;
+  set($("undoTxt"),T4.undoL[u.label]||"");txt("undoBtn",T4.undo);bar.classList.add("on");
+  clearTimeout(undoT);undoT=setTimeout(function(){bar.classList.remove("on")},Math.max(0,10000-(Date.now()-u.at)));
+}
+$("undoBtn").onclick=function(){$("undoBar").classList.remove("on");gameApi({cmd:"undo"})};
 /* ---------- season comparison ---------- */
 var SEASONS=[["C5 S1 · Underground","2023-12-03"],["C5 S2 · Myths & Mortals","2024-03-08"],["C5 S3 · Wrecked","2024-05-24"],["C5 S4 · Absolute Doom","2024-08-16"],["C5 S5 · Remix","2024-11-02"],["C6 S1 · Hunters","2024-12-01"],["C6 S2 · Lawless","2025-02-21"],["C6 Mini 1 · Galactic Battle","2025-05-02"],["C6 S3 · Super","2025-06-07"],["C6 S4 · Shock 'N Awesome","2025-08-08"],["C6 Mini 2","2025-11-01"],["C7 S1 · Pacific Break","2025-11-29"],["C7 S2 · Showdown","2026-03-19"],["C7 S3 · Runners","2026-06-06"],["C7 S4 · Override","2026-08-20"]];
 var seasKey="";
@@ -1404,6 +1472,8 @@ function render(s){
   width($("lvlbar"),(s.xp-L.from)/(L.to-L.from)*100);
   set($("lvlNext"),fmt.format(L.to-s.xp)+" XP "+T.lvlNext);
   renderGames(s.games||[]);
+  renderUndo(s.undo);
+  if(picking){var ids={};(s.games||[]).forEach(function(x){ids[x.t]=1});picked=picked.filter(function(t){return ids[t]});selUi()}
   renderSeasons(s);
   renderPred(s);
   renderHours(s);

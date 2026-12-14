@@ -267,7 +267,7 @@ export class StatsServer {
       let body = "";
       req.on("data", (d) => {
         body += d;
-        if (body.length > (url === "/api/import" || url === "/api/discord" || url === "/api/settings" ? 8000000 : url === "/api/seasons" ? 10000 : 1000)) req.destroy();
+        if (body.length > (url === "/api/import" || url === "/api/discord" || url === "/api/settings" ? 8000000 : url === "/api/seasons" || url === "/api/game" ? 20000 : 1000)) req.destroy();
       });
       req.on("end", () => {
         let p = {};
@@ -331,12 +331,16 @@ export class StatsServer {
           else if (p.cmd === "end") ok = this.store.endGame();
           else if (p.cmd === "note") ok = this.store.setGameNote(p.t, p.note);
           else if (p.cmd === "season") ok = this.store.setGameSeason(p.t, p.season);
-          else if (p.cmd === "tag") {
+          else if (p.cmd === "tag" || p.cmd === "tagMany") {
             let list = [];
             try { list = host.profiles ? host.profiles().list.map((x) => x.id) : []; } catch {}
             const tag = String(p.tag || "");
-            ok = (tag === "" || list.includes(tag)) && this.store.setGameTag(p.t, tag);
+            ok = (tag === "" || list.includes(tag)) && (p.cmd === "tag" ? this.store.setGameTag(p.t, tag) : this.store.setGamesTag(p.ts, tag));
           }
+          else if (p.cmd === "deleteMany") ok = this.store.deleteGames(p.ts);
+          else if (p.cmd === "merge") ok = this.store.mergeGames(p.ts);
+          else if (p.cmd === "seasonMany") ok = this.store.setGamesSeason(p.ts, p.season);
+          else if (p.cmd === "undo") ok = this.store.undo();
           else ok = false;
         } else if (p.cmd === "log") ok = this.store.logTreasure(p.id, p.game);
         else if (p.cmd === "undo") ok = this.store.undoTreasure(p.id, p.game);
