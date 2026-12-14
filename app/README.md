@@ -10,7 +10,7 @@ The same Chest Counter as the Stream Deck plugin, as a normal Windows app. No St
 - **Tray**: closing the window keeps the app in the tray, so hotkeys, the overlay and Twitch keep working.
   Right-click the tray icon for +1 / −1, saving a game, *Start with Windows* and *Quit*.
 - **Moving from the plugin**: on the first start the app finds a running Stream Deck plugin and offers to move its data
-  (games, treasures, records, quests, hotkeys). Later: Settings → *Load data from the Stream Deck plugin*, or a backup
+  (games, treasures, records, quests, hotkeys). Later: Settings → Data and backups → *Load data from the Stream Deck plugin*, or a backup
   file from the plugin's stats page. Don't let the plugin and the app count at the same time.
 - **−, + and Save game** buttons above the keys.
 - **Compact mode** (⇔): only the key panel, no stats, for a second screen.

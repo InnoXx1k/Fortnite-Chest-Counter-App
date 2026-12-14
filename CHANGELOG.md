@@ -2,6 +2,12 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.6.5
+- **New Settings page**: Settings now open as their own page in the main window, like Windows 11 Settings, with a search box and sections on the left (General, Hotkeys, Mini window, Look, Sounds, Tags, Friends leaderboard, Discord and stream, Data and backups, Updates, About). Toggle switches instead of checkboxes, themes picked by their preview. Open them with the **Settings** button in the left panel; the panel no longer has the long fold-out list.
+- **Report a bug** (Settings → General or About): saves a file with the app version, Windows version, plain settings and the end of the log, then opens a GitHub issue or an e-mail. No games, webhook or sign-ins are in it (see PRIVACY.md).
+- **What's new** window once after an update, in the app's own look.
+- The update questions (new version available / downloaded) are now app-style windows instead of plain Windows dialogs.
+
 ## 1.6.4
 - The Stream Deck plugin's **Game Tag** key (plugin 1.6.4) now switches the app's tag while the app runs. Before, it only showed an alert.
 - The stats page opened in a browser (for example with the Stream Deck Stats key) shows the **Leaderboard** again, with a way back to the stats. The app's own window keeps its Leaderboard button.

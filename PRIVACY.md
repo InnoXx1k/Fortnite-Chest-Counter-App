@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Fortnite Chest Counter desktop app. Last updated: December 13, 2026 (GDPR details for friends' leaderboards).*
+*Fortnite Chest Counter desktop app. Last updated: December 14, 2026 (bug reports).*
 
 Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub, plus Twitch, Discord and friends' leaderboards if you turn them on yourself.
 
@@ -38,6 +38,10 @@ Twitch's own privacy policy applies to your use of Twitch. You can disconnect in
 ## Discord (optional)
 
 Discord is off until you paste your own Discord webhook URL in Settings. The app then sends a day summary (a picture of your stats and a short text) to that webhook **only when you click the button** to send it. Nothing is sent automatically, and nothing goes to the developer. Discord's own privacy policy applies to what you post there. Remove the webhook URL in Settings to turn it off.
+
+## Bug reports (optional)
+
+**Settings → General → Report a bug** saves a text file in the app's `logs` folder. It holds the app version, your Windows version, a list of plain settings (such as theme, language and which windows are on) and the last lines of the app's log. Your games, your Discord webhook URL, your Twitch sign-in and your leaderboard sign-in and group codes are not in it, and your Windows user folder is replaced with `~`. The app sends nothing by itself: it only shows you the file and opens GitHub or your e-mail app, and you decide whether to send it. You can open the file and read it first.
 
 ## Friends' leaderboards (optional)
 
