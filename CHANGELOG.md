@@ -2,6 +2,9 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.7.6
+- **Friends leaderboard is easier to read**: the eight sort buttons in one row are now four period tabs (Today, Week, Season, Total) plus a **Records** picker (best game, best day, tokens, level). A small header above the list says what it is sorted by.
+
 ## 1.7.5
 - **Twitch moderator commands**: `!chest +N` / `!chest -N` (at most 5 at once), `!drop <treasure>` / `!undrop`, `!save`, `!spot <name>`, `!note <text>`, `!tip open` / `close` / `reset`. The streamer always may; moderators are on by default, VIPs off, plus a list of names (stats page → Twitch). The bot confirms each action in chat ("✔ Mod Pepa: +1 (today 34)"), the stats page keeps a log of the last 30 actions with an **Undo** button each, and `!modlock` (streamer only) turns moderator commands off and on.
 - **Profile**: an avatar with your initials and colour (friends see it in the leaderboard too), a **showcase** of up to 3 records, click a record for a **chart of how it grew**, **My journey** (first chest, first game, milestones, first of each treasure) and **progress to the next achievements**.
