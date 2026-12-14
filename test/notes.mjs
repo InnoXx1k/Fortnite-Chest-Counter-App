@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { Store, cleanNote, cleanSeasons } from "../src/state.js";
+import { Store, cleanNote, cleanSeasons, cleanSpot } from "../src/state.js";
 
 const mk = () => { const s = new Store(); s._loaded = true; s._scheduleSave = () => {}; return s; };
 
@@ -69,5 +69,25 @@ const mk = () => { const s = new Store(); s._loaded = true; s._scheduleSave = ()
   assert.ok(s.setGameSeason(t, ""));
   assert.equal(s.games[0].season, undefined);
   console.log("ok a game's season can be picked by hand");
+}
+// drop spots (1.7): optional, moves from the running game to the saved one, survives a reload and a merge
+{
+  const s = mk();
+  assert.equal(cleanSpot("  Tilted\n  Towers  "), "Tilted Towers");
+  assert.equal(cleanSpot("x".repeat(50)).length, 30);
+  s.add(1); s.add(1);
+  assert.ok(s.setGameSpot(-1, "Brutal Boxcars"));
+  s.endGame();
+  const a = s.games.at(-1).t;
+  assert.equal(s.games.at(-1).spot, "Brutal Boxcars"); assert.equal(s.gameSpot, "");
+  s.add(1); s.endGame();
+  const b = s.games.at(-1).t;
+  assert.equal(s.games.at(-1).spot, undefined);
+  const r = mk(); r._apply(JSON.parse(JSON.stringify(s.data())), false);
+  assert.equal(r.games[0].spot, "Brutal Boxcars");
+  assert.ok(s.mergeGames([a, b])); assert.equal(s.games.at(-1).spot, "Brutal Boxcars");
+  assert.ok(s.setGameSpot(s.games.at(-1).t, "")); assert.equal(s.games.at(-1).spot, undefined);
+  assert.equal(s.setGameSpot(123, "x"), false);
+  console.log("ok drop spots");
 }
 console.log("notes tests passed");

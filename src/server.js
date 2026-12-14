@@ -338,6 +338,7 @@ export class StatsServer {
           else if (p.cmd === "delete") ok = this.store.deleteGame(p.t);
           else if (p.cmd === "end") ok = this.store.endGame();
           else if (p.cmd === "note") ok = this.store.setGameNote(p.t, p.note);
+          else if (p.cmd === "spot") ok = this.store.setGameSpot(p.t, p.spot);
           else if (p.cmd === "season") ok = this.store.setGameSeason(p.t, p.season);
           else if (p.cmd === "tag" || p.cmd === "tagMany") {
             let list = [];
