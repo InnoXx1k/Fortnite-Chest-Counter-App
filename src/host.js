@@ -37,6 +37,10 @@ export const host = {
   setting: null,
   /** -> the friends' leaderboard: { payload(), command(p), watch(on) } (null = none) */
   friends: null,
+  /** -> { on, from, to } quiet hours: no sounds on the stats page and overlay (1.7.5) */
+  quiet: null,
+  /** -> [{ t, kind, title, body }] the notification center's list, newest first (app only) */
+  notices: null,
 };
 
 export function setHost(h) {
@@ -44,5 +48,5 @@ export function setHost(h) {
   if (h.load) host.load = h.load;
   if (h.save) host.save = h.save;
   if (h.role === "app" || h.role === "plugin") host.role = h.role;
-  for (const k of ["profiles", "setTag", "moveGame", "customSounds", "soundFile", "discordReady", "discord", "statsCss", "settings", "setting", "friends", "onLink"]) if (typeof h[k] === "function") host[k] = h[k];
+  for (const k of ["profiles", "setTag", "moveGame", "customSounds", "soundFile", "discordReady", "discord", "statsCss", "settings", "setting", "friends", "onLink", "quiet", "notices"]) if (typeof h[k] === "function") host[k] = h[k];
 }

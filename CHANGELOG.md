@@ -2,6 +2,21 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.7.5
+- **Twitch moderator commands**: `!chest +N` / `!chest -N` (at most 5 at once), `!drop <treasure>` / `!undrop`, `!save`, `!spot <name>`, `!note <text>`, `!tip open` / `close` / `reset`. The streamer always may; moderators are on by default, VIPs off, plus a list of names (stats page → Twitch). The bot confirms each action in chat ("✔ Mod Pepa: +1 (today 34)"), the stats page keeps a log of the last 30 actions with an **Undo** button each, and `!modlock` (streamer only) turns moderator commands off and on.
+- **Profile**: an avatar with your initials and colour (friends see it in the leaderboard too), a **showcase** of up to 3 records, click a record for a **chart of how it grew**, **My journey** (first chest, first game, milestones, first of each treasure) and **progress to the next achievements**.
+- **Friends**: a **Season** leaderboard (chests since the current season started, for members on 1.7.5), the group's **hall of fame**, **Compare with me** in a friend's profile, and members not seen for 14 days are marked inactive; the owner can remove them in one go.
+- **Notification center**: the 🔔 on the stats page lists the last 50 records, milestones, rare treasures, weekly winners, evening summaries and moderator actions.
+- **Quiet hours** (Settings → Sounds): no sounds at that time, also in the OBS overlay, and Windows notifications stay silent.
+- **Click-through mini window** (Settings → Mini window) and a **low-resource mode** while Fortnite runs (on by default: the main window drops animations and effects; the mini window is left as it is).
+- **Hotkey check**: Settings → Hotkeys warns when +1 and −1 are the same key or a key Fortnite uses (like F or 1) without Ctrl / Alt.
+- **Games saved by mistake**: History offers to select games with at most 2 chests that lasted under a minute, so you can merge or delete them.
+- **Move to a new PC**: Settings → Data saves data, settings, hotkeys and your sounds in one `.ccmove` file and loads it on the new PC (no webhook or sign-ins inside).
+- **Seasons from GitHub**: the season list is now `seasons.json` in this repository; the app downloads it once a day, so new seasons show without an update.
+- **Challenges on stream**: the OBS overlay shows the race to 100, the group goal and your duel with `&chal=1` (no friends' names), and the Discord day summary adds last week's winner, the race, the goal and finished duels.
+- **Full changelog** in Settings → About.
+- The friends' data grew a little (avatar, season chests; see PRIVACY.md). **Publish the new Firebase rules before this version goes out.**
+
 ## 1.7.1
 - **Player profile in the leaderboard** now looks like your own Profile tab: level and numbers on top, records, all treasures as tiles and badges. For friends still on 1.6 it shows how many treasures they have and says the rest comes with 1.7.
 

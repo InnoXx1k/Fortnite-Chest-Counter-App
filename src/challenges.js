@@ -75,3 +75,39 @@ export function badgesWon(rows, duels, uid, code, now = new Date()) {
   }
   return out;
 }
+
+/**
+ * 1.7.5: a short view of the open group's challenges for the OBS overlay and the Discord summary.
+ * board: FriendsHub board ({ rows, challenges }), uid: me. Overlay text uses no friends' names.
+ */
+export function challengeSummary(board, uid) {
+  const C = board?.challenges;
+  if (!C) return null;
+  const rows = board.rows || [];
+  const me = rows.find((r) => r.uid === uid);
+  const name = (u) => rows.find((r) => r.uid === u)?.name || "?";
+  const f = C.week.first100;
+  const duel = (C.duels || []).find((d) => !d.over && (d.a === uid || d.b === uid));
+  const done = (C.duels || []).filter((d) => d.over && d.winner);
+  return {
+    week: me ? me.week || 0 : 0,
+    first100: { done: f.uids.length > 0, mine: f.uids.includes(uid), names: f.uids.map(name), lead: f.lead.v || 0, leadNames: f.lead.uids.map(name) },
+    goal: { sum: C.week.goal.sum, target: C.week.goal.target },
+    duel: duel ? { me: duel.a === uid ? duel.an : duel.bn, them: duel.a === uid ? duel.bn : duel.an, opp: name(duel.a === uid ? duel.b : duel.a) } : null,
+    duels: done.map((d) => ({ a: name(d.a), b: name(d.b), an: d.an, bn: d.bn, winner: name(d.winner) })),
+    winner: C.last.winner.uids.length ? { names: C.last.winner.uids.map(name), v: C.last.winner.v } : null,
+  };
+}
+
+/** Lines for the Discord day summary: last week's winner, this week's race and finished duels. */
+export function challengeLines(s, cs) {
+  if (!s) return [];
+  const out = [];
+  if (s.winner) out.push(cs ? `👑 Vítěz minulého týdne: ${s.winner.names.join(", ")} (${s.winner.v} chestek)` : `👑 Last week's winner: ${s.winner.names.join(", ")} (${s.winner.v} chests)`);
+  out.push(s.first100.done
+    ? (cs ? `🏁 První na 100 chestek: ${s.first100.names.join(", ")}` : `🏁 First to 100 chests: ${s.first100.names.join(", ")}`)
+    : (cs ? `🏁 Závod na 100: vede ${s.first100.leadNames.join(", ") || "nikdo"} (${s.first100.lead}/100)` : `🏁 Race to 100: ${s.first100.leadNames.join(", ") || "nobody"} leads (${s.first100.lead}/100)`));
+  out.push(cs ? `🎯 Společný cíl: ${s.goal.sum} / ${s.goal.target}` : `🎯 Group goal: ${s.goal.sum} / ${s.goal.target}`);
+  for (const d of s.duels.slice(-3)) out.push(cs ? `⚔ Duel ${d.a} vs ${d.b}: ${d.an} : ${d.bn}, vyhrál(a) ${d.winner}` : `⚔ Duel ${d.a} vs ${d.b}: ${d.an} : ${d.bn}, ${d.winner} won`);
+  return out;
+}

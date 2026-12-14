@@ -24,7 +24,7 @@ const store = {
 const s = friendStats(store, "Alex", now);
 assert.deepEqual(s, { v: 1, name: "Alex", total: 412, day: "2026-12-12", today: 31, wk: "2026-12-07", week: 75, games: 2, best: LIMITS.best, bestDay: 57, tokens: 1, treasures: 2, level: 3,
   tr: [0, 1, 0, 0, 0, 0, 1], wkd: [0, 0, 0, 44, 0, 31, 0], wb: 0, we: 0, w100: 0, wtr: [0, 0, 0, 0, 0, 0, 0], wf: [0, 0, 0, 0, 0, 0, 0],
-  pw: { wk: "2026-11-30", week: 57, w100: 0, gz: 0, we: 0, d: [0, 0, 0, 57, 0, 0, 0] }, play: 0, sess: 0 });
+  pw: { wk: "2026-11-30", week: 57, w100: 0, gz: 0, we: 0, d: [0, 0, 0, 57, 0, 0, 0] }, play: 0, sess: 0, ss: "2026-12-05", sc: 75 });
 // hand-edited data that doesn't add up is clamped so the server never refuses it
 const odd = friendStats({ total: 5, days: { "2026-12-12": 40 }, games: [], treasures: [] }, "", now);
 assert.equal(odd.today, 5); assert.equal(odd.week, 5); assert.equal(odd.bestDay, 5); assert.equal(odd.name, "?");

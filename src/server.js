@@ -2,6 +2,9 @@ import http from "node:http";
 import fs from "node:fs";
 import { effectiveLang } from "./lang.js";
 import { host } from "./host.js";
+import { inQuiet, accidentalGames } from "./qol.js";
+import { allSeasons } from "./seasons.js";
+import { challengeLines } from "./challenges.js";
 import statsHtml from "./stats.html";
 import overlayHtml from "./overlay.html";
 import friendsHtml from "./friends.html";
@@ -47,6 +50,12 @@ export class StatsServer {
     const f = host.friends && host.friends();
     s.friends = !!f;
     s.badges = f ? f.badges() : null; // badges won in friends' challenges (Profile)
+    try { s.chal = f && f.summary ? f.summary() : null; } catch { s.chal = null; } // OBS overlay &chal=1
+    // 1.7.5: quiet hours (no sounds) and the app's notification center
+    try { s.quiet = host.quiet ? inQuiet(host.quiet()) : false; } catch { s.quiet = false; }
+    try { s.notices = host.notices ? host.notices() : null; } catch { s.notices = null; }
+    s.accidental = accidentalGames(this.store.games);
+    s.seasonList = allSeasons(); // built-in + the list from GitHub
     return s;
   }
 
@@ -261,7 +270,7 @@ export class StatsServer {
       res.write(`retry: 2000\ndata: ${JSON.stringify(this.payload())}\n\n`);
       this.clients.add(res);
       req.on("close", () => this.clients.delete(res));
-    } else if (req.method === "POST" && (url === "/api/add" || url === "/api/treasure" || url === "/api/game" || url === "/api/import" || url === "/api/twitch" || url === "/api/lang" || url === "/api/seasons" || url === "/api/discord" || url === "/api/settings" || url === "/api/friends" || url === "/api/tag")) {
+    } else if (req.method === "POST" && (url === "/api/add" || url === "/api/treasure" || url === "/api/game" || url === "/api/import" || url === "/api/twitch" || url === "/api/lang" || url === "/api/seasons" || url === "/api/discord" || url === "/api/settings" || url === "/api/friends" || url === "/api/tag" || url === "/api/me")) {
       const origin = req.headers.origin;
       if (origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) {
         res.writeHead(403).end("forbidden");
@@ -281,7 +290,10 @@ export class StatsServer {
         if (url === "/api/discord") {
           const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(p.png || ""));
           if (!m || !host.discord) { res.writeHead(400).end(); return; }
-          Promise.resolve(host.discord(Buffer.from(m[1], "base64"), String(p.text || "").slice(0, 300)))
+          // 1.7.5: the friends' challenges (winner, race to 100, goal, duels) go with the day summary
+          let chal = [];
+          try { const f = host.friends && host.friends(); chal = challengeLines(f && f.summary ? f.summary() : null, effectiveLang(this.store) === "cs"); } catch {}
+          Promise.resolve(host.discord(Buffer.from(m[1], "base64"), [String(p.text || "").slice(0, 300), ...chal].filter(Boolean).join("\n")))
             .then((r) => res.writeHead(r ? 204 : 502).end(), () => res.writeHead(502).end());
           return;
         }
@@ -312,6 +324,8 @@ export class StatsServer {
         } else if (url === "/api/lang") {
           ok = p.lang === "cs" || p.lang === "en" || p.lang === "";
           if (ok) this.store.setLang(p.lang);
+        } else if (url === "/api/me") {
+          ok = this.store.setMe(p);
         } else if (url === "/api/twitch") {
           const tw = this.twitch;
           if (!tw) ok = false;
@@ -321,6 +335,9 @@ export class StatsServer {
           else if (p.cmd === "logout") tw.logout();
           else if (p.cmd === "features") tw.setFeatures(p.features);
           else if (p.cmd === "clientId") ok = tw.setClientId(p.clientId);
+          else if (p.cmd === "mods") tw.setMods(p.mods);
+          else if (p.cmd === "modLock") tw.setModLock(p.on);
+          else if (p.cmd === "modUndo") ok = tw.modUndo(p.id);
           else ok = false;
         } else if (url === "/api/import" && typeof p.csv === "string") {
           // games from a CSV file are added to the data (the JSON backup below replaces it)

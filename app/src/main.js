@@ -12,19 +12,23 @@ import { loadGetAsyncKeyState } from "../../src/hotkeys.js";
 import { TREASURES } from "../../src/rewards.js";
 import { texts } from "./texts.js";
 import { FriendsHub, friendStats } from "../../src/friends.js";
+import { challengeSummary } from "../../src/challenges.js";
 import { FIREBASE } from "../../src/firebase-config.js";
 import { writeBackup } from "../../src/backup.js";
 import { DEFAULT_TAGS, MAX_TAGS, cleanTagList, cleanTagName, newTagId } from "../../src/tags.js";
 import { THEMES, ACCENTS, themeOf, statsCss } from "../../src/theme.js";
-import { SOUND_IDS, SOUND_EXT, saveSound, removeSound, soundInfo } from "../../src/sounds.js";
+import { SOUND_IDS, SOUND_EXT, saveSound, saveSoundData, removeSound, soundInfo } from "../../src/sounds.js";
 import { cleanWebhook, postDiscord } from "../../src/discord.js";
-import { MiniWindow, TrayIcon, notifyFor, defaultBackupDir, Updater, canUpdate } from "./features.js";
+import { MiniWindow, TrayIcon, noticesFor, notifyAll, pushNotice, defaultBackupDir, Updater, canUpdate } from "./features.js";
 import { mergeProfiles, MINI_ITEMS, cleanMiniShow, cleanMiniOpacity, tokenEta, bestHour } from "./more.js";
 import { popup } from "./popup.js";
-import { NEWS } from "./news.js";
+import { NEWS, HISTORY } from "./news.js";
 import { bugReport } from "./report.js";
 import { loadChecked } from "./datacheck.js";
 import { eveningSummary } from "./endplay.js";
+import { cleanQuiet, inQuiet, hotkeyIssues } from "../../src/qol.js";
+import { buildMove, readMove, MOVE_EXT } from "./move.js";
+import { setSeasonFeed, fetchSeasonFeed } from "../../src/seasons.js";
 
 const SIDE_W = 256;
 const SIDE_MIN = 52; // the panel folded away: just a thin strip
@@ -112,13 +116,15 @@ setHost({
   discordReady: () => !!config.discord,
   discord: (png, text) => (config.discord ? postDiscord(config.discord, png, text) : false),
   statsCss: () => statsCss(themeOf(config)),
+  quiet: () => config.quiet,
+  notices: () => config.notices,
   role: "app",
   onLink: (d) => linkPlugin(d),
 });
 
 const config = Object.assign(
   { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true,
-    profiles: DEFAULT_TAGS, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, openWithGame: true, endOfPlay: true, streamMode: false, friends: {} },
+    profiles: DEFAULT_TAGS, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, miniClick: false, saver: true, quiet: { on: false, from: "22:00", to: "08:00" }, notices: [], openWithGame: true, endOfPlay: true, streamMode: false, friends: {} },
   readJson(CONFIG) || {},
 );
 // repair what an old or hand-edited app.json may hold
@@ -131,6 +137,9 @@ config.discord = cleanWebhook(config.discord);
 if (!config.friends || typeof config.friends !== "object" || Array.isArray(config.friends)) config.friends = {};
 config.miniShow = cleanMiniShow(config.miniShow);
 config.miniOpacity = cleanMiniOpacity(config.miniOpacity);
+config.quiet = cleanQuiet(config.quiet);
+setSeasonFeed(config.seasonFeed); // the last list from GitHub, until a fresh one comes
+if (!Array.isArray(config.notices)) config.notices = [];
 const saveConfig = () => { try { writeJson(CONFIG, config); } catch (e) { log("error", "config", e); } };
 
 /**
@@ -231,6 +240,10 @@ function appState() {
     miniShow: config.miniShow,
     miniItems: MINI_ITEMS,
     miniOpacity: config.miniOpacity,
+    miniClick: !!config.miniClick,
+    hotkeyIssues: hotkeyIssues(deck.store.hotkeys),
+    saver: !!config.saver,
+    quiet: config.quiet,
     notify: !!config.notify,
     backup: !!config.backup,
     backupDir: config.backupDir || defaultBackupDir(),
@@ -363,8 +376,20 @@ deck.store.onChange((info) => {
     if (c) mini.flash(c.color, (deck.isCs() ? c.scs || c.cs : c.sen || c.en).toUpperCase());
   }
   for (const e of info.events || []) mini.flash("#facc15", e.kind === "record" ? T().miniRecord : e.n + "!");
-  if (config.notify) { try { notifyFor(info, T(), ICON); } catch (e) { log("warn", "notify", e); } }
+  const list = noticesFor(info, T());
+  if (!list.length) return;
+  for (const [title, body] of list) addNotice(info.treasure && !(info.events || []).length ? "treasure" : "record", title, body);
+  if (config.notify) { try { notifyAll(list, ICON, inQuiet(config.quiet)); } catch (e) { log("warn", "notify", e); } }
 });
+
+/** The notification center on the stats page (bell): last 50 records, milestones, drops, winners, mod actions. */
+function addNotice(kind, title, body) {
+  config.notices = pushNotice(config.notices, kind, title, body);
+  saveConfig();
+  deck.server.broadcast();
+}
+// moderators' Twitch commands land there too
+deck.twitch.onMod = (e) => addNotice("mod", T().modNotice(e.name), e.text);
 
 // our numbers go to the friends' groups a while after they change (only when the player joined a group)
 deck.store.onChange(() => friends?.changed());
@@ -497,6 +522,12 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "mini") { mini.set(!!v); deck.pushState(); updateTray(); }
   else if (cmd === "miniShow") { config.miniShow = cleanMiniShow(v); saveConfig(); deck.pushState(); mini.update(); }
   else if (cmd === "miniOpacity") { config.miniOpacity = cleanMiniOpacity(v); saveConfig(); deck.pushState(); mini.update(); }
+  else if (cmd === "miniClick") { config.miniClick = !!v; saveConfig(); mini.clickThrough(); deck.pushState(); }
+  else if (cmd === "saver") { config.saver = !!v; saveConfig(); applySaver(); deck.pushState(); }
+  else if (cmd === "quiet") { config.quiet = cleanQuiet(v); saveConfig(); deck.pushState(); deck.server.broadcast(); }
+  else if (cmd === "moveExport") moveExport();
+  else if (cmd === "moveImport") moveImport();
+  else if (cmd === "changelog") showChangelog();
   else if (cmd === "notify") { config.notify = !!v; saveConfig(); deck.pushState(); }
   else if (cmd === "backup") { config.backup = !!v; saveConfig(); backupDaily(); deck.pushState(); }
   else if (cmd === "backupDir") pickBackupDir();
@@ -593,6 +624,49 @@ async function pickSound(id) {
     dialog.showMessageBox(win, { type: "error", title: "Fortnite Chest Counter", message: T().soundBad });
   }
 }
+// ---------- move to a new PC: one file with data, settings and own sounds ----------
+
+async function moveExport() {
+  const t = T();
+  const r = await dialog.showSaveDialog(win, { title: t.moveSave, defaultPath: path.join(app.getPath("documents"), `chest-counter-${new Date().toISOString().slice(0, 10)}.${MOVE_EXT}`), filters: [{ name: "Chest Counter", extensions: [MOVE_EXT] }] });
+  if (r.canceled || !r.filePath) return;
+  const sounds = {};
+  for (const id of Object.keys(config.sounds)) {
+    const f = soundInfo(dir, config.sounds, id);
+    if (f) sounds[id] = { ext: config.sounds[id].ext, b64: fs.readFileSync(f.file).toString("base64") };
+  }
+  fs.writeFileSync(r.filePath, JSON.stringify(buildMove(deck.store.data(), config, sounds, app.getVersion())));
+  log("info", "move file written");
+  shell.showItemInFolder(r.filePath);
+}
+
+async function moveImport() {
+  const t = T();
+  const r = await dialog.showOpenDialog(win, { title: t.moveLoad, properties: ["openFile"], filters: [{ name: "Chest Counter", extensions: [MOVE_EXT] }] });
+  if (r.canceled || !r.filePaths[0]) return;
+  let m;
+  try { m = readMove(fs.readFileSync(r.filePaths[0], "utf8")); } catch (e) {
+    await showPopup({ title: t.moveTitle, text: t.moveBad, buttons: [t.dataOk] });
+    return;
+  }
+  if ((await showPopup({ title: t.moveTitle, text: t.moveAsk(m.data.total, (m.data.games || []).length), detail: t.moveSafe, buttons: [t.moveYes, t.upLater] })) !== 0) return;
+  // what was here stays in update-backups
+  linkBackup(deck.store.data(), "before-move");
+  const keepTwitch = { token: deck.store.twitch.token, refresh: deck.store.twitch.refresh, login: deck.store.twitch.login };
+  if (!deck.store.importData({ ...m.data, twitch: { ...(m.data.twitch || {}), ...keepTwitch } })) { await showPopup({ title: t.moveTitle, text: t.moveBad, buttons: [t.dataOk] }); return; }
+  if (m.data.hotkeys) for (const w of ["plus", "minus"]) deck.store.setHotkey(w, m.data.hotkeys[w] || null);
+  Object.assign(config, m.settings);
+  config.sounds = {};
+  for (const [id, x] of Object.entries(m.sounds)) {
+    try { config.sounds[id] = { ext: saveSoundData(dir, id, x.ext, Buffer.from(String(x.b64), "base64")), v: Date.now() }; } catch (e) { log("warn", "move sound", e); }
+  }
+  saveConfig();
+  await deck.store.flush();
+  log("info", "moved data loaded, restarting");
+  quitting = true;
+  setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
+}
+
 async function discordTest() {
   let ok = false;
   try {
@@ -693,6 +767,7 @@ function createWindow(hidden) {
   side.webContents.loadFile(path.join(ROOT, "src", "deck.html"));
   settings.webContents.loadFile(path.join(ROOT, "src", "settings.html"));
   settings.webContents.on("did-finish-load", () => deck.pushState());
+  for (const v of [side, stats, settings]) v.webContents.on("did-finish-load", () => { saverKeys.delete(v.webContents); applySaver(); });
   stats.webContents.loadURL(deck.statsUrl("/"));
   stats.webContents.on("did-fail-load", () => setTimeout(() => stats.webContents.loadURL(deck.statsUrl("/")), 1500));
   layout();
@@ -766,6 +841,13 @@ async function showDataCheck() {
   const r = await showPopup({ title: t.dataTitle, text: t.dataText[d.from](d.backup ? path.basename(d.backup) : ""), detail: t.dataKept(path.basename(d.broken)), buttons: [t.dataOk, t.dataFolder] });
   if (r === 1) shell.showItemInFolder(d.broken);
 }
+/** Settings → About: every version's notes, newest first. */
+function showChangelog() {
+  const cs = deck.isCs(), t = T();
+  const all = { ...HISTORY, ...NEWS };
+  const items = Object.keys(all).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })).flatMap((v) => ["## " + t.changelogV(v), ...all[v][cs ? "cs" : "en"]]);
+  showPopup({ title: t.changelogTitle, items, buttons: [t.newsOk] });
+}
 function showNews() {
   if (!newsPending || !win?.isVisible()) return;
   newsPending = false;
@@ -827,8 +909,23 @@ setHost({
     command: friendsCommand,
     watch: (on) => friends.watch(on),
     badges: () => friends.state().badges,
+    summary: () => challengeSummary(friends.board, friends.api.uid),
   },
 });
+// new seasons come from seasons.json on GitHub (once a day), so they show without an app update
+async function refreshSeasons() {
+  const list = await fetchSeasonFeed();
+  if (!list) return;
+  if (JSON.stringify(list) === JSON.stringify(config.seasonFeed)) return;
+  config.seasonFeed = list;
+  saveConfig();
+  setSeasonFeed(list);
+  deck.server.broadcast();
+  log("info", `season list from GitHub: ${list.length} seasons`);
+}
+setTimeout(refreshSeasons, 15000);
+setInterval(refreshSeasons, 24 * 3600000);
+
 function startFriends() {
   friends = new FriendsHub({
     // tests run against the local Firebase emulator: CHESTCOUNTER_FIREBASE_EMULATOR=127.0.0.1:8085,127.0.0.1:9099
@@ -843,9 +940,10 @@ function startFriends() {
     log: { warn: (m) => log("warn", m), info: (m) => log("info", m) },
     // last week's winner of a group, once a week (the leaderboard also shows it with a crown)
     notify: (x) => {
-      if (x.kind !== "winner" || !Notification.isSupported()) return;
-      const t = T();
-      new Notification({ title: t.winnerTitle(x.group), body: x.me ? t.winnerMe(x.n) : t.winnerBody(x.names.join(", "), x.n), icon: ICON }).show();
+      if (x.kind !== "winner") return;
+      const t = T(), title = t.winnerTitle(x.group), body = x.me ? t.winnerMe(x.n) : t.winnerBody(x.names.join(", "), x.n);
+      addNotice("winner", title, body);
+      if (Notification.isSupported()) new Notification({ title, body, icon: ICON, silent: inQuiet(config.quiet) }).show();
     },
     onState: (st) => {
       deck.server.friendsBroadcast();
@@ -908,7 +1006,7 @@ let gameRunning = null, playSince = 0;
 function watchGame() {
   if (process.platform !== "win32") return;
   const check = () => {
-    if (!config.openWithGame && !config.endOfPlay) { gameRunning = null; playSince = 0; return; }
+    if (!config.openWithGame && !config.endOfPlay && !config.saver) { if (gameRunning) { gameRunning = null; applySaver(); } playSince = 0; return; }
     execFile("tasklist", ["/FI", `IMAGENAME eq ${GAME_EXE}`, "/FO", "CSV", "/NH"], { windowsHide: true, timeout: 8000 }, (err, out) => {
       if (err) return;
       const on = String(out).toLowerCase().includes(GAME_EXE.toLowerCase());
@@ -916,11 +1014,27 @@ function watchGame() {
       if (on && !playSince) playSince = gameStart();
       if (!on && gameRunning && playSince && config.endOfPlay) onGameEnd(playSince);
       if (!on) playSince = 0;
+      const changed = gameRunning !== on;
       gameRunning = on;
+      if (changed) applySaver();
     });
   };
   check();
   setInterval(check, 10000);
+}
+// low-resource mode: while Fortnite runs, the main window drops its animations and effects.
+// The mini window is left exactly as it is.
+const SAVER_CSS = "*,*::before,*::after{animation:none!important;transition:none!important;backdrop-filter:none!important}";
+const saverKeys = new WeakMap();
+async function saverOn(wc, on) {
+  if (!wc || wc.isDestroyed()) return;
+  const k = saverKeys.get(wc);
+  if (on && !k) { saverKeys.set(wc, "…"); saverKeys.set(wc, await wc.insertCSS(SAVER_CSS)); }
+  else if (!on && k) { saverKeys.delete(wc); if (k !== "…") await wc.removeInsertedCSS(k); }
+}
+function applySaver() {
+  const on = !!config.saver && !!gameRunning;
+  for (const v of [side, stats, settings]) if (v) saverOn(v.webContents, on).catch((e) => log("warn", "saver", e));
 }
 /** When this play started: the running game's start if it began earlier (the app was opened mid-game), else now. */
 function gameStart() {
@@ -935,6 +1049,7 @@ async function onGameEnd(since) {
   log("info", "Fortnite closed", saved ? `game saved (${saved})` : "", sum ? `${sum.games} games, ${sum.chests} chests` : "no games");
   if (!sum) return;
   const t = T(), cs = deck.isCs();
+  addNotice("evening", t.endTitle, t.endText(sum));
   const drops = Object.entries(sum.treasures).map(([id, n]) => { const c = TREASURES.find((x) => x.id === id); return `${c.icon} ${cs ? c.scs : c.sen}${n > 1 ? " ×" + n : ""}`; });
   showWindow();
   await showPopup({

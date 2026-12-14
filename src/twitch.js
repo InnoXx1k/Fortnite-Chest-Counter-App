@@ -10,6 +10,9 @@
  *   - !chests: today / this game / total / last treasure / level
  *   - drop announcements (and records / milestones)
  *   - !tip N: viewers guess in how many chests the next gizmo drops; the closest one wins
+ *   - moderator commands (1.7.5): !chest +N/-N, !drop / !undrop, !save, !spot, !note, !tip open/close/reset,
+ *     !modlock. Who may: the streamer always, moderators (on by default), VIPs (off), a named list.
+ *     Every action is confirmed in chat and kept in a log with Undo (memory only, last 30).
  */
 
 // Built-in Twitch app Client ID (Public client). Left empty on purpose: every streamer creates their
@@ -33,6 +36,32 @@ export function eventText(e, cs) {
 }
 
 export const DEFAULT_FEATURES = { command: true, drops: true, records: true, bets: false };
+export const DEFAULT_MODS = { mods: true, vip: false, list: [] };
+const MOD_MAX = 5; // !chest +N at most this many at once
+const MOD_LOG = 30;
+
+// words a moderator may use for a treasure in !drop (accents dropped, lower case)
+const DROP_WORDS = {
+  gold: ["gold", "zlaty", "outfit", "skin"], shop: ["token", "shop", "pirate"], vehicle: ["vehicle", "vozidlo", "auto", "car", "polep", "decal"],
+  pickaxe: ["pickaxe", "krumpac", "bling", "batoh", "backbling"], jam: ["jam", "jamtrack", "track"], loading: ["loading", "screen", "loadingscreen"], gizmo: ["gizmo"],
+};
+const plain = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+/** Treasure id for a word from chat, or "". */
+export function dropId(word) {
+  const w = plain(word);
+  if (!w) return "";
+  for (const [id, words] of Object.entries(DROP_WORDS)) if (words.some((x) => w === x || (w.length >= 3 && x.startsWith(w)))) return id;
+  return "";
+}
+
+/** Who wrote: "broadcaster", "mod", "vip" or "" (from the IRC tags). */
+export function chatRole(tags, user, channel) {
+  const b = String(tags?.badges || "");
+  if (user === channel || /(^|,)broadcaster\//.test(b)) return "broadcaster";
+  if (tags?.mod === "1" || /(^|,)moderator\//.test(b)) return "mod";
+  if (/(^|,)vip\//.test(b) || tags?.vip === "1") return "vip";
+  return "";
+}
 
 /** Parses one IRC line: tags, prefix, command, params, trailing text. */
 export function parseIrc(line) {
@@ -80,8 +109,12 @@ export class Twitch {
     this.ws = null;
     this.retry = 0;
     this.last = {}; // command -> time (cooldowns)
-    this.round = null; // { start, tips: Map(user -> { n, name }) }
+    this.round = null; // { start, tips: Map(user -> { n, name }), closed }
     this.listeners = new Set();
+    this.modLock = false; // !modlock: moderator commands paused (until the app restarts or it is lifted)
+    this.modLog = []; // { id, t, name, text, undo, undone }
+    this.onMod = opts.onMod || (() => {});
+    this._modSeq = 0;
   }
 
   get cfg() {
@@ -116,6 +149,9 @@ export class Twitch {
       ownClientId: !!c.clientId,
       device: this.device,
       features: { ...DEFAULT_FEATURES, ...(c.features || {}) },
+      mods: { ...DEFAULT_MODS, ...(c.mods || {}) },
+      modLock: this.modLock,
+      modLog: this.modLog.map((e) => ({ id: e.id, t: e.t, name: e.name, text: e.text, canUndo: !!e.undo && !e.undone, undone: !!e.undone })),
       round: this.round ? { open: this._tipsOpen(), tips: this.round.tips.size, left: Math.max(0, TIP_WINDOW - (this.store.total - this.round.start)) } : null,
       wins,
     };
@@ -243,6 +279,31 @@ export class Twitch {
     this._status();
   }
 
+  /** Who may use moderator commands: { mods, vip, list } (the streamer always may). */
+  setMods(m) {
+    const cur = { ...DEFAULT_MODS, ...(this.cfg.mods || {}) };
+    if (typeof m?.mods === "boolean") cur.mods = m.mods;
+    if (typeof m?.vip === "boolean") cur.vip = m.vip;
+    if (Array.isArray(m?.list)) cur.list = m.list;
+    else if (typeof m?.list === "string") cur.list = m.list.split(/[\s,;]+/);
+    this.store.setTwitch({ mods: cur });
+    this._status();
+  }
+
+  setModLock(on) {
+    this.modLock = !!on;
+    this._status();
+  }
+
+  /** Takes back a logged moderator action. */
+  modUndo(id) {
+    const e = this.modLog.find((x) => x.id === Number(id));
+    if (!e || !e.undo || e.undone) return false;
+    const ok = e.undo() !== false;
+    if (ok) { e.undone = true; this._status(); }
+    return ok;
+  }
+
   setClientId(id) {
     const v = String(id || "").trim();
     if (v && !/^[a-z0-9]{20,40}$/i.test(v)) return false;
@@ -343,6 +404,7 @@ export class Twitch {
     const name = m.tags["display-name"] || m.prefix.split("!")[0];
     const user = (m.prefix.split("!")[0] || name).toLowerCase();
     const f = this._f(), cs = this.cs;
+    if (this._modCommand(text, m.tags, user, name)) return;
     if (f.command && /^!(chests|chestky|truhly)\b/i.test(text) && this._cool("chests")) {
       const s = this.store;
       const lastT = s.treasures.length ? s.treasures[s.treasures.length - 1] : null;
@@ -371,7 +433,101 @@ export class Twitch {
   }
 
   _tipsOpen() {
-    return !!this.round && this.store.total - this.round.start < TIP_WINDOW;
+    return !!this.round && !this.round.closed && this.store.total - this.round.start < TIP_WINDOW;
+  }
+
+  /** May this chatter use moderator commands? */
+  _mayMod(tags, user) {
+    const role = chatRole(tags, user, this.cfg.login);
+    if (role === "broadcaster") return true;
+    if (this.modLock) return false;
+    const m = { ...DEFAULT_MODS, ...(this.cfg.mods || {}) };
+    return (role === "mod" && m.mods) || (role === "vip" && m.vip) || m.list.includes(user);
+  }
+
+  /** Handles a moderator command. Returns true when the text was one (handled or refused). */
+  _modCommand(text, tags, user, name) {
+    const cmd = text.match(/^!(chest|drop|undrop|save|spot|note|tip|modlock)\b\s*(.*)$/i);
+    if (!cmd) return false;
+    const c = cmd[1].toLowerCase(), arg = cmd[2].trim();
+    // "!tip 12" is the viewers' guess, not a moderator command
+    if (c === "tip" && !/^(open|close|reset|otevrit|zavrit|znovu)$/i.test(arg)) return false;
+    if (!this._mayMod(tags, user)) return c !== "tip";
+    const cs = this.cs, s = this.store, role = chatRole(tags, user, this.cfg.login);
+    const who = role === "broadcaster" ? name : `${role === "vip" ? "VIP" : "Mod"} ${name}`;
+    const done = (txt, undo, chat) => {
+      const e = { id: ++this._modSeq, t: Date.now(), name, text: txt, undo: undo || null, undone: false };
+      this.modLog.unshift(e);
+      this.modLog.length = Math.min(this.modLog.length, MOD_LOG);
+      this._send(`✔ ${who}: ${chat || txt}`);
+      try { this.onMod(e); } catch {}
+      this._status();
+      return true;
+    };
+    const no = (txt) => { this._send(`✖ ${who}: ${txt}`); return true; };
+    if (c === "modlock") {
+      if (role !== "broadcaster") return true;
+      this.modLock = !this.modLock;
+      this._send(this.modLock ? (cs ? "🔒 Příkazy moderátorů jsou vypnuté." : "🔒 Moderator commands are off.") : (cs ? "🔓 Příkazy moderátorů jsou zase zapnuté." : "🔓 Moderator commands are back on."));
+      this._status();
+      return true;
+    }
+    if (c === "chest") {
+      const m = arg.match(/^([+-])\s*(\d{1,2})?$/);
+      if (!m) return no(cs ? "použij !chest +1 nebo !chest -1" : "use !chest +1 or !chest -1");
+      const n = Number(m[2] || 1);
+      if (n < 1 || n > MOD_MAX) return no(cs ? `najednou max ${MOD_MAX}` : `at most ${MOD_MAX} at once`);
+      const before = s.game;
+      s.add(m[1] === "+" ? n : -n);
+      const real = s.game - before;
+      if (!real) return no(cs ? "hra je prázdná" : "the game is empty");
+      const sign = real > 0 ? "+" + real : String(real);
+      return done(`${sign} ${cs ? "chestky" : "chests"}`, () => { s.add(-real); }, `${sign} (${cs ? "dnes" : "today"} ${fmtN(s.today, cs)})`);
+    }
+    if (c === "drop") {
+      const id = dropId(arg);
+      const cat = id && this.treasures.find((x) => x.id === id);
+      if (!cat) return no(cs ? "neznámý poklad (gizmo, jam, loading, krumpac, vozidlo, gold, token)" : "unknown treasure (gizmo, jam, loading, pickaxe, vehicle, gold, token)");
+      if (!s.logTreasure(id)) return no(cs ? "tenhle poklad už máš celý" : "that treasure is complete");
+      const nm = cs ? cat.scs || cat.cs : cat.sen || cat.en;
+      return done(`${cat.icon} ${nm}`, () => s.undoTreasure(id, -1));
+    }
+    if (c === "undrop") {
+      const last = s.treasures.filter((x) => x.game === -1).at(-1);
+      if (!last) return no(cs ? "v téhle hře nic nepadlo" : "nothing dropped this game");
+      const cat = this.treasures.find((x) => x.id === last.id);
+      s.undoTreasure(last.id, -1);
+      return done(`${cs ? "zpět" : "undo"} ${cat ? cat.icon + " " + (cs ? cat.scs || cat.cs : cat.sen || cat.en) : last.id}`, () => s.logTreasure(last.id));
+    }
+    if (c === "save") {
+      const n = s.game;
+      if (n <= 0 || !s.endGame()) return no(cs ? "hra je prázdná" : "the game is empty");
+      const t = s.games.at(-1)?.t;
+      return done(`${cs ? "hra uložena" : "game saved"} (${n})`, () => s.reopenGame(t));
+    }
+    if (c === "spot" || c === "note") {
+      const prev = c === "spot" ? s.gameSpot : s.gameNote;
+      if (c === "spot") s.setGameSpot(-1, arg); else s.setGameNote(-1, arg);
+      const now = c === "spot" ? s.gameSpot : s.gameNote;
+      const label = c === "spot" ? (cs ? "místo dropu" : "drop spot") : (cs ? "poznámka" : "note");
+      return done(`${label}: ${now || "–"}`, () => (c === "spot" ? s.setGameSpot(-1, prev) : s.setGameNote(-1, prev)));
+    }
+    // !tip open / close / reset
+    if (!this._f().bets) return no(cs ? "tipovačka je vypnutá" : "the guessing game is off");
+    const a = plain(arg);
+    if (a === "close" || a === "zavrit") {
+      if (!this.round || !this._tipsOpen()) return no(cs ? "tipy už jsou zavřené" : "tips are already closed");
+      this.round.closed = true;
+      return done(cs ? `tipy zavřené (${this.round.tips.size})` : `tips closed (${this.round.tips.size})`);
+    }
+    if (a === "open" || a === "otevrit") {
+      if (this.round && this._tipsOpen()) return no(cs ? "tipy jsou otevřené" : "tips are open");
+      if (this.round && this.round.closed && this.store.total - this.round.start < TIP_WINDOW) this.round.closed = false;
+      else this._newRound(true);
+      return done(cs ? "tipy otevřené, pište !tip číslo" : "tips open, type !tip number");
+    }
+    this._newRound(true);
+    return done(cs ? "nové kolo tipovačky, pište !tip číslo" : "new guessing round, type !tip number");
   }
 
   _newRound(quiet) {

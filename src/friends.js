@@ -7,6 +7,7 @@
 import { dayKey, weekStart, weekDays } from "./time.js";
 import { records } from "./records.js";
 import { levelFor, TREASURES } from "./rewards.js";
+import { seasonStartOf } from "./seasons.js";
 import { weekChallenges, lastWeek, duelResult, party, badgesWon } from "./challenges.js";
 
 export const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1: easy to read out loud
@@ -74,6 +75,12 @@ export function friendStats(store, name, now = new Date()) {
   s.pw = { wk: dayKey(weekStart(prev)), week: int(weekDays(prev).reduce((a, k) => a + (Number(days[k]) || 0), 0), LIMITS.week), w100: pw.w100, gz: pw.first.gizmo || 0, we: pw.weekend, d: weekDays(prev).map((k) => int(days[k], LIMITS.today)) };
   s.play = int(store.game, LIMITS.best);
   s.sess = int(sessionChests(store.games || [], s.play, now.getTime()), LIMITS.today);
+  // 1.7.5: avatar and this season's chests (for the season leaderboard)
+  const me = store.me || {};
+  if (me.ini) s.ini = String(me.ini).slice(0, 2);
+  if (me.ini || me.col) s.av = int(me.col, 7);
+  const ss = seasonStartOf(dayKey(now), store.seasons);
+  if (ss) { s.ss = ss; s.sc = Math.min(s.total, int(Object.entries(days).reduce((a, [k, v]) => (k >= ss ? a + (Number(v) || 0) : a), 0), LIMITS.total)); }
   return s;
 }
 
@@ -149,6 +156,10 @@ export function boardRow(m, now = new Date()) {
     : pw.wk === lw ? { week: Number(pw.week) || 0, w100: Number(pw.w100) || 0, gz: Number(pw.gz) || 0, we: Number(pw.we) || 0, d: list7(pw.d) }
     : null;
   // playing now: their numbers changed in the last 20 minutes and a game or an evening is going on
+  row.ini = typeof m.ini === "string" ? m.ini.slice(0, 2) : "";
+  row.av = int(m.av, 7);
+  row.ss = typeof m.ss === "string" ? m.ss : "";
+  row.sc = Number(m.sc) || 0;
   row.live = fresh && now.getTime() - row.updated < 20 * 60000 && (Number(m.play) > 0 || Number(m.sess) > 0) ? Number(m.sess) || 0 : -1;
   return row;
 }

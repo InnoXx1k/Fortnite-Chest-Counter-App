@@ -100,3 +100,21 @@ export function recordMarks(data) {
   for (const t of Object.keys(out)) out[t].sort((a, b) => RECORD_KINDS.indexOf(a) - RECORD_KINDS.indexOf(b));
   return out;
 }
+
+/**
+ * How each record grew (1.7.5, Profile chart): every time it was beaten, oldest first, as { at, v }.
+ * at is a game time (game, loot, pace) or a day / week start key (day, week).
+ */
+export function recordProgress(data) {
+  const games = [...(data.games || [])].sort((a, b) => a.t - b.t);
+  const loot = lootPerGame(data.treasures);
+  const climb = (list) => { const out = []; let max = 0; for (const x of list) if (x.v > max) { max = x.v; out.push(x); } return out; };
+  const sortKeys = (o) => Object.entries(o || {}).filter(([, v]) => v > 0).sort((a, b) => a[0].localeCompare(b[0])).map(([at, v]) => ({ at, v }));
+  return {
+    game: climb(games.map((g) => ({ at: g.t, v: g.n }))),
+    day: climb(sortKeys(data.days)),
+    week: climb(sortKeys(weekTotals(data.days))),
+    loot: climb(games.filter((g) => loot[g.t]).map((g) => ({ at: g.t, v: loot[g.t] }))),
+    pace: climb(games.map((g) => ({ at: g.t, v: gamePace(g) })).filter((x) => x.v != null)),
+  };
+}

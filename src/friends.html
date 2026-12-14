@@ -113,6 +113,16 @@ p{margin:0 0 12px;color:var(--mut)}
 .pTr b{display:block;font-weight:600;font-size:12.5px}.pTr small{display:block;color:var(--mut2);font-size:11.5px}
 .pBdg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pBdg span{padding:4px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));font-size:12.5px;font-weight:600}
 .pOld{font-size:12px;color:var(--mut2);margin-top:6px}
+.fav{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:10.5px;font-weight:700;color:#1a1a1a;flex:none}
+.tag.ina{background:transparent;color:var(--mut2);border:1px dashed var(--line)}
+.hof{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.hof .card{padding:12px 14px;min-width:0}.hof .k{font-size:12px;color:var(--mut)}.hof .w{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hof .s{font-size:12px;color:var(--mut2)}
+.inaBox{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:12.5px;color:var(--mut)}.inaBox span{flex:1}
+.cmp{display:none}.cmp.on{display:block}
+.cmpR{display:grid;grid-template-columns:1fr 110px 110px;gap:10px;padding:7px 0;border-bottom:1px solid var(--sep);font-size:13px;align-items:center}.cmpR:last-child{border-bottom:0}
+.cmpR b{text-align:right;font-weight:600}.cmpR b.w{color:var(--acc)}.cmpR.h{color:var(--mut);font-size:12px}.cmpR.h span:not(:first-child){text-align:right}
+.pAct{display:flex;justify-content:flex-end;margin-top:10px}
+@media (max-width:760px){.hof{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.grid2,.set{grid-template-columns:1fr}.chal{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -154,8 +164,11 @@ p{margin:0 0 12px;color:var(--mut)}
 <div class="banner" id="winBox" style="display:none"><span class="crown">👑</span><span id="winTxt"></span></div>
 <div class="banner live" id="partyBox" style="display:none"><span class="dot"></span><span id="partyTxt"></span></div>
 <div class="list" id="list"></div>
+<div class="sub" id="seasonNote" style="margin-top:6px;display:none"></div>
 <div class="h3" id="t-chal"></div>
 <div class="chal" id="chal"></div>
+<div class="h3" id="t-hof"></div>
+<div class="hof" id="hof"></div>
 <div class="h3" id="t-duels"></div>
 <div class="duels" id="duels"></div>
 <div class="duelNew"><select id="duelWho"></select><button class="btn" id="duelGo"></button><span class="sub" id="t-duelHelp"></span></div>
@@ -163,6 +176,7 @@ p{margin:0 0 12px;color:var(--mut)}
 <div><div class="lbl" id="t-nick2"></div><div class="row"><input class="inp" id="nick2" maxlength="20" spellcheck="false"><button class="btn" id="nickSave"></button></div></div>
 <div id="renameBox"><div class="lbl" id="t-rename"></div><div class="row"><input class="inp" id="gRename" maxlength="30" spellcheck="false"><button class="btn" id="renameSave"></button></div></div>
 </div>
+<div class="inaBox" id="inaBox" style="display:none"><span id="inaTxt"></span><button class="btn danger" id="inaKick"></button></div>
 <div class="foot"><span class="sub sp" id="shareNote"></span><button class="btn danger ghost" id="off"></button><button class="btn danger" id="leave"></button></div>
 </section>
 
@@ -170,6 +184,8 @@ p{margin:0 0 12px;color:var(--mut)}
 <div class="modal" id="pModal"><div class="mbox" role="dialog" aria-modal="true">
 <div class="hd"><h2 id="t-pTitle"></h2><button class="btn ghost" id="pClose">✕</button></div>
 <div class="pTop"><div class="av" id="pAv"></div><div class="pWho"><b id="pName"></b><span class="sub" id="pSub"></span></div><div class="pNums" id="pNums"></div></div>
+<div class="pAct"><button class="btn" id="pCmp"></button></div>
+<div class="pCard cmp" id="cmpCard"><div class="lbl" id="t-cmp"></div><div id="cmpList"></div></div>
 <div class="pCard"><div class="lbl" id="t-pRec"></div><div id="pRec"></div></div>
 <div class="pCard"><div class="lbl" id="t-pTr"></div><div class="pTr" id="pTr"></div><div class="pOld" id="pOld"></div></div>
 <div class="pCard" id="pBdgCard"><div class="lbl" id="t-pBdg"></div><div class="pBdg" id="pBdg"></div></div>
@@ -177,7 +193,10 @@ p{margin:0 0 12px;color:var(--mut)}
 <script>
 (function(){
 var D={
-cs:{chal:"Výzvy tohoto týdne",duels:"Duely",duelGo:"⚔ Vyzvat na duel dnes",duelHelp:"Kdo dneska otevře víc chestek, vyhraje.",duelNone:"Zatím žádný duel.",today:"dnes",vs:"vs",
+cs:{hof:"Síň slávy skupiny",hofK:{best:"🏆 Nejlepší hra",bestDay:"🔥 Nejlepší den",total:"🧰 Nejvíc chestek",level:"⭐ Nejvyšší level",tokens:"🪙 Nejvíc tokenů",wins:"👑 Nejvíc výher týdne",badges:"🏅 Nejvíc odznaků"},
+cmp:"Já vs {n}",cmpBtn:"⚖ Porovnat se mnou",cmpHide:"Skrýt porovnání",cmpK:{total:"Chestek celkem",games:"Her",best:"Nejlepší hra",bestDay:"Nejlepší den",week:"Tento týden",today:"Dnes",season:"Tato sezóna",treasures:"Pokladů",level:"Level"},me:"Já",
+inactive:"neaktivní",inaTxt:function(n){return (n===1?"1 člen se":n+" členů se")+" neozval přes 14 dní."},inaKick:"Odebrat neaktivní",seasonNote:"Sezónu počítá jen u těch, kdo mají appku nebo plugin 1.7.5 a stejný začátek sezóny.",
+chal:"Výzvy tohoto týdne",duels:"Duely",duelGo:"⚔ Vyzvat na duel dnes",duelHelp:"Kdo dneska otevře víc chestek, vyhraje.",duelNone:"Zatím žádný duel.",today:"dnes",vs:"vs",
 c100:"První na 100 chestek",cGiz:"Lov na Gizmo",cWkd:"Nejlepší hra víkendu",cGoal:"Společný cíl",nobody:"Zatím nikdo",leads:"vede {n}",wkdWait:"sobota a neděle",chests:"chestek",
 win:"Vítěz minulého týdne: <b>{n}</b> ({c} chestek)",winMe:"Minulý týden jsi vyhrál ty ({c} chestek)! 👏",party:"Právě hraje {n} · dnes večer spolu <b>{c}</b> chestek",live:"hraje teď",
 pTr:"Poklady",pBdg:"Odznaky",pNone:"zatím žádné",pTotal:"chestek",pGames:"her",pBest:"nejlepší hra",pDay:"nejlepší den",pWeek:"tento týden",pLvl:"level",
@@ -187,11 +206,11 @@ bdg:{winner:"👑 Vítěz týdne",first100:"🏁 První na 100",gizmo:"🔺 Love
 tr:{gold:"👑 Zlatý outfit",shop:"🪙 Token",vehicle:"🚗 Vozidlo",pickaxe:"⛏️ Krumpáč",jam:"🎵 Jam Track",loading:"🖼️ Loading screen",gizmo:"🔺 Gizmo"},
 title:"Žebříček s kámoši",toStats:"← Statistiky",sh:"Porovnávej chestky s kámoši",sp:"Vytvoř skupinu a pošli kámošům kód, nebo se připoj kódem, který ti poslali. Funguje v aplikaci Chest Counter i ve Stream Deck pluginu, jen s lidmi, kteří znají kód.",
 nick:"Tvoje přezdívka (uvidí ji jen lidi ve skupině)",nickPh:"např. Alex",
-privacy:"<b>Co se sdílí:</b> přezdívka a součty: chestky celkem, dnes a tento týden, počet her, nejlepší hra a den, tokeny, poklady (kolik kterých) a level. Kvůli výzvám ještě za tento a minulý týden: chestky po dnech, nejlepší hra (i o víkendu), kdy jsi dal 100 chestek a kdy ti poprvé padl který poklad, jestli zrovna hraješ a kolik chestek máš dnes večer, a tvoje odznaky. Jednotlivé hry, poznámky, drop spoty ani nic jiného z počítače neodchází. Dokud se nepřidáš do skupiny, nesdílí se nic. Bez e-mailu a hesla.",privLink:"Zásady ochrany soukromí",
+privacy:"<b>Co se sdílí:</b> přezdívka a součty: chestky celkem, dnes a tento týden, počet her, nejlepší hra a den, tokeny, poklady (kolik kterých) a level. Kvůli výzvám ještě za tento a minulý týden: chestky po dnech, nejlepší hra (i o víkendu), kdy jsi dal 100 chestek a kdy ti poprvé padl který poklad, jestli zrovna hraješ a kolik chestek máš dnes večer, tvoje odznaky a od 1.7.5 iniciály a barva avatara a chestky v aktuální sezóně. Jednotlivé hry, poznámky, drop spoty ani nic jiného z počítače neodchází. Dokud se nepřidáš do skupiny, nesdílí se nic. Bez e-mailu a hesla.",privLink:"Zásady ochrany soukromí",
 newH:"Nová skupina",newP:"Dostaneš kód, který pošleš kámošům.",gNamePh:"Název, třeba Squad",create:"Vytvořit",
 joinH:"Připojit se ke skupině",joinP:"Zadej kód od kámoše (8 znaků).",codePh:"ABCD-2345",join:"Připojit",back:"Zpět na žebříček",add:"+ Skupina",
 code:"Kód",copy:"Kopírovat",copied:"Zkopírováno",refresh:"Obnovit",members:function(n){return n===1?"1 člen":n>1&&n<5?n+" členové":n+" členů"},updated:"aktualizováno ",
-m:{today:"Dnes",week:"Týden",total:"Celkem",best:"Nejlepší hra",bestDay:"Nejlepší den",tokens:"Tokeny",level:"Level"},
+m:{today:"Dnes",week:"Týden",season:"Sezóna",total:"Celkem",best:"Nejlepší hra",bestDay:"Nejlepší den",tokens:"Tokeny",level:"Level"},
 you:"ty",owner:"vlastník",player:"Hráč",streamOn:"🎥 režim streamu: jména a kód jsou skryté",games:function(n){return n===1?"1 hra":n>1&&n<5?n+" hry":n+" her"},lvl:"level ",
 seen:"naposledy ",empty:"Zatím tu nikdo není. Pošli kámošům kód.",loading:"Načítám…",
 nick2:"Moje přezdívka",save:"Uložit",rename:"Název skupiny (můžeš měnit jen ty)",
@@ -201,7 +220,10 @@ ago:function(ms){var m=Math.round(ms/60000);if(m<1)return "právě teď";if(m<60
 busy:{create:"Vytvářím skupinu…",join:"Připojuji…",leave:"Odcházím ze skupiny…",kick:"Odebírám…",rename:"Ukládám…"},
 err:{offline:"Nepodařilo se spojit se serverem (jsi online?). Zkusím to znovu.",notFound:"Skupina s tímhle kódem neexistuje. Zkontroluj ho.",badCode:"Kód má 8 znaků, třeba ABCD-2345.",denied:"Server požadavek odmítl. Zkus to za chvíli znovu.",config:"Žebříčky nejsou v téhle verzi nastavené.",auth:"Přihlášení k serveru se nepovedlo. Zkus to za chvíli znovu.",exists:"Zkus to prosím znovu.",other:"Něco se pokazilo, zkus to znovu."},
 removed:"Vlastník skupiny tě z ní odebral.",needNick:"Nejdřív napiš přezdívku.",needGroup:"Napiš název skupiny.",max:"Můžeš být nejvýš v 5 skupinách."},
-en:{chal:"This week's challenges",duels:"Duels",duelGo:"⚔ Duel today",duelHelp:"Whoever opens more chests today wins.",duelNone:"No duels yet.",today:"today",vs:"vs",
+en:{hof:"Group hall of fame",hofK:{best:"🏆 Best game",bestDay:"🔥 Best day",total:"🧰 Most chests",level:"⭐ Highest level",tokens:"🪙 Most tokens",wins:"👑 Most weekly wins",badges:"🏅 Most badges"},
+cmp:"Me vs {n}",cmpBtn:"⚖ Compare with me",cmpHide:"Hide comparison",cmpK:{total:"Chests total",games:"Games",best:"Best game",bestDay:"Best day",week:"This week",today:"Today",season:"This season",treasures:"Treasures",level:"Level"},me:"Me",
+inactive:"inactive",inaTxt:function(n){return (n===1?"1 member hasn't":n+" members haven't")+" been seen for over 14 days."},inaKick:"Remove inactive",seasonNote:"The season counts only for members on app or plugin 1.7.5 with the same season start.",
+chal:"This week's challenges",duels:"Duels",duelGo:"⚔ Duel today",duelHelp:"Whoever opens more chests today wins.",duelNone:"No duels yet.",today:"today",vs:"vs",
 c100:"First to 100 chests",cGiz:"Gizmo hunt",cWkd:"Best game of the weekend",cGoal:"Group goal",nobody:"Nobody yet",leads:"{n} leads",wkdWait:"Saturday and Sunday",chests:"chests",
 win:"Last week's winner: <b>{n}</b> ({c} chests)",winMe:"You won last week ({c} chests)! 👏",party:"{n} playing now · <b>{c}</b> chests together tonight",live:"playing now",
 pTr:"Treasures",pBdg:"Badges",pNone:"none yet",pTotal:"chests",pGames:"games",pBest:"best game",pDay:"best day",pWeek:"this week",pLvl:"level",
@@ -211,11 +233,11 @@ bdg:{winner:"👑 Winner of the week",first100:"🏁 First to 100",gizmo:"🔺 G
 tr:{gold:"👑 Gold Outfit",shop:"🪙 Token",vehicle:"🚗 Vehicle",pickaxe:"⛏️ Pickaxe",jam:"🎵 Jam Track",loading:"🖼️ Loading Screen",gizmo:"🔺 Gizmo"},
 title:"Friends leaderboard",toStats:"← Stats",sh:"Compare chests with your friends",sp:"Create a group and send your friends the code, or join with a code they sent you. It works in the Chest Counter app and the Stream Deck plugin, only with people who know the code.",
 nick:"Your nickname (only people in your groups see it)",nickPh:"e.g. Alex",
-privacy:"<b>What is shared:</b> your nickname and totals: chests overall, today and this week, number of games, best game and day, tokens, treasures (how many of each) and level. For the challenges also, for this and last week: chests per day, best game (and best weekend game), when you reached 100 chests and when each treasure first dropped, whether you are playing right now and tonight's chests, and your badges. Single games, notes, drop spots or anything else never leave your computer. Nothing is shared until you join a group. No e-mail, no password.",privLink:"Privacy policy",
+privacy:"<b>What is shared:</b> your nickname and totals: chests overall, today and this week, number of games, best game and day, tokens, treasures (how many of each) and level. For the challenges also, for this and last week: chests per day, best game (and best weekend game), when you reached 100 chests and when each treasure first dropped, whether you are playing right now and tonight's chests, your badges and, since 1.7.5, your avatar's initials and colour and your chests this season. Single games, notes, drop spots or anything else never leave your computer. Nothing is shared until you join a group. No e-mail, no password.",privLink:"Privacy policy",
 newH:"New group",newP:"You get a code to send to your friends.",gNamePh:"Name, e.g. Squad",create:"Create",
 joinH:"Join a group",joinP:"Enter the code from your friend (8 characters).",codePh:"ABCD-2345",join:"Join",back:"Back to the leaderboard",add:"+ Group",
 code:"Code",copy:"Copy",copied:"Copied",refresh:"Refresh",members:function(n){return n===1?"1 member":n+" members"},updated:"updated ",
-m:{today:"Today",week:"Week",total:"Total",best:"Best game",bestDay:"Best day",tokens:"Tokens",level:"Level"},
+m:{today:"Today",week:"Week",season:"Season",total:"Total",best:"Best game",bestDay:"Best day",tokens:"Tokens",level:"Level"},
 you:"you",owner:"owner",player:"Player",streamOn:"🎥 stream mode: names and code are hidden",games:function(n){return n===1?"1 game":n+" games"},lvl:"level ",
 seen:"last seen ",empty:"Nobody here yet. Send your friends the code.",loading:"Loading…",
 nick2:"My nickname",save:"Save",rename:"Group name (only you can change it)",
@@ -225,7 +247,10 @@ ago:function(ms){var m=Math.round(ms/60000);if(m<1)return "just now";if(m<60)ret
 busy:{create:"Creating the group…",join:"Joining…",leave:"Leaving the group…",kick:"Removing…",rename:"Saving…"},
 err:{offline:"Couldn't reach the server (are you online?). Trying again later.",notFound:"There's no group with this code. Check it.",badCode:"The code has 8 characters, like ABCD-2345.",denied:"The server refused the request. Try again in a moment.",config:"Leaderboards are not set up in this version.",auth:"Signing in to the server failed. Try again in a moment.",exists:"Please try again.",other:"Something went wrong, please try again."},
 removed:"The group's owner removed you from it.",needNick:"Type a nickname first.",needGroup:"Type a name for the group.",max:"You can be in at most 5 groups."}};
-var METRICS=["today","week","total","best","bestDay","tokens","level"];
+var METRICS=["today","week","season","total","best","bestDay","tokens","level"];
+var AV=["#f5c542","#38bdf8","#a78bfa","#f472b6","#4ade80","#fb923c","#f87171","#94a3b8"],INACTIVE=14*86400000;
+function avatar(r,size){var a=el("span","fav");a.style.background=AV[r.av]||AV[0];a.textContent=S.stream&&r.uid!==S.uid?"":(r.ini||String(r.name||"?").slice(0,1).toUpperCase());if(size){a.style.width=a.style.height=size+"px";a.style.fontSize=Math.round(size*.4)+"px"}return a}
+var cmpUid="";
 function $(id){return document.getElementById(id)}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 var lang="cs",T=D.cs,S=null,adding=false,metric="today",localMsg="";
@@ -239,7 +264,7 @@ function arm(btn,label,fn){
   btn.classList.add("armed");btn.textContent=T.sure;btn._t=setTimeout(function(){btn.classList.remove("armed");btn.textContent=label},4000)}
 
 function texts(){
-  [["t-pTitle","pTitle"],["t-pRec","pRec"],["t-chal","chal"],["t-duels","duels"],["duelGo","duelGo"],["t-duelHelp","duelHelp"],["t-pTr","pTr"],["t-pBdg","pBdg"],["toStats","toStats"],["t-title","title"],["t-sh","sh"],["t-sp","sp"],["t-nick","nick"],["t-newH","newH"],["t-newP","newP"],["t-joinH","joinH"],["t-joinP","joinP"],["create","create"],["join","join"],["back","back"],["t-code","code"],["copy","copy"],["refresh","refresh"],["t-nick2","nick2"],["nickSave","save"],["renameSave","save"],["t-rename","rename"],["shareNote","share"],["privLink","privLink"]].forEach(function(x){$(x[0]).textContent=T[x[1]]});
+  [["t-pTitle","pTitle"],["t-hof","hof"],["inaKick","inaKick"],["t-pRec","pRec"],["t-chal","chal"],["t-duels","duels"],["duelGo","duelGo"],["t-duelHelp","duelHelp"],["t-pTr","pTr"],["t-pBdg","pBdg"],["toStats","toStats"],["t-title","title"],["t-sh","sh"],["t-sp","sp"],["t-nick","nick"],["t-newH","newH"],["t-newP","newP"],["t-joinH","joinH"],["t-joinP","joinP"],["create","create"],["join","join"],["back","back"],["t-code","code"],["copy","copy"],["refresh","refresh"],["t-nick2","nick2"],["nickSave","save"],["renameSave","save"],["t-rename","rename"],["shareNote","share"],["privLink","privLink"]].forEach(function(x){$(x[0]).textContent=T[x[1]]});
   if(!$("leave").classList.contains("armed"))$("leave").textContent=T.leave;
   if(!$("off").classList.contains("armed"))$("off").textContent=T.off;
   $("nick").placeholder=T.nickPh;$("gName").placeholder=T.gNamePh;$("code").placeholder=T.codePh;
@@ -283,7 +308,8 @@ function openProfile(uid){
   var r=((S.board&&S.board.rows)||[]).filter(function(x){return x.uid===uid})[0];if(!r)return;
   var me=uid===S.uid&&S.me;
   if(me){var m=S.me;r=Object.assign({},r,{total:m.total,games:m.games,best:m.best,bestDay:m.bestDay,level:m.level,week:m.week,today:m.today})}
-  $("pAv").textContent=r.level;$("pName").textContent=nameOf(uid);
+  $("pAv").textContent=S.stream&&!me?r.level:(r.ini||r.level);$("pAv").style.background=AV[r.av]||AV[0];$("pAv").style.color="#1a1a1a";$("pName").textContent=nameOf(uid);
+  cmpUid=uid;$("pCmp").parentNode.style.display=uid===S.uid?"none":"";$("cmpCard").classList.remove("on");$("pCmp").textContent=T.cmpBtn;renderCompare(r);
   $("pSub").textContent=T.lvl+r.level+(me?"":" · "+T.pSeen.replace("{t}",T.ago(Date.now()-r.updated)));
   var N=$("pNums");N.textContent="";[[r.total,T.pTotal],[r.games,T.pGames],[r.week,T.pWeek],[r.today,T.pToday]].forEach(function(x){var d=el("div");d.appendChild(el("b","num",fmt(x[0])));d.appendChild(el("span",null,x[1]));N.appendChild(d)});
   var R=$("pRec");R.textContent="";
@@ -299,6 +325,23 @@ function openProfile(uid){
   var old=!r.v17&&!me;G.style.display=old?"none":"";$("pBdgCard").style.display=old?"none":"";
   $("pOld").textContent=old?T.pTrAll.replace("{n}",fmt(r.treasures))+" "+T.pOld:"";
   $("pModal").classList.add("on")}
+function seasonOf(r,mine){return r.ss&&mine.ss&&r.ss===mine.ss?r.sc:0}
+function renderCompare(r){
+  var me=S.me||{},L=$("cmpList");L.textContent="";$("t-cmp").textContent=T.cmp.replace("{n}",nameOf(r.uid));
+  var h=el("div","cmpR h");h.appendChild(el("span",null,""));h.appendChild(el("span",null,T.me));h.appendChild(el("span",null,nameOf(r.uid)));L.appendChild(h);
+  ["total","games","best","bestDay","week","today","season","treasures","level"].forEach(function(k){
+    var a=k==="season"?(me.sc||0):Number(me[k])||0,b=k==="season"?seasonOf(r,me):Number(r[k])||0,row=el("div","cmpR");
+    row.appendChild(el("span",null,T.cmpK[k]));row.appendChild(el("b","num"+(a>b?" w":""),fmt(a)));row.appendChild(el("b","num"+(b>a?" w":""),fmt(b)));L.appendChild(row)});
+}
+$("pCmp").addEventListener("click",function(){var c=$("cmpCard"),on=!c.classList.contains("on");c.classList.toggle("on",on);this.textContent=on?T.cmpHide:T.cmpBtn});
+function renderHof(rows){
+  var H=$("hof");H.textContent="";var show=rows.length>1;$("t-hof").style.display=H.style.display=show?"":"none";if(!show)return;
+  var val={best:function(r){return r.best},bestDay:function(r){return r.bestDay},total:function(r){return r.total},level:function(r){return r.level},tokens:function(r){return r.tokens},
+    wins:function(r){return (r.bdg||{}).winner||0},badges:function(r){var b=r.bdg||{};return Object.keys(b).reduce(function(a,k){return a+b[k]},0)}};
+  Object.keys(T.hofK).forEach(function(k){var best=0,who=[];rows.forEach(function(r){var v=val[k](r);if(v>best){best=v;who=[r.uid]}else if(v===best&&v>0)who.push(r.uid)});
+    if(!best)return;var c=el("div","card");c.appendChild(el("div","k",T.hofK[k]));c.appendChild(el("div","w",names(who)));c.appendChild(el("div","s num",fmt(best)));H.appendChild(c)});
+}
+$("inaKick").addEventListener("click",function(){var b=this;arm(b,T.inaKick,function(){(b._uids||[]).forEach(function(u){send({cmd:"kick",code:S.active,uid:u})})})});
 $("pClose").addEventListener("click",function(){$("pModal").classList.remove("on")});
 $("pModal").addEventListener("click",function(e){if(e.target===$("pModal"))$("pModal").classList.remove("on")});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")$("pModal").classList.remove("on")});
@@ -330,9 +373,14 @@ function render(){
   var b=S.board,list=$("list");list.textContent="";
   if(!b){$("gSub").textContent=T.loading;list.appendChild(el("div","empty",T.loading));return}
   // our own row shows the numbers right now (the group gets them a few seconds later)
-  var rows=b.rows.map(function(r){if(r.uid===S.uid&&S.me){var m=S.me,x={};for(var k in r)x[k]=r[k];METRICS.concat(["games","treasures"]).forEach(function(k){x[k]=m[k]});x.name=m.name;return x}return r});
+  var rows=b.rows.map(function(r){if(r.uid===S.uid&&S.me){var m=S.me,x={};for(var k in r)x[k]=r[k];METRICS.concat(["games","treasures"]).forEach(function(k){if(k!=="season")x[k]=m[k]});x.name=m.name;x.ini=m.ini||"";x.av=m.av||0;x.ss=m.ss||"";x.sc=m.sc||0;return x}return r});
+  rows.forEach(function(r){r.season=seasonOf(r,S.me||{})});
+  renderHof(rows);
+  var ina=rows.filter(function(r){return r.uid!==S.uid&&Date.now()-r.updated>INACTIVE});
+  $("inaBox").style.display=mine&&ina.length?"":"none";$("inaTxt").textContent=T.inaTxt(ina.length);$("inaKick")._uids=ina.map(function(r){return r.uid});
   $("gSub").textContent=T.members(rows.length)+" · "+T.updated+T.ago(Date.now()-b.at)+(S.stream?" · "+T.streamOn:"");
   if(!rows.length){list.appendChild(el("div","empty",T.empty));return}
+  $("seasonNote").style.display=metric==="season"?"":"none";$("seasonNote").textContent=T.seasonNote;
   rows.sort(function(a,c){return c[metric]-a[metric]||c.total-a.total||String(a.name).localeCompare(String(c.name))});
   var C=b.challenges||null,crown=C?C.last.winner.uids:[];
   renderChallenges(C,rows,g,mine);
@@ -343,10 +391,12 @@ function render(){
     row.appendChild(el("div","pos"+(place<=3&&r[metric]>0?" p"+place:""),String(place)));
     var who=el("div","who"),n=el("div","n");
     if(r.live>=0){var dt=el("span","dot");dt.title=T.live;n.appendChild(dt)}
+    n.appendChild(avatar(r));
     var nm=el("span","nm",nameOf(r.uid));nm.addEventListener("click",function(){openProfile(r.uid)});n.appendChild(nm);
     if(crown.indexOf(r.uid)>=0)n.appendChild(el("span","crown","👑"));
     if(r.uid===S.uid)n.appendChild(el("span","tag",T.you));
     if(g.owner&&r.uid===g.owner)n.appendChild(el("span","tag o",T.owner));
+    if(r.uid!==S.uid&&Date.now()-r.updated>INACTIVE)n.appendChild(el("span","tag ina",T.inactive));
     who.appendChild(n);
     var seen=r.uid===S.uid?"":" · "+T.seen+T.ago(Date.now()-r.updated);
     who.appendChild(el("div","s",T.games(r.games)+" · "+T.lvl+r.level+" · "+fmt(r.total)+" "+(lang==="cs"?"chestek":"chests")+seen));
