@@ -1,5 +1,21 @@
 // "What's new": shown once after an update, in the app's own pop-up. Only the version being started needs an entry.
 export const NEWS = {
+  "1.7.0": {
+    cs: [
+      "Profil: nová záložka s tvými rekordy, poklady, odznaky, drop spoty a srovnáním sezón.",
+      "Přehled si poskládáš sám (✎ Upravit), je tu kompaktní režim, večerní session, postřehy a odhad dalšího milníku.",
+      "Historie: rekordy u her, výběr víc her najednou (spojit, smazat, tag, sezóna) a tlačítko Zpět po uložení nebo smazání.",
+      "Kámoši: týdenní výzvy, duely, vítěz týdne, kdo zrovna hraje a profil kámoše po kliknutí na jméno.",
+      "Když zavřeš Fortnite, appka uloží rozehranou hru a ukáže shrnutí večera. Wrapped teď i za týden nebo sezónu, import her z CSV a režim streamu.",
+    ],
+    en: [
+      "Profile: a new tab with your records, treasures, badges, drop spots and the season comparison.",
+      "Arrange the Overview yourself (✎ Edit); there is a compact mode, the evening session, insights and the next milestone estimate.",
+      "History: record marks, pick several games at once (merge, delete, tag, season) and Undo after saving or deleting.",
+      "Friends: weekly challenges, duels, winner of the week, who is playing now and a friend's profile when you click a name.",
+      "When you close Fortnite, the app saves the running game and shows your evening. Wrapped for a week or a season, CSV import and stream mode.",
+    ],
+  },
   "1.6.5": {
     cs: [
       "Nové Nastavení: vlastní stránka jako ve Windows 11, s vyhledáváním a sekcemi vlevo. Otevřeš ho tlačítkem Nastavení v levém panelu.",
