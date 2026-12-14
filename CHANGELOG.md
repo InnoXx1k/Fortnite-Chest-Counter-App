@@ -2,6 +2,10 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.7.0
+- **Data check at start**: if `data.json` is damaged (for example after a power cut in the middle of a save), the app restores the last good copy (or the newest daily backup) by itself, keeps the damaged file aside as `data.json.broken-…` and tells you what happened. Before, it silently fell back to the last copy or started empty.
+- The running game was already saved on every chest, so it survives a crash or power cut. This is now covered by a test.
+
 ## 1.6.5
 - **New Settings page**: Settings now open as their own page in the main window, like Windows 11 Settings, with a search box and sections on the left (General, Hotkeys, Mini window, Look, Sounds, Tags, Friends leaderboard, Discord and stream, Data and backups, Updates, About). Toggle switches instead of checkboxes, themes picked by their preview. Open them with the **Settings** button in the left panel; the panel no longer has the long fold-out list.
 - **Report a bug** (Settings → General or About): saves a file with the app version, Windows version, plain settings and the end of the log, then opens a GitHub issue or an e-mail. No games, webhook or sign-ins are in it (see PRIVACY.md).
