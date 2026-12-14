@@ -2,6 +2,9 @@
 
 The app is versioned separately from the Stream Deck plugin. The shared counting code comes from the plugin; its changes are listed in the [plugin changelog](https://github.com/InnoXx1k/Fortnite-Chest-Counter-Stream-Deck-Plugin/blob/main/CHANGELOG.md).
 
+## 1.7.1
+- **Player profile in the leaderboard** now looks like your own Profile tab: level and numbers on top, records, all treasures as tiles and badges. For friends still on 1.6 it shows how many treasures they have and says the rest comes with 1.7.
+
 ## 1.7.0
 - **Data check at start**: if `data.json` is damaged (for example after a power cut in the middle of a save), the app restores the last good copy (or the newest daily backup) by itself, keeps the damaged file aside as `data.json.broken-…` and tells you what happened. Before, it silently fell back to the last copy or started empty.
 - The running game was already saved on every chest, so it survives a crash or power cut. This is now covered by a test.

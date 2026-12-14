@@ -1,5 +1,9 @@
 // "What's new": shown once after an update, in the app's own pop-up. Only the version being started needs an entry.
 export const NEWS = {
+  "1.7.1": {
+    cs: ["Profil kámoše v žebříčku teď vypadá jako tvoje záložka Profil: čísla, rekordy, všechny poklady a odznaky."],
+    en: ["A friend's profile in the leaderboard now looks like your own Profile tab: numbers, records, all treasures and badges."],
+  },
   "1.7.0": {
     cs: [
       "Profil: nová záložka s tvými rekordy, poklady, odznaky, drop spoty a srovnáním sezón.",

@@ -133,6 +133,7 @@ export function boardRow(m, now = new Date()) {
   if (!freshWk) row.week = 0;
   // 1.7 fields (members still on 1.6 have none of them)
   const map = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+  row.v17 = Array.isArray(m.tr); // members on 1.6 share no treasures, badges or weekly numbers
   row.tr = fromIds(m.tr, LIMITS.treasures); row.bdg = fromIds(m.bdg, LIMITS.treasures, BADGES);
   const list7 = (l) => [0, 1, 2, 3, 4, 5, 6].map((i) => int(Array.isArray(l) ? l[i] : 0, LIMITS.today));
   row.wkd = freshWk ? list7(m.wkd) : list7(null);
