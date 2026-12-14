@@ -1,5 +1,9 @@
 // "What's new": shown once after an update, in the app's own pop-up. Only the version being started needs an entry.
 export const NEWS = {
+  "1.7.6": {
+    cs: ["Žebříček s kámoši je přehlednější: nahoře jen Dnes, Týden, Sezóna a Celkem, rekordy (nejlepší hra, den, tokeny, level) vybereš v jednom menu vedle a nad seznamem vidíš, podle čeho se řadí."],
+    en: ["The friends leaderboard is easier to read: only Today, Week, Season and Total on top, records (best game, day, tokens, level) in one picker next to them, and a header shows what the list is sorted by."],
+  },
   "1.7.5": {
     cs: [
       "Moderátoři na Twitchi: !chest +1/-1, !drop, !undrop, !save, !spot, !note, !tip open/close/reset a !modlock. Kdo smí, nastavíš u Twitche, každá akce má v logu tlačítko Vrátit.",

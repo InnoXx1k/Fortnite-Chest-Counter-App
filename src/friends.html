@@ -57,7 +57,13 @@ p{margin:0 0 12px;color:var(--mut)}
 .sub{color:var(--mut);font-size:12.5px}
 .chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 4px 0 12px;border-radius:6px;background:var(--card);border:1px solid var(--bd)}
 .chip b{letter-spacing:.12em;font-weight:600;user-select:text}
-.seg{display:flex;flex-wrap:wrap;gap:2px;margin:18px 0 12px;padding:3px;background:var(--field);border:1px solid var(--line);border-radius:8px;width:max-content;max-width:100%}
+.sortBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
+.recBy{display:flex;align-items:center;gap:8px;height:36px;padding:0 4px 0 12px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--mut);font-size:12.5px}
+.recBy.on{border-color:var(--acc);color:var(--txt)}
+.recBy select{height:28px;background:transparent;color:var(--txt);border:0;font:inherit;font-size:13.5px;cursor:pointer;outline:none}.recBy select option{background:var(--card)}
+.recBy.on select{font-weight:600}
+.lh{display:flex;justify-content:space-between;padding:0 54px 6px 66px;font-size:12px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;margin:0;padding:3px;background:var(--field);border:1px solid var(--line);border-radius:8px;width:max-content;max-width:100%}
 .seg button{height:28px;padding:0 12px;border-radius:6px;border:0;background:transparent;color:var(--mut);cursor:pointer}
 .seg button:hover{color:var(--txt)}
 .seg button.on{background:var(--card);color:var(--txt);font-weight:600;box-shadow:0 1px 2px #0003}
@@ -160,9 +166,10 @@ p{margin:0 0 12px;color:var(--mut)}
 <button class="btn" id="refresh"></button>
 </div>
 <div class="msg" id="bMsg"></div>
-<div class="seg" id="seg"></div>
+<div class="sortBar"><div class="seg" id="seg"></div><label class="recBy" id="recBox"><span id="t-recBy"></span><select id="recBy"></select></label></div>
 <div class="banner" id="winBox" style="display:none"><span class="crown">👑</span><span id="winTxt"></span></div>
 <div class="banner live" id="partyBox" style="display:none"><span class="dot"></span><span id="partyTxt"></span></div>
+<div class="lh"><span id="t-lhWho"></span><span id="lhVal"></span></div>
 <div class="list" id="list"></div>
 <div class="sub" id="seasonNote" style="margin-top:6px;display:none"></div>
 <div class="h3" id="t-chal"></div>
@@ -210,7 +217,7 @@ privacy:"<b>Co se sdílí:</b> přezdívka a součty: chestky celkem, dnes a ten
 newH:"Nová skupina",newP:"Dostaneš kód, který pošleš kámošům.",gNamePh:"Název, třeba Squad",create:"Vytvořit",
 joinH:"Připojit se ke skupině",joinP:"Zadej kód od kámoše (8 znaků).",codePh:"ABCD-2345",join:"Připojit",back:"Zpět na žebříček",add:"+ Skupina",
 code:"Kód",copy:"Kopírovat",copied:"Zkopírováno",refresh:"Obnovit",members:function(n){return n===1?"1 člen":n>1&&n<5?n+" členové":n+" členů"},updated:"aktualizováno ",
-m:{today:"Dnes",week:"Týden",season:"Sezóna",total:"Celkem",best:"Nejlepší hra",bestDay:"Nejlepší den",tokens:"Tokeny",level:"Level"},
+recBy:"Rekordy:",recPick:"vybrat…",lhWho:"Hráč",m:{today:"Dnes",week:"Týden",season:"Sezóna",total:"Celkem",best:"Nejlepší hra",bestDay:"Nejlepší den",tokens:"Tokeny",level:"Level"},
 you:"ty",owner:"vlastník",player:"Hráč",streamOn:"🎥 režim streamu: jména a kód jsou skryté",games:function(n){return n===1?"1 hra":n>1&&n<5?n+" hry":n+" her"},lvl:"level ",
 seen:"naposledy ",empty:"Zatím tu nikdo není. Pošli kámošům kód.",loading:"Načítám…",
 nick2:"Moje přezdívka",save:"Uložit",rename:"Název skupiny (můžeš měnit jen ty)",
@@ -237,7 +244,7 @@ privacy:"<b>What is shared:</b> your nickname and totals: chests overall, today 
 newH:"New group",newP:"You get a code to send to your friends.",gNamePh:"Name, e.g. Squad",create:"Create",
 joinH:"Join a group",joinP:"Enter the code from your friend (8 characters).",codePh:"ABCD-2345",join:"Join",back:"Back to the leaderboard",add:"+ Group",
 code:"Code",copy:"Copy",copied:"Copied",refresh:"Refresh",members:function(n){return n===1?"1 member":n+" members"},updated:"updated ",
-m:{today:"Today",week:"Week",season:"Season",total:"Total",best:"Best game",bestDay:"Best day",tokens:"Tokens",level:"Level"},
+recBy:"Records:",recPick:"pick…",lhWho:"Player",m:{today:"Today",week:"Week",season:"Season",total:"Total",best:"Best game",bestDay:"Best day",tokens:"Tokens",level:"Level"},
 you:"you",owner:"owner",player:"Player",streamOn:"🎥 stream mode: names and code are hidden",games:function(n){return n===1?"1 game":n+" games"},lvl:"level ",
 seen:"last seen ",empty:"Nobody here yet. Send your friends the code.",loading:"Loading…",
 nick2:"My nickname",save:"Save",rename:"Group name (only you can change it)",
@@ -247,7 +254,8 @@ ago:function(ms){var m=Math.round(ms/60000);if(m<1)return "just now";if(m<60)ret
 busy:{create:"Creating the group…",join:"Joining…",leave:"Leaving the group…",kick:"Removing…",rename:"Saving…"},
 err:{offline:"Couldn't reach the server (are you online?). Trying again later.",notFound:"There's no group with this code. Check it.",badCode:"The code has 8 characters, like ABCD-2345.",denied:"The server refused the request. Try again in a moment.",config:"Leaderboards are not set up in this version.",auth:"Signing in to the server failed. Try again in a moment.",exists:"Please try again.",other:"Something went wrong, please try again."},
 removed:"The group's owner removed you from it.",needNick:"Type a nickname first.",needGroup:"Type a name for the group.",max:"You can be in at most 5 groups."}};
-var METRICS=["today","week","season","total","best","bestDay","tokens","level"];
+var PERIODS=["today","week","season","total"],RECS=["best","bestDay","tokens","level"],METRICS=PERIODS.concat(RECS);
+function setMetric(k){metric=k;try{localStorage.setItem("ccFriendsMetric",k)}catch(e){}texts();render()}
 var AV=["#f5c542","#38bdf8","#a78bfa","#f472b6","#4ade80","#fb923c","#f87171","#94a3b8"],INACTIVE=14*86400000;
 function avatar(r,size){var a=el("span","fav");a.style.background=AV[r.av]||AV[0];a.textContent=S.stream&&r.uid!==S.uid?"":(r.ini||String(r.name||"?").slice(0,1).toUpperCase());if(size){a.style.width=a.style.height=size+"px";a.style.fontSize=Math.round(size*.4)+"px"}return a}
 var cmpUid="";
@@ -269,8 +277,14 @@ function texts(){
   if(!$("off").classList.contains("armed"))$("off").textContent=T.off;
   $("nick").placeholder=T.nickPh;$("gName").placeholder=T.gNamePh;$("code").placeholder=T.codePh;
   bold($("privacy"),T.privacy);
+  // periods as tabs, records in one picker next to them (8 tabs in a row were hard to read)
   var seg=$("seg");seg.textContent="";
-  METRICS.forEach(function(k){var b=el("button",k===metric?"on":"",T.m[k]);b.addEventListener("click",function(){metric=k;try{localStorage.setItem("ccFriendsMetric",k)}catch(e){}texts();render()});seg.appendChild(b)});
+  PERIODS.forEach(function(k){var b=el("button",k===metric?"on":"",T.m[k]);b.addEventListener("click",function(){setMetric(k)});seg.appendChild(b)});
+  var rs=$("recBy"),rec=PERIODS.indexOf(metric)<0;rs.textContent="";
+  if(!rec){var o=el("option",null,T.recPick);o.value="";rs.appendChild(o)}
+  RECS.forEach(function(k){var o=el("option",null,T.m[k]);o.value=k;rs.appendChild(o)});
+  rs.value=rec?metric:"";$("recBox").classList.toggle("on",rec);
+  $("t-recBy").textContent=T.recBy;$("t-lhWho").textContent=T.lhWho;$("lhVal").textContent=T.m[metric];
 }
 
 function message(box,txt,kind){box.textContent=txt||"";box.className="msg"+(txt?" on "+(kind||"err"):"")}
@@ -345,6 +359,7 @@ $("inaKick").addEventListener("click",function(){var b=this;arm(b,T.inaKick,func
 $("pClose").addEventListener("click",function(){$("pModal").classList.remove("on")});
 $("pModal").addEventListener("click",function(e){if(e.target===$("pModal"))$("pModal").classList.remove("on")});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")$("pModal").classList.remove("on")});
+$("recBy").addEventListener("change",function(){if(this.value)setMetric(this.value)});
 $("duelGo").addEventListener("click",function(){var u=$("duelWho").value;if(u)send({cmd:"duel",uid:u})});
 
 function render(){
