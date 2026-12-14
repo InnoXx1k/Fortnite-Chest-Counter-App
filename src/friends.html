@@ -138,7 +138,7 @@ newH:"Nová skupina",newP:"Dostaneš kód, který pošleš kámošům.",gNamePh:
 joinH:"Připojit se ke skupině",joinP:"Zadej kód od kámoše (8 znaků).",codePh:"ABCD-2345",join:"Připojit",back:"Zpět na žebříček",add:"+ Skupina",
 code:"Kód",copy:"Kopírovat",copied:"Zkopírováno",refresh:"Obnovit",members:function(n){return n===1?"1 člen":n>1&&n<5?n+" členové":n+" členů"},updated:"aktualizováno ",
 m:{today:"Dnes",week:"Týden",total:"Celkem",best:"Nejlepší hra",bestDay:"Nejlepší den",tokens:"Tokeny",level:"Level"},
-you:"ty",owner:"vlastník",games:function(n){return n===1?"1 hra":n>1&&n<5?n+" hry":n+" her"},lvl:"level ",
+you:"ty",owner:"vlastník",player:"Hráč",streamOn:"🎥 režim streamu: jména a kód jsou skryté",games:function(n){return n===1?"1 hra":n>1&&n<5?n+" hry":n+" her"},lvl:"level ",
 seen:"naposledy ",empty:"Zatím tu nikdo není. Pošli kámošům kód.",loading:"Načítám…",
 nick2:"Moje přezdívka",save:"Uložit",rename:"Název skupiny (můžeš měnit jen ty)",
 leave:"Opustit skupinu",off:"Vypnout sdílení",sure:"Opravdu? Klikni znovu",kick:"Odebrat ze skupiny",kickSure:"Klikni znovu pro odebrání",
@@ -154,7 +154,7 @@ newH:"New group",newP:"You get a code to send to your friends.",gNamePh:"Name, e
 joinH:"Join a group",joinP:"Enter the code from your friend (8 characters).",codePh:"ABCD-2345",join:"Join",back:"Back to the leaderboard",add:"+ Group",
 code:"Code",copy:"Copy",copied:"Copied",refresh:"Refresh",members:function(n){return n===1?"1 member":n+" members"},updated:"updated ",
 m:{today:"Today",week:"Week",total:"Total",best:"Best game",bestDay:"Best day",tokens:"Tokens",level:"Level"},
-you:"you",owner:"owner",games:function(n){return n===1?"1 game":n+" games"},lvl:"level ",
+you:"you",owner:"owner",player:"Player",streamOn:"🎥 stream mode: names and code are hidden",games:function(n){return n===1?"1 game":n+" games"},lvl:"level ",
 seen:"last seen ",empty:"Nobody here yet. Send your friends the code.",loading:"Loading…",
 nick2:"My nickname",save:"Save",rename:"Group name (only you can change it)",
 leave:"Leave group",off:"Turn sharing off",sure:"Sure? Click again",kick:"Remove from the group",kickSure:"Click again to remove",
@@ -170,7 +170,7 @@ var lang="cs",T=D.cs,S=null,adding=false,metric="today",localMsg="";
 try{metric=localStorage.getItem("ccFriendsMetric")||"today";if(METRICS.indexOf(metric)<0)metric="today"}catch(e){}
 function send(p){fetch("/api/friends",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(p)}).catch(function(){})}
 function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ")}
-function showCode(c){return c?c.slice(0,4)+"-"+c.slice(4):""}
+function showCode(c){return !c?"":S&&S.stream?"••••-••••":c.slice(0,4)+"-"+c.slice(4)}
 function bold(node,html){node.textContent="";html.split(/(<b>.*?<\/b>)/).forEach(function(part){var m=/^<b>(.*)<\/b>$/.exec(part);var n=m?el("b",null,m[1]):document.createTextNode(part);node.appendChild(n)})}
 function arm(btn,label,fn){
   if(btn.classList.contains("armed")){clearTimeout(btn._t);btn.classList.remove("armed");btn.textContent=label;fn();return}
@@ -215,7 +215,7 @@ function render(){
   if(!b){$("gSub").textContent=T.loading;list.appendChild(el("div","empty",T.loading));return}
   // our own row shows the numbers right now (the group gets them a few seconds later)
   var rows=b.rows.map(function(r){if(r.uid===S.uid&&S.me){var m=S.me,x={};for(var k in r)x[k]=r[k];METRICS.concat(["games","treasures"]).forEach(function(k){x[k]=m[k]});x.name=m.name;return x}return r});
-  $("gSub").textContent=T.members(rows.length)+" · "+T.updated+T.ago(Date.now()-b.at);
+  $("gSub").textContent=T.members(rows.length)+" · "+T.updated+T.ago(Date.now()-b.at)+(S.stream?" · "+T.streamOn:"");
   if(!rows.length){list.appendChild(el("div","empty",T.empty));return}
   rows.sort(function(a,c){return c[metric]-a[metric]||c.total-a.total||String(a.name).localeCompare(String(c.name))});
   var top=Math.max(1,rows[0][metric]),place=0,prev=null;
@@ -223,7 +223,7 @@ function render(){
     if(r[metric]!==prev){place=i+1;prev=r[metric]}
     var row=el("div","r"+(r.uid===S.uid?" me":""));
     row.appendChild(el("div","pos"+(place<=3&&r[metric]>0?" p"+place:""),String(place)));
-    var who=el("div","who"),n=el("div","n");n.appendChild(el("span",null,r.name));
+    var who=el("div","who"),n=el("div","n");n.appendChild(el("span",null,S.stream&&r.uid!==S.uid?T.player+" "+(i+1):r.name));
     if(r.uid===S.uid)n.appendChild(el("span","tag",T.you));
     if(g.owner&&r.uid===g.owner)n.appendChild(el("span","tag o",T.owner));
     who.appendChild(n);
@@ -255,7 +255,7 @@ $("code").addEventListener("input",function(){var v=this.value.toUpperCase().rep
 $("code").addEventListener("keydown",function(e){if(e.key==="Enter")$("join").click()});
 $("gName").addEventListener("keydown",function(e){if(e.key==="Enter")$("create").click()});
 $("back").addEventListener("click",function(){adding=false;localMsg="";render()});
-$("copy").addEventListener("click",function(){try{navigator.clipboard.writeText($("gCode").textContent)}catch(e){}var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.copy},1500)});
+$("copy").addEventListener("click",function(){try{var c=S&&S.active||"";navigator.clipboard.writeText(c.slice(0,4)+"-"+c.slice(4))}catch(e){}var b=this;b.textContent=T.copied;setTimeout(function(){b.textContent=T.copy},1500)});
 $("refresh").addEventListener("click",function(){send({cmd:"refresh"})});
 $("nickSave").addEventListener("click",function(){var v=$("nick2").value.trim();if(v)send({cmd:"name",name:v})});
 $("nick2").addEventListener("keydown",function(e){if(e.key==="Enter")$("nickSave").click()});

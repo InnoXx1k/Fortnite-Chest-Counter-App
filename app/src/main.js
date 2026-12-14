@@ -24,6 +24,7 @@ import { popup } from "./popup.js";
 import { NEWS } from "./news.js";
 import { bugReport } from "./report.js";
 import { loadChecked } from "./datacheck.js";
+import { eveningSummary } from "./endplay.js";
 
 const SIDE_W = 256;
 const SIDE_MIN = 52; // the panel folded away: just a thin strip
@@ -117,7 +118,7 @@ setHost({
 
 const config = Object.assign(
   { keys: DEFAULT_KEYS, bounds: null, maximized: false, trayHint: false, compact: false, mini: false, miniBounds: null, notify: true, backup: true, backupDir: "", backupLast: "", updates: true,
-    profiles: DEFAULT_TAGS, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, openWithGame: true, friends: {} },
+    profiles: DEFAULT_TAGS, profile: "main", theme: "mica", accent: "gold", sounds: {}, discord: "", sideCollapsed: false, miniShow: undefined, miniOpacity: 45, openWithGame: true, endOfPlay: true, streamMode: false, friends: {} },
   readJson(CONFIG) || {},
 );
 // repair what an old or hand-edited app.json may hold
@@ -224,6 +225,8 @@ function appState() {
     compact: !!config.compact,
     mini: !!config.mini,
     openWithGame: !!config.openWithGame,
+    endOfPlay: !!config.endOfPlay,
+    streamMode: !!config.streamMode,
     canWatchGame: process.platform === "win32",
     miniShow: config.miniShow,
     miniItems: MINI_ITEMS,
@@ -248,6 +251,8 @@ function appState() {
     friendsOn: !!friends?.on,
     gameStart: deck.store.gameStart,
     gameNote: deck.store.gameNote,
+    gameSpot: deck.store.gameSpot,
+    spots: recentSpots(deck.store.games),
     // the side panel lists the treasure keys as rows with these numbers
     cats: deck.store.treasureView().cats.map((c) => ({ id: c.id, found: c.found, items: c.items, odds: c.odds, token: c.token, full: c.full })),
     gameDrops: deck.store.treasures.reduce((m, x) => { if (x.game === -1) m[x.id] = (m[x.id] || 0) + 1; return m; }, {}),
@@ -487,6 +492,8 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "bugReport") reportBug();
   else if (cmd === "welcomeDone") { config.welcomeDone = true; saveConfig(); welcome?.close(); }
   else if (cmd === "openWithGame") { config.openWithGame = !!v; saveConfig(); deck.pushState(); }
+  else if (cmd === "endOfPlay") { config.endOfPlay = !!v; saveConfig(); deck.pushState(); }
+  else if (cmd === "streamMode") { config.streamMode = !!v; saveConfig(); deck.pushState(); deck.server.friendsBroadcast(); }
   else if (cmd === "mini") { mini.set(!!v); deck.pushState(); updateTray(); }
   else if (cmd === "miniShow") { config.miniShow = cleanMiniShow(v); saveConfig(); deck.pushState(); mini.update(); }
   else if (cmd === "miniOpacity") { config.miniOpacity = cleanMiniOpacity(v); saveConfig(); deck.pushState(); mini.update(); }
@@ -512,6 +519,7 @@ ipcMain.on("app", (_e, cmd, v) => {
   else if (cmd === "discord") { const u = cleanWebhook(v); if (u || !v) { config.discord = u; saveConfig(); deck.server.broadcast(); deck.pushState(); } toSettings("discordSaved", !!u || !v); }
   else if (cmd === "discordTest") discordTest();
   else if (cmd === "note") deck.store.setGameNote(-1, v);
+  else if (cmd === "spot") deck.store.setGameSpot(-1, v);
   else if (cmd === "plus") deck.store.add(1);
   else if (cmd === "minus") deck.store.add(-1);
   else if (cmd === "endGame") { if (!deck.store.endGame()) for (const k of keys.filter(isCounter)) k.showAlert(); }
@@ -815,7 +823,7 @@ const myFriendStats = (name) => friendStats(deck.store, name);
 // the leaderboard page (src/friends.html) is served by the stats server and talks to it over HTTP
 setHost({
   friends: () => friends && {
-    payload: () => { const st = friends.state(); return { ...st, me: myFriendStats(st.name), theme: themeOf(config), lang: deck.isCs() ? "cs" : "en" }; },
+    payload: () => { const st = friends.state(); return { ...st, me: myFriendStats(st.name), stream: !!config.streamMode, theme: themeOf(config), lang: deck.isCs() ? "cs" : "en" }; },
     command: friendsCommand,
     watch: (on) => friends.watch(on),
   },
@@ -870,25 +878,58 @@ function openFriends() {
   friendsWin.on("closed", () => { friendsWin = null; });
 }
 
+/** Drop spots used lately (newest first, 12), offered in the side panel's drop spot field. */
+function recentSpots(games) {
+  const out = [];
+  for (let i = games.length - 1; i >= 0 && out.length < 12; i--) if (games[i].spot && !out.includes(games[i].spot)) out.push(games[i].spot);
+  return out;
+}
+
 // ---------- Fortnite started: bring the app up ----------
 // Only the Windows process list is read (tasklist), like Task Manager does. The game, its files and its
 // memory are never touched, so this stays clear of Easy Anti-Cheat.
 const GAME_EXE = "FortniteClient-Win64-Shipping.exe";
-let gameRunning = null;
+let gameRunning = null, playSince = 0;
 function watchGame() {
   if (process.platform !== "win32") return;
   const check = () => {
-    if (!config.openWithGame) { gameRunning = null; return; }
+    if (!config.openWithGame && !config.endOfPlay) { gameRunning = null; playSince = 0; return; }
     execFile("tasklist", ["/FI", `IMAGENAME eq ${GAME_EXE}`, "/FO", "CSV", "/NH"], { windowsHide: true, timeout: 8000 }, (err, out) => {
       if (err) return;
       const on = String(out).toLowerCase().includes(GAME_EXE.toLowerCase());
-      if (on && gameRunning === false) onGameStart();
+      if (on && gameRunning === false && config.openWithGame) onGameStart();
+      if (on && !playSince) playSince = gameStart();
+      if (!on && gameRunning && playSince && config.endOfPlay) onGameEnd(playSince);
+      if (!on) playSince = 0;
       gameRunning = on;
     });
   };
   check();
   setInterval(check, 10000);
 }
+/** When this play started: the running game's start if it began earlier (the app was opened mid-game), else now. */
+function gameStart() {
+  const now = Date.now(), g = deck.store.gameStart;
+  return g > 0 && g < now && now - g < 6 * 3600000 ? g : now;
+}
+/** Fortnite closed: save the running game and show how the evening went. */
+async function onGameEnd(since) {
+  const saved = deck.store.game > 0 ? deck.store.game : 0;
+  if (saved) deck.store.endGame();
+  const sum = eveningSummary(deck.store.games, deck.store.treasures, since, Date.now());
+  log("info", "Fortnite closed", saved ? `game saved (${saved})` : "", sum ? `${sum.games} games, ${sum.chests} chests` : "no games");
+  if (!sum) return;
+  const t = T(), cs = deck.isCs();
+  const drops = Object.entries(sum.treasures).map(([id, n]) => { const c = TREASURES.find((x) => x.id === id); return `${c.icon} ${cs ? c.scs : c.sen}${n > 1 ? " ×" + n : ""}`; });
+  showWindow();
+  await showPopup({
+    title: t.endTitle,
+    text: t.endText(sum),
+    detail: [drops.length ? t.endDrops + " " + drops.join(", ") : t.endNoDrops, saved ? t.endSaved(saved) : ""].filter(Boolean).join(" "),
+    buttons: [t.endOk],
+  });
+}
+
 function onGameStart() {
   log("info", "Fortnite started");
   // shown without taking the focus away from the game

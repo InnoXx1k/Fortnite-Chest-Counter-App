@@ -84,7 +84,7 @@ Global hotkeys work while you play because the app asks Windows (`GetAsyncKeySta
 
 ## Opening with Fortnite (optional)
 
-If *Show the app when you start Fortnite* is on (Settings), the app checks every 10 seconds whether a program named `FortniteClient-Win64-Shipping.exe` is running, using the Windows `tasklist` command. That is the same list Task Manager shows. It only reads the program name: it never opens, reads or changes the game, its files or its memory, and sends nothing anywhere. Turn it off in Settings.
+If *Show the app when you start Fortnite* or *Summary when you close Fortnite* is on (Settings), the app checks every 10 seconds whether a program named `FortniteClient-Win64-Shipping.exe` is running, using the Windows `tasklist` command. That is the same list Task Manager shows. It only reads the program name: it never opens, reads or changes the game, its files or its memory, and sends nothing anywhere. When the game closes, the summary only uses your own saved games on this computer. Turn both off in Settings.
 
 ## Stream Deck plugin
 

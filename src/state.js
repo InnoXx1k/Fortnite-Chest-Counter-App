@@ -21,6 +21,11 @@ const MAX_SEASONS = 40;
 export const UNDO_MS = 30000;
 
 /** A short note on a game ("duo with Pepa", "new season"): one line, at most 60 characters. */
+/** A drop spot (where you landed): short free text, "" for none. */
+export function cleanSpot(v) {
+  return String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 30);
+}
+
 export function cleanNote(v) {
   return String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, NOTE_MAX);
 }
@@ -93,6 +98,7 @@ export class Store {
     this.gameStart = 0;
     this.gameTag = ""; // tag the next saved game gets (set by the desktop app, not saved in the data)
     this.gameNote = ""; // note for the game being played, moves to the game when it is saved
+    this.gameSpot = ""; // drop spot of the game being played (optional), moves to the game too
     this.seasons = []; // the user's own seasons (the built-in ones live on the stats page)
     this.games = [];
     // rare drops the user logged: { t, id, chest, game } (chest = total at that moment;
@@ -138,6 +144,7 @@ export class Store {
       game: this.game,
       gameStart: this.gameStart,
       gameNote: this.gameNote,
+      gameSpot: this.gameSpot,
       games: this.games,
       days: this.days,
       hotkeys: this.hotkeys,
@@ -183,6 +190,7 @@ export class Store {
       this.game = Math.max(0, Math.min(MAX, Math.floor(Number(s.game) || 0)));
       this.gameStart = this.game > 0 && Number(s.gameStart) > 0 ? Number(s.gameStart) : 0;
       this.gameNote = cleanNote(s.gameNote);
+      this.gameSpot = cleanSpot(s.gameSpot);
       this.seasons = cleanSeasons(s.seasons);
       // sync.js: when the data last changed, and which desktop-app data the plugin's copy came from
       this.rev = Number(s.rev) > 0 ? Number(s.rev) : 0;
@@ -195,6 +203,8 @@ export class Store {
               if (d > 0 && d < 86400000) x.d = d;
               const note = cleanNote(g?.note);
               if (note) x.note = note;
+              const spot = cleanSpot(g?.spot);
+              if (spot) x.spot = spot;
               const tag = cleanTag(g?.tag);
               if (tag) x.tag = tag;
               const season = cleanSeasonKey(g?.season);
@@ -389,6 +399,7 @@ export class Store {
       achievements: achView(this),
       gameStart: this.gameStart,
       gameNote: this.gameNote,
+      gameSpot: this.gameSpot,
       seasons: this.seasons,
       pace: this.pace(),
       quests: questView(this),
@@ -479,8 +490,10 @@ export class Store {
     const g = { t, n: this.game };
     if (this.gameStart > 0 && t - this.gameStart < 86400000) g.d = t - this.gameStart;
     if (this.gameNote) g.note = this.gameNote;
+    if (this.gameSpot) g.spot = this.gameSpot;
     if (this.gameTag) g.tag = this.gameTag;
     this.gameNote = "";
+    this.gameSpot = "";
     this.games.push(g);
     this.gameStart = 0;
     // drops logged while playing belong to this game now
@@ -556,6 +569,23 @@ export class Store {
       if (!g) return false;
       if (v) g.note = v;
       else delete g.note;
+    }
+    this._changed({ note: true });
+    return true;
+  }
+
+  /** Sets the drop spot of a saved game (t) or of the game being played (t = -1). Empty removes it. */
+  setGameSpot(t, spot) {
+    const v = cleanSpot(spot);
+    if (Number(t) === -1) {
+      if (v === this.gameSpot) return true;
+      this.gameSpot = v;
+    } else {
+      const g = this.games.find((x) => x.t === Number(t));
+      if (!g) return false;
+      if ((g.spot || "") === v) return true;
+      if (v) g.spot = v;
+      else delete g.spot;
     }
     this._changed({ note: true });
     return true;
@@ -640,6 +670,8 @@ export class Store {
     if (g0.d > 0 && g0.d < 86400000) g.d = Math.floor(g0.d);
     const note = cleanNote(g0.note);
     if (note) g.note = note;
+    const spot = cleanSpot(g0.spot);
+    if (spot) g.spot = spot;
     const tag = cleanTag(g0.tag);
     if (tag) g.tag = tag;
     const season = cleanSeasonKey(g0.season);
@@ -700,11 +732,13 @@ export class Store {
     const d = list.every((g) => g.d > 0) ? list.reduce((s, g) => s + g.d, 0) : 0;
     const note = cleanNote([...new Set(list.map((g) => g.note).filter(Boolean))].join(" · "));
     const tag = into.tag || list.map((g) => g.tag).find(Boolean);
+    const spot = into.spot || list.map((g) => g.spot).find(Boolean);
     for (const g of rest) { this._shiftDay(g.t, -g.n); this._shiftDay(into.t, g.n); }
     into.n = n;
     if (d > 0 && d < 86400000) into.d = d; else delete into.d;
     if (note) into.note = note; else delete into.note;
     if (tag) into.tag = tag;
+    if (spot) into.spot = spot;
     const gone = new Set(rest.map((g) => g.t));
     this.games = this.games.filter((g) => !gone.has(g.t));
     for (const x of this.treasures) if (gone.has(x.game)) x.game = into.t;
@@ -736,7 +770,7 @@ export class Store {
 
   /** Remembers the games data before a change that "Undo" can take back. */
   _keepUndo(label) {
-    const snap = JSON.parse(JSON.stringify({ total: this.total, days: this.days, games: this.games, treasures: this.treasures, game: this.game, gameStart: this.gameStart, gameNote: this.gameNote, session: this.session }));
+    const snap = JSON.parse(JSON.stringify({ total: this.total, days: this.days, games: this.games, treasures: this.treasures, game: this.game, gameStart: this.gameStart, gameNote: this.gameNote, gameSpot: this.gameSpot, session: this.session }));
     this._undo = { label, at: Date.now(), snap };
   }
 
@@ -773,6 +807,7 @@ export class Store {
     this.game = 0;
     this.gameStart = 0;
     this.gameNote = "";
+    this.gameSpot = "";
     this.games = [];
     this.total = 0;
     this.days = {};

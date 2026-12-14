@@ -294,6 +294,8 @@ body.compactStats #p-overview .pace{gap:8px}
 .ins{margin:8px 0 0;padding:0;list-style:none}
 .ins li{padding:6px 0;border-top:1px solid var(--line);font-size:14.5px}.ins li:first-child{border-top:0}
 #p-profile>.card{margin-bottom:14px}
+.srow.sp{grid-template-columns:200px 1fr 60px 120px 140px}
+@media(max-width:760px){.srow.sp{grid-template-columns:120px 1fr 50px 70px 70px}}
 body:not([data-tab=overview]) #ovEdit,body:not([data-tab=overview]) #cmpBtn{display:none}
 .profTop{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .profAv{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:800;color:#1a1408;background:var(--gold);flex:none}
@@ -473,6 +475,10 @@ body:not([data-tab=overview]) #ovEdit,body:not([data-tab=overview]) #cmpBtn{disp
   <div class="lbl" id="l-profRec"></div>
   <div id="profRec"></div>
 </div>
+<div class="card" id="spotCard" style="display:none">
+  <div class="hdr"><div class="lbl" id="l-spots"></div><div class="mut" id="spotSub"></div></div>
+  <div class="seas" id="spotList"></div>
+</div>
 <div class="card">
   <div class="lbl" id="l-profTr"></div>
   <div class="profTr" id="profTr"></div>
@@ -600,6 +606,7 @@ body:not([data-tab=overview]) #ovEdit,body:not([data-tab=overview]) #cmpBtn{disp
   <div class="mut" id="gsSub"></div>
   <div class="gsrow" id="gsTagRow"><span id="gsTagT"></span><select id="gsTag"></select></div>
   <div class="gsrow"><span id="gsSeasT"></span><select id="gsSeas"></select></div>
+  <div class="gsrow"><span id="gsSpotT"></span><input type="text" id="gsSpot" maxlength="30" list="gsSpots"><datalist id="gsSpots"></datalist></div>
   <div class="mut" id="gsHelp"></div>
   <div class="gsrow"><button id="gsSave"></button><span id="gsOk"></span></div>
 </div></div>
@@ -770,7 +777,7 @@ function renderGames(g){
   var q=($("gFilter").value||"").trim().toLowerCase();
   renderTagChips(g,q);
   if(q){
-    var hit=g.filter(function(x){return (x.note||"").toLowerCase().indexOf(q)>=0||tagName(x.tag).toLowerCase().indexOf(q)>=0||fmtT(x.t).toLowerCase().indexOf(q)>=0}).reverse();
+    var hit=g.filter(function(x){return (x.note||"").toLowerCase().indexOf(q)>=0||(x.spot||"").toLowerCase().indexOf(q)>=0||tagName(x.tag).toLowerCase().indexOf(q)>=0||fmtT(x.t).toLowerCase().indexOf(q)>=0}).reverse();
     var hc=hit.reduce(function(a,x){return a+x.n},0);
     set($("gFound"),T.gFound.replace("{n}",hit.length).replace("{c}",fmt.format(hc)));
     gameList("glist",hit.slice(0,200),best);
@@ -779,7 +786,7 @@ function renderGames(g){
 }
 function gameList(boxId,lastG,best){
   var box=$(boxId);
-  var k=lastG.map(function(x){return x.t+":"+(x.d||0)+":"+x.n+":"+(x.note||"")+":"+tagName(x.tag)+":"+JSON.stringify(x.drops||{})+":"+(x.recs||[]).join()}).join("|")+"|"+best+"|"+(boxId==="glist"?picked.join():"");
+  var k=lastG.map(function(x){return x.t+":"+(x.d||0)+":"+x.n+":"+(x.note||"")+":"+(x.spot||"")+":"+tagName(x.tag)+":"+JSON.stringify(x.drops||{})+":"+(x.recs||[]).join()}).join("|")+"|"+best+"|"+(boxId==="glist"?picked.join():"");
   if(gKeys[boxId]===k)return;
   // don't rebuild under the user's fingers while they type a number
   if(box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
@@ -794,6 +801,7 @@ function gameList(boxId,lastG,best){
     t.textContent=new Date(x.t).toLocaleString(cs?"cs-CZ":"en-GB",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
     var tn=tagName(x.tag);if(tn){var tg=document.createElement("em");tg.className="gtag";tg.textContent=tn;t.appendChild(tg)}
     if(x.note){var nt=document.createElement("small");nt.textContent="📝 "+x.note;nt.title=x.note;t.appendChild(nt)}
+    if(x.spot){var sp=document.createElement("small");sp.textContent="📍 "+x.spot;sp.title=x.spot;t.appendChild(sp)}
     var du=document.createElement("span");du.className="du"+(x.d?"":" unk");du.textContent=x.d?"⏱ "+dur(x.d):"⏱ –";du.title=x.d?T.gDur:T.gDurUnk;
     var b=document.createElement("span");b.className="b";var i=document.createElement("i");i.style.width=Math.max(3,x.n/best*100)+"%";b.appendChild(i);
     var n=document.createElement("input");n.className="n";n.type="number";n.min="1";n.step="1";n.value=x.n;n.title=T.gEnter;
@@ -847,13 +855,14 @@ function openGset(t){
   var auto=seasonOf(all,key(new Date(g.t)));opt(ss,"",T.gsAuto+(auto?" ("+all[auto]+")":""));
   Object.keys(all).sort().reverse().forEach(function(st){opt(ss,st,all[st])});
   ss.value=g.season&&all[g.season]?g.season:"";
+  $("gsSpot").value=g.spot||"";var dl=$("gsSpots");dl.textContent="";spotStats(last.games||[]).forEach(function(x){opt(dl,x.name,"")});
   $("gmodal").classList.add("on")}
 function closeGset(){gsGame=0;$("gmodal").classList.remove("on")}
 $("gsClose").onclick=closeGset;
 $("gmodal").onclick=function(e){if(e.target===$("gmodal"))closeGset()};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&gsGame)closeGset()});
 $("gsSave").onclick=function(){
-  if(!gsGame)return;var t=gsGame,calls=[gameApi({cmd:"season",t:t,season:$("gsSeas").value})];
+  if(!gsGame)return;var t=gsGame,calls=[gameApi({cmd:"season",t:t,season:$("gsSeas").value}),gameApi({cmd:"spot",t:t,spot:$("gsSpot").value})];
   if($("gsTagRow").style.display!=="none")calls.push(gameApi({cmd:"tag",t:t,tag:$("gsTag").value}));
   Promise.all(calls).then(function(rs){var ok=rs.every(function(r){return r&&r.ok});set($("gsOk"),ok?T.moveOk:T.moveBad);if(ok)setTimeout(closeGset,700)})};
 txt("gsTitle",T.gsTitle);txt("gsTagT",T.move);txt("gsSeasT",T.gsSeas);txt("gsHelp",T.gsHelp);txt("gsSave",T.moveBtn);
@@ -1666,9 +1675,9 @@ function renderCalc(s){
 $("calcN").oninput=function(){var v=Math.floor(Number(this.value));if(v>0&&v<=2000){calcN=v;lsSet("cc-calc",v)}if(last)renderCalc(last)};
 txt("calcA",T5.calcA);txt("calcU",T5.calcU);
 /* ---------- Profile: one page about you (records, treasures, seasons); friends get the same page in the leaderboard ---------- */
-var T6=cs?{csv:"⤓ Import CSV",csvTip:"Přidá hry ze souboru CSV (datum;chestky;délka v min). Stejné hry se nepřidají dvakrát.",csvOk:"Přidáno her: {a} z {f}.",csvBad:" Nečitelných řádků: {b}.",csvNone:"V souboru nejsou žádné nové hry.",csvErr:"Soubor se nepodařilo načíst.",tab:"Profil",me:"Můj profil",since:"hraje od {d}",lvl:"level",chests:"chestek",games:"her",days:"dní hraní",avg:"chestek na hru",rec:"Rekordy",tr:"Poklady",none:"zatím nic",first:"poprvé {d}",count:"{n}×"}
-:{csv:"⤓ Import CSV",csvTip:"Adds games from a CSV file (date;chests;length in min). The same games are not added twice.",csvOk:"Games added: {a} of {f}.",csvBad:" Unreadable lines: {b}.",csvNone:"No new games in the file.",csvErr:"Couldn't read the file.",tab:"Profile",me:"My profile",since:"playing since {d}",lvl:"level",chests:"chests",games:"games",days:"days played",avg:"chests per game",rec:"Records",tr:"Treasures",none:"none yet",first:"first {d}",count:"{n}×"};
-txt("tb-profile",T6.tab);txt("csvBtn",T6.csv);$("csvBtn").title=T6.csvTip;
+var T6=cs?{spot:"Drop spot",spotPh:"📍 kde jsi seskočil (nepovinné)",spots:"Drop spoty",spotSub:"Kde se ti nejvíc daří",spotH:["Místo","her","chestek na hru","pokladů na hru"],csv:"⤓ Import CSV",csvTip:"Přidá hry ze souboru CSV (datum;chestky;délka v min). Stejné hry se nepřidají dvakrát.",csvOk:"Přidáno her: {a} z {f}.",csvBad:" Nečitelných řádků: {b}.",csvNone:"V souboru nejsou žádné nové hry.",csvErr:"Soubor se nepodařilo načíst.",tab:"Profil",me:"Můj profil",since:"hraje od {d}",lvl:"level",chests:"chestek",games:"her",days:"dní hraní",avg:"chestek na hru",rec:"Rekordy",tr:"Poklady",none:"zatím nic",first:"poprvé {d}",count:"{n}×"}
+:{spot:"Drop spot",spotPh:"📍 where you landed (optional)",spots:"Drop spots",spotSub:"Where you do best",spotH:["Spot","games","chests per game","treasures per game"],csv:"⤓ Import CSV",csvTip:"Adds games from a CSV file (date;chests;length in min). The same games are not added twice.",csvOk:"Games added: {a} of {f}.",csvBad:" Unreadable lines: {b}.",csvNone:"No new games in the file.",csvErr:"Couldn't read the file.",tab:"Profile",me:"My profile",since:"playing since {d}",lvl:"level",chests:"chests",games:"games",days:"days played",avg:"chests per game",rec:"Records",tr:"Treasures",none:"none yet",first:"first {d}",count:"{n}×"};
+txt("tb-profile",T6.tab);txt("gsSpotT",T6.spot);$("gsSpot").placeholder=T6.spotPh;txt("l-spots",T6.spots);txt("spotSub",T6.spotSub);txt("csvBtn",T6.csv);$("csvBtn").title=T6.csvTip;
 $("csvBtn").onclick=function(){if(!demo)$("csvFile").click()};
 $("csvFile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var rd=new FileReader();
   rd.onload=function(){fetch("/api/import",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({csv:rd.result})}).then(function(r){if(!r.ok)throw r;return r.json()})
@@ -1676,8 +1685,18 @@ $("csvFile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;
   rd.readAsText(f)};
 txt("l-profRec",T6.rec);txt("l-profTr",T6.tr);
 var profKey="";
+/** games per drop spot: [{name, games, avg, loot}], most played first */
+function spotStats(games){var m={};games.forEach(function(g){if(!g.spot)return;var k=g.spot.toLowerCase(),x=m[k]||(m[k]={name:g.spot,games:0,n:0,drops:0});x.games++;x.n+=g.n;for(var d in g.drops||{})x.drops+=g.drops[d]});
+  return Object.keys(m).map(function(k){var x=m[k];return {name:x.name,games:x.games,avg:x.n/x.games,loot:x.drops/x.games}}).sort(function(a,b){return b.games-a.games||b.avg-a.avg})}
+function renderSpots(list){$("spotCard").style.display=list.length?"":"none";var L=$("spotList");L.textContent="";if(!list.length)return;
+  var top=Math.max.apply(null,list.map(function(x){return x.avg})),one=function(v){return (Math.round(v*10)/10).toLocaleString(loc)};
+  var row=function(cls,name,bar,vals){var r=document.createElement("div");r.className="srow sp"+cls;var b=document.createElement("b");b.textContent=name;b.title=name;r.appendChild(b);
+    var sb=document.createElement("div");if(bar!=null){sb.className="sb";var i=document.createElement("i");i.style.width=Math.max(2,bar)+"%";sb.appendChild(i)}r.appendChild(sb);
+    vals.forEach(function(v){var sp=document.createElement("span");sp.textContent=v;r.appendChild(sp)});L.appendChild(r)};
+  row(" h",T6.spotH[0],null,T6.spotH.slice(1));
+  list.slice(0,12).forEach(function(x){row("","📍 "+x.name,x.avg/top*100,[fmt.format(x.games),one(x.avg),one(x.loot)])})}
 function renderProfile(s){
-  var k=JSON.stringify([s.total,(s.games||[]).length,s.level.level,s.records,s.treasure.anyFound,cs]);if(k===profKey)return;profKey=k;
+  var k=JSON.stringify([s.total,(s.games||[]).length,s.level.level,s.records,s.treasure.anyFound,(s.games||[]).map(function(g){return g.spot||""}).join("|"),cs]);if(k===profKey)return;profKey=k;
   var days=Object.keys(s.days||{}).filter(function(d){return s.days[d]>0}).sort(),games=s.games||[];
   set($("profAv"),s.level.level);set($("profName"),T6.me);
   set($("profSince"),days.length?T6.since.replace("{d}",new Date(days[0]+"T12:00:00").toLocaleDateString(loc,{day:"numeric",month:"numeric",year:"numeric"})):"");
@@ -1685,6 +1704,7 @@ function renderProfile(s){
   [[s.total,T6.chests],[games.length,T6.games],[days.length,T6.days],[games.length?Math.round(games.reduce(function(a,g){return a+g.n},0)/games.length*10)/10:0,T6.avg]].forEach(function(x){
     var d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");b.textContent=fmt.format(x[0]);sp.textContent=x[1];d.appendChild(b);d.appendChild(sp);N.appendChild(d)});
   recRows($("profRec"),s.records);
+  renderSpots(spotStats(games));
   var R=$("profTr");R.textContent="";
   s.treasure.cats.forEach(function(c){var d=document.createElement("div");if(!c.found)d.className="no";
     var i=document.createElement("span");i.textContent=c.icon;var w=document.createElement("span"),b=document.createElement("b");b.textContent=nm(c)+(c.found?" · "+T6.count.replace("{n}",c.found):"");

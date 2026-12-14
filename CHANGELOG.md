@@ -19,6 +19,9 @@ The app is versioned separately from the Stream Deck plugin. The shared counting
 - **Profile** (new tab): level, chests, games, days played, records, every treasure with how many and when it first dropped, and the season comparison (moved here from History).
 - **Wrapped for any period**: pick a week, a month, a season or a year (or your own dates). Fixed: your own date range showed the newest month instead.
 - **Import games from CSV** (History → ⤓ Import CSV): adds games from our own CSV export or any sheet with a date and a chests column (`;` or `,`). The same games are never added twice, and Undo takes the import back. Data from the old Stream Deck plugin still comes in with Settings → Data → Load data from the Stream Deck plugin, or as a backup file.
+- **End of play**: when you close Fortnite, the app saves the running game and shows how your evening went (chests, games, best game, treasures, time). Settings → General → Summary when you close Fortnite (on by default).
+- **Drop spots** (optional): type where you landed under the game note in the left panel (earlier spots are offered), or later in History ⚙. Profile shows chests and treasures per game for each spot. Leave it empty and nothing changes.
+- **Stream mode** (Settings → Friends leaderboard): the leaderboard shows "Player 2, Player 3…" instead of your friends' names and hides the group code, so you can show it on stream.
 
 ## 1.6.5
 - **New Settings page**: Settings now open as their own page in the main window, like Windows 11 Settings, with a search box and sections on the left (General, Hotkeys, Mini window, Look, Sounds, Tags, Friends leaderboard, Discord and stream, Data and backups, Updates, About). Toggle switches instead of checkboxes, themes picked by their preview. Open them with the **Settings** button in the left panel; the panel no longer has the long fold-out list.

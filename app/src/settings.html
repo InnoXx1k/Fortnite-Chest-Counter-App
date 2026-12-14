@@ -79,7 +79,8 @@ input[type=range]{width:200px;accent-color:var(--acc)}
 <div class="row"><span class="ic" data-i="globe"></span><div class="tx"><b data-t="lang"></b><small data-t="langD"></small></div><div class="ct"><div class="seg" id="langSw"><button data-l="cs">Čeština</button><button data-l="en">English</button></div></div></div></div>
 <div class="grp"><h3 data-t="g_start"></h3>
 <div class="row" id="autoRow"><span class="ic" data-i="power"></span><div class="tx"><b data-t="auto"></b><small data-t="autoD"></small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div>
-<div class="row" id="gameRow"><span class="ic" data-i="pad"></span><div class="tx"><b data-t="openGame"></b><small data-t="openGameTip"></small></div><label class="sw"><input type="checkbox" id="openGame"><i></i></label></div></div>
+<div class="row" id="gameRow"><span class="ic" data-i="pad"></span><div class="tx"><b data-t="openGame"></b><small data-t="openGameTip"></small></div><label class="sw"><input type="checkbox" id="openGame"><i></i></label></div>
+<div class="row" id="endRow"><span class="ic" data-i="check"></span><div class="tx"><b data-t="endPlay"></b><small data-t="endPlayD"></small></div><label class="sw"><input type="checkbox" id="endPlay"><i></i></label></div></div>
 <div class="grp"><h3 data-t="g_notify"></h3>
 <div class="row"><span class="ic" data-i="bell"></span><div class="tx"><b data-t="notify"></b><small data-t="notifyD"></small></div><label class="sw"><input type="checkbox" id="notify"><i></i></label></div></div>
 <div class="grp"><h3 data-t="g_help"></h3>
@@ -124,7 +125,8 @@ input[type=range]{width:200px;accent-color:var(--acc)}
 <section data-s="friends">
 <h1 data-t="s_friends"></h1><p class="sub" data-t="u_friends"></p>
 <div class="grp"><h3 data-t="g_friends"></h3>
-<div class="row"><span class="ic" data-i="trophy"></span><div class="tx"><b data-t="friends"></b><small id="friendsState"></small></div><div class="ct"><button class="b" data-cmd="friendsOpen" data-t="open"></button></div></div></div>
+<div class="row"><span class="ic" data-i="trophy"></span><div class="tx"><b data-t="friends"></b><small id="friendsState"></small></div><div class="ct"><button class="b" data-cmd="friendsOpen" data-t="open"></button></div></div>
+<div class="row"><span class="ic" data-i="video"></span><div class="tx"><b data-t="streamMode"></b><small data-t="streamModeD"></small></div><label class="sw"><input type="checkbox" id="streamMode"><i></i></label></div></div>
 </section>
 
 <section data-s="stream">
@@ -179,7 +181,7 @@ function svg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 var D={
 cs:{back:"Zpět na statistiky",search:"Hledat v nastavení",noHit:"Nic takového v nastavení není.",open:"Otevřít",run:"Spustit",copy:"Zkopírovat",copied:"Zkopírováno ✓",load:"Načíst",add:"Přidat",
 nav:{general:"Obecné",keys:"Klávesy",mini:"Mini okno",look:"Vzhled",sounds:"Zvuky",tags:"Tagy",friends:"Žebříček s kámoši",stream:"Discord a stream",data:"Data a zálohy",updates:"Aktualizace",about:"O aplikaci"},
-s_general:"Obecné",u_general:"Jazyk, spouštění a upozornění",g_lang:"Jazyk",lang:"Jazyk aplikace",langD:"Platí pro celou aplikaci",g_start:"Spouštění",auto:"Spouštět s Windows",autoD:"Appka běží potichu v trayi u hodin",openGame:"Ukázat appku, když spustíš Fortnite",openGameTip:"Jen čte seznam běžících programů (jako Správce úloh), do hry nesahá. Funguje, když appka běží na pozadí.",
+s_general:"Obecné",u_general:"Jazyk, spouštění a upozornění",g_lang:"Jazyk",lang:"Jazyk aplikace",langD:"Platí pro celou aplikaci",g_start:"Spouštění",auto:"Spouštět s Windows",autoD:"Appka běží potichu v trayi u hodin",endPlay:"Shrnutí, když zavřeš Fortnite",endPlayD:"Uloží rozehranou hru a ukáže, jak ses dneska večer vedl. Stejně jako u spouštění jen čte seznam programů.",streamMode:"Režim streamu",streamModeD:"V žebříčku skryje jména kámošů a kód skupiny, ať je můžeš ukázat na streamu",openGame:"Ukázat appku, když spustíš Fortnite",openGameTip:"Jen čte seznam běžících programů (jako Správce úloh), do hry nesahá. Funguje, když appka běží na pozadí.",
 g_notify:"Upozornění",notify:"Upozornění Windows",notifyD:"Rekord, milník, vzácný poklad",g_help:"Pomoc",welcome:"Průvodce nastavením",welcomeD:"Projde jazyk, klávesy, tag a okna",bug:"Nahlásit chybu",bugD:"Přiloží log a verzi, nic dalšího",bugBtn:"Nahlásit…",
 s_keys:"Klávesy",u_keys:"Globální klávesy, které fungují i ve hře",g_hotkeys:"Klávesové zkratky",plus:"Klávesa +1",plusD:"Krátký stisk = +1 chestka, podržení (asi 0,7 s) = uložit hru",minus:"Klávesa −1",minusD:"Vezme poslední chestku zpět",press:"Stiskni klávesy…",none:"Nenastaveno",clear:"Smazat",
 note:"Klikni do pole a stiskni klávesu (volitelně s Ctrl / Alt / Shift). Funguje i když je hra v popředí. Klávesy v levém panelu upravíš tlačítkem ✎.",mac:"Globální klávesy fungují jen ve Windows. Tlačítka v aplikaci fungují všude.",err:"Globální klávesy se nepodařilo spustit. Zkus je nastavit znovu, případně restartuj aplikaci.",
@@ -198,7 +200,7 @@ upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji
 s_about:"O aplikaci",u_about:"Verze, zdrojový kód a podpora",verT:"Verze",ghD:"Zdrojový kód, novinky a hlášení chyb",legal:"Neoficiální fanouškovský projekt, není spojený s Epic Games, Inc."},
 en:{back:"Back to stats",search:"Search settings",noHit:"Nothing like that in the settings.",open:"Open",run:"Start",copy:"Copy",copied:"Copied ✓",load:"Load",add:"Add",
 nav:{general:"General",keys:"Hotkeys",mini:"Mini window",look:"Look",sounds:"Sounds",tags:"Tags",friends:"Friends leaderboard",stream:"Discord and stream",data:"Data and backups",updates:"Updates",about:"About"},
-s_general:"General",u_general:"Language, startup and notifications",g_lang:"Language",lang:"App language",langD:"Applies to the whole app",g_start:"Startup",auto:"Start with Windows",autoD:"The app runs quietly in the tray by the clock",openGame:"Show the app when you start Fortnite",openGameTip:"Only reads the list of running programs (like Task Manager) and never touches the game. Works while the app runs in the background.",
+s_general:"General",u_general:"Language, startup and notifications",g_lang:"Language",lang:"App language",langD:"Applies to the whole app",g_start:"Startup",auto:"Start with Windows",autoD:"The app runs quietly in the tray by the clock",endPlay:"Summary when you close Fortnite",endPlayD:"Saves the running game and shows how your evening went. Like the startup option, it only reads the list of programs.",streamMode:"Stream mode",streamModeD:"Hides your friends' names and the group code in the leaderboard, so you can show it on stream",openGame:"Show the app when you start Fortnite",openGameTip:"Only reads the list of running programs (like Task Manager) and never touches the game. Works while the app runs in the background.",
 g_notify:"Notifications",notify:"Windows notifications",notifyD:"Record, milestone, rare treasure",g_help:"Help",welcome:"Setup guide",welcomeD:"Walks through language, hotkeys, tag and windows",bug:"Report a bug",bugD:"Attaches the log and version, nothing else",bugBtn:"Report…",
 s_keys:"Hotkeys",u_keys:"Global hotkeys that work while you play",g_hotkeys:"Hotkeys",plus:"+1 hotkey",plusD:"Tap = +1 chest, hold (about 0.7 s) = save the game",minus:"−1 hotkey",minusD:"Takes the last chest back",press:"Press keys…",none:"Not set",clear:"Clear",
 note:"Click a field and press a key (optionally with Ctrl / Alt / Shift). Works while your game is focused. Edit the keys in the left panel with ✎.",mac:"Global hotkeys work on Windows only. The buttons in the app work everywhere.",err:"Global hotkeys could not be started. Try setting them again or restart the app.",
@@ -250,6 +252,8 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!recording)
 $("welcomeBtn").addEventListener("click",function(){cc.app("welcome")});
 $("auto").addEventListener("change",function(){cc.app("autostart",this.checked)});
 $("openGame").addEventListener("change",function(){cc.app("openWithGame",this.checked)});
+$("endPlay").addEventListener("change",function(){cc.app("endOfPlay",this.checked)});
+$("streamMode").addEventListener("change",function(){cc.app("streamMode",this.checked)});
 $("notify").addEventListener("change",function(){cc.app("notify",this.checked)});
 $("mini").addEventListener("change",function(){cc.app("mini",this.checked)});
 $("backup").addEventListener("change",function(){cc.app("backup",this.checked)});
@@ -382,6 +386,7 @@ function apply(s){
   else st.classList.add("hide");
   $("auto").checked=!!s.autostart;$("autoRow").classList.toggle("off",!s.canAutostart);
   $("openGame").checked=!!s.openWithGame;$("gameRow").classList.toggle("off",!s.canWatchGame);
+  $("endPlay").checked=!!s.endOfPlay;$("endRow").classList.toggle("off",!s.canWatchGame);$("streamMode").checked=!!s.streamMode;
   $("notify").checked=!!s.notify;
   $("mini").checked=!!s.mini;miniItems(s);
   if(document.activeElement!==$("miniOp")){$("miniOp").value=100-s.miniOpacity;$("miniOpV").textContent=(100-s.miniOpacity)+" %"}

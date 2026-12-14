@@ -43,6 +43,7 @@ main{flex:1;overflow:auto;padding:0 0 14px}
 .timer{display:flex;justify-content:space-between;gap:8px;color:var(--mut2);font-size:12px;margin-top:10px;min-height:18px}
 .timer b{color:var(--mut);font-weight:500}.timer i{font-style:normal;color:var(--mut);font-weight:600}
 .gnote{width:100%;height:30px;margin-top:10px;background:var(--card);color:var(--txt);border:1px solid var(--bd);border-radius:6px;font-size:12px;padding:0 8px}
+.gnote.gspot{margin-top:6px;height:26px;opacity:.8}.gnote.gspot:focus,.gnote.gspot:not(:placeholder-shown){opacity:1}
 .gnote::placeholder,.inp::placeholder{color:var(--mut2)}
 .gnote:focus,.inp:focus{outline:none;border-color:var(--acc)}
 .tl{padding:10px 8px 0}.tl>.sl{padding:4px 8px 0}
@@ -97,6 +98,7 @@ body.collapsed #strip{display:flex}
 <div class="bar"><button class="pm" id="bMinus">−</button><button class="pm" id="bPlus">+</button><button class="save" id="bSave"></button></div>
 <div class="timer" id="timer"></div>
 <input class="gnote" id="gnote" maxlength="60">
+<input class="gnote gspot" id="gspot" maxlength="30" list="spotList"><datalist id="spotList"></datalist>
 </div>
 <div class="tl"><div class="sl" id="t-tr"></div>
 <div id="grid"></div></div>
@@ -113,7 +115,7 @@ playing:"Hraju",game:"Aktuální hra",trs:"Poklady",today:"dnes",total:"celkem",
 hintEdit:"Přetažením změníš pořadí, dole vybereš, co klávesa dělá, ✕ ji odebere.",
 counter:"Počítadlo chestek",save:"Uložit hru",tPlus:"+1 chestka",tMinus:"−1 chestka",tSave:"Uloží aktuální hru do historie a začne novou",compact:"Kompaktní režim: jen klávesy, bez statistik (klikni znovu pro návrat)",
 upReady:"Verze {v} je stažená.",upBtn:"Restartovat a aktualizovat",upAvail:"Je dostupná nová verze {v}.",upDl:"Stáhnout a aktualizovat",upGet:"Stáhnout z GitHubu",tipC:"Levé kliknutí = +1 chestka · pravé = −1 · podržení levého = uložit hru a začít novou",tipT:"Levé kliknutí = poklad padl · pravé = vzít poslední zpět",
-collapse:"Skrýt panel",expand:"Zobrazit panel",idle:"Hra neběží",perMin:"/min",gnote:"Poznámka k této hře (duo s Pepou…)",profTip:"Co zrovna hraješ: uložená hra dostane tenhle tag. Statistiky jsou společné. Tag hry změníš v Historii (🎁 u hry)."
+collapse:"Skrýt panel",expand:"Zobrazit panel",idle:"Hra neběží",perMin:"/min",gnote:"Poznámka k této hře (duo s Pepou…)",gspot:"📍 Kde jsi seskočil (nepovinné)",profTip:"Co zrovna hraješ: uložená hra dostane tenhle tag. Statistiky jsou společné. Tag hry změníš v Historii (🎁 u hry)."
 },
 en:{edit:"Edit",done:"Done",set:"Settings",clear:"Clear",
 friends:"Friends leaderboard",friendsOn:"on",
@@ -121,7 +123,7 @@ playing:"Playing",game:"Current game",trs:"Treasures",today:"today",total:"total
 hintEdit:"Drag to reorder, pick what a key does below it, ✕ removes it.",
 counter:"Chest counter",save:"Save game",tPlus:"+1 chest",tMinus:"−1 chest",tSave:"Saves the current game to the history and starts a new one",compact:"Compact mode: keys only, no stats (click again to go back)",
 upReady:"Version {v} is downloaded.",upBtn:"Restart and update",upAvail:"A new version {v} is available.",upDl:"Download and update",upGet:"Download from GitHub",tipC:"Left click = +1 chest · right click = −1 · hold left click = save the game and start a new one",tipT:"Left click = treasure dropped · right click = take the last one back",
-collapse:"Hide panel",expand:"Show panel",idle:"No game running",perMin:"/min",gnote:"Note for this game (duo with Pepa…)",profTip:"What you're playing: a saved game gets this tag. Stats are shared. Change a game's tag under History (🎁 next to the game)."
+collapse:"Hide panel",expand:"Show panel",idle:"No game running",perMin:"/min",gnote:"Note for this game (duo with Pepa…)",gspot:"📍 Where you landed (optional)",profTip:"What you're playing: a saved game gets this tag. Stats are shared. Change a game's tag under History (🎁 next to the game)."
 }};
 var lang="en",T=D.en,keys=[],treasures=[],imgs={},editing=false,lastS=null;
 function $(id){return document.getElementById(id)}
@@ -246,6 +248,8 @@ $("prof").addEventListener("change",function(){cc.app("profile",this.value)});
 var noteT=null;$("gnote").addEventListener("input",function(){var v=this.value;clearTimeout(noteT);noteT=setTimeout(function(){cc.app("note",v)},500)});
 $("gnote").addEventListener("keydown",function(e){if(e.key==="Enter")this.blur()});
 $("gnote").addEventListener("blur",function(){clearTimeout(noteT);cc.app("note",this.value)});
+$("gspot").addEventListener("keydown",function(e){if(e.key==="Enter")this.blur()});
+$("gspot").addEventListener("change",function(){cc.app("spot",this.value)});
 $("friendsBtn").addEventListener("click",function(){cc.app("friendsOpen")});
 $("setBtn").addEventListener("click",function(){cc.app("settings",true)});
 function texts(){
@@ -253,7 +257,7 @@ function texts(){
   $("t-friends").textContent=T.friends;$("updBtn").textContent=T.upBtn;
   $("bSave").textContent=T.save;$("bSave").title=T.tSave;$("bPlus").title=T.tPlus;$("bMinus").title=T.tMinus;$("compactBtn").title=T.compact;
   $("colBtn").title=T.collapse;$("expBtn").title=T.expand;$("sPlus").title=T.tPlus;$("sMinus").title=T.tMinus;$("sSave").title=T.tSave;
-  $("gnote").placeholder=T.gnote;
+  $("gnote").placeholder=T.gnote;$("gspot").placeholder=T.gspot;
   $("prof").title=T.profTip;$("t-playing").textContent=T.playing;$("t-game").textContent=T.game;$("t-tr").textContent=T.trs;$("t-today").textContent=T.today;$("t-total").textContent=T.total;$("ctr").title=T.tipC;
   if(lastS){appSettings(lastS);uiKey="";extra(lastS)}
 }
@@ -301,6 +305,8 @@ function apply(s){
   appSettings(s);
   extra(s);
   if(document.activeElement!==$("gnote"))$("gnote").value=s.gameNote||"";
+  if(document.activeElement!==$("gspot"))$("gspot").value=s.gameSpot||"";
+  var sl=$("spotList"),sk=(s.spots||[]).join("|");if(sl.dataset.k!==sk){sl.dataset.k=sk;sl.textContent="";(s.spots||[]).forEach(function(x){var o=document.createElement("option");o.value=x;sl.appendChild(o)})}
   $("gN").textContent=fmtN(s.game);$("gToday").textContent=fmtN(s.today);$("gTotal").textContent=fmtN(s.total);
   cats={};(s.cats||[]).forEach(function(c){cats[c.id]=c});gDrops=s.gameDrops||{};
   rows();
