@@ -84,6 +84,7 @@ export function treasureView(data, now = Date.now()) {
     return {
       id: c.id, cs: c.cs, en: c.en, items: c.items, token: !!c.token, odds, color: c.color, icon: c.icon, rare: !!c.rare, scs: c.scs, sen: c.sen,
       found: mine.length,
+      first: mine.length ? Math.min(...mine.map((x) => x.t)) : null,
       full: c.items > 0 && mine.length >= c.items,
       ...luck(odds, mine.map((x) => x.chest), data.total),
       expected: odds ? data.total / odds : null,

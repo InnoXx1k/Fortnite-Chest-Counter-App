@@ -605,6 +605,30 @@ export class Store {
     return { game: { ...g }, treasures };
   }
 
+  /**
+   * Adds games from a CSV import ({ t, n, d? }, see csvimport.js). A game with the same time and chests as
+   * a saved one is skipped, so importing the same file twice adds nothing. Undo takes the import back.
+   * Returns how many games were added.
+   */
+  importGames(list) {
+    const have = new Set(this.games.map((g) => `${Math.floor(g.t / 60000)}:${g.n}`));
+    const add = (list || []).filter((g) => Number(g?.t) > 0 && Number.isInteger(g.n) && g.n > 0 && g.n <= MAX && !have.has(`${Math.floor(g.t / 60000)}:${g.n}`));
+    if (!add.length) return 0;
+    this._keepUndo("import");
+    for (const g0 of add) {
+      let t = Number(g0.t);
+      while (this.games.some((x) => x.t === t)) t++;
+      const g = { t, n: g0.n };
+      if (g0.d > 0 && g0.d < 86400000) g.d = Math.floor(g0.d);
+      this.games.push(g);
+      this._shiftDay(t, g.n);
+    }
+    this.games.sort((a, b) => a.t - b.t);
+    if (this.games.length > MAX_GAMES) this.games.splice(0, this.games.length - MAX_GAMES);
+    this._changed({ undo: true });
+    return add.length;
+  }
+
   /** Puts a game from takeGame() into this data: its chests count for its day and the total, its treasures come along. */
   putGame(p) {
     const g0 = p?.game;

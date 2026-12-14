@@ -6,15 +6,19 @@ const isKey = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k);
 const keyDate = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const addDays = (k, n) => { const d = keyDate(k); d.setDate(d.getDate() + n); return dayKey(d); };
 
-/** Months (YYYY-MM) and years that have any chests, newest first. */
+/** Monday ("YYYY-MM-DD") of the week a day key is in. */
+export function weekStart(k) { const d = keyDate(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d); }
+
+/** Weeks (Monday "WYYYY-MM-DD", newest 8), months (YYYY-MM) and years that have any chests, newest first. */
 export function wrappedPeriods(data) {
-  const months = new Set(), years = new Set();
-  for (const [k, v] of Object.entries(data.days || {})) if (isKey(k) && v > 0) { months.add(k.slice(0, 7)); years.add(k.slice(0, 4)); }
-  return { months: [...months].sort().reverse(), years: [...years].sort().reverse() };
+  const weeks = new Set(), months = new Set(), years = new Set();
+  for (const [k, v] of Object.entries(data.days || {})) if (isKey(k) && v > 0) { weeks.add("W" + weekStart(k)); months.add(k.slice(0, 7)); years.add(k.slice(0, 4)); }
+  return { weeks: [...weeks].sort().reverse().slice(0, 8), months: [...months].sort().reverse(), years: [...years].sort().reverse() };
 }
 
-/** Day range for "2026-12" (a month), "2026" (a year) or from/to keys. */
+/** Day range for "W2026-12-07" (a week from that Monday), "2026-12" (a month), "2026" (a year) or from/to keys. */
 export function periodRange(p, from, to) {
+  if (/^W\d{4}-\d{2}-\d{2}$/.test(p || "")) { const f = weekStart(p.slice(1)); return { from: f, to: addDays(f, 6) }; }
   if (/^\d{4}-\d{2}$/.test(p || "")) {
     const [y, m] = p.split("-").map(Number);
     return { from: `${p}-01`, to: dayKey(new Date(y, m, 0)) };
