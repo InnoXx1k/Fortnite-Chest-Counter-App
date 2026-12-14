@@ -3,9 +3,11 @@
 //   - Anonymous sign-in: no e-mail, no password. The account is just a random id kept in app.json.
 //   - Firestore: groups/{code} and groups/{code}/members/{uid}. Access is checked by firebase/firestore.rules.
 // What is sent: the nickname the player types and the numbers from friendStats() below. Nothing else.
+// 1.7 adds small weekly numbers for the challenges (see weekStats) and the badges won; still no single games or notes.
 import { dayKey, weekStart, weekDays } from "./time.js";
 import { records } from "./records.js";
-import { levelFor } from "./rewards.js";
+import { levelFor, TREASURES } from "./rewards.js";
+import { weekChallenges, lastWeek, duelResult, party, badgesWon } from "./challenges.js";
 
 export const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1: easy to read out loud
 export const MAX_GROUPS = 5;
@@ -13,6 +15,12 @@ export const PROTOCOL = 1;
 /** The same limits as firestore.rules: the numbers are clamped to them, so a write is never refused for them. */
 export const LIMITS = { total: 999999, today: 2000, week: 10000, games: 100000, best: 300, bestDay: 2000, tokens: 100, treasures: 1000, level: 1000 };
 const STAT_KEYS = ["total", "today", "week", "games", "best", "bestDay", "tokens", "treasures", "level"];
+/** Limits of the 1.7 fields (also in firestore.rules). TIME_MAX: a time in ms up to the year 2100. */
+export const TIME_MAX = 4102444800000;
+export const TREASURE_IDS = TREASURES.map((c) => c.id);
+export const BADGES = ["winner", "first100", "gizmo", "weekend", "duel"];
+const SESSION_GAP = 30 * 60000;
+const DAY = 86400000;
 
 export function cleanName(s, max = 20) {
   return String(s ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim().slice(0, max).trim();
@@ -56,17 +64,91 @@ export function friendStats(store, name, now = new Date()) {
   s.today = Math.min(s.today, s.week);
   s.best = Math.min(s.best, s.total);
   s.bestDay = Math.min(s.bestDay, s.total);
+  const t = store.treasures || [];
+  s.tr = byId(countBy(t));
+  const wk = weekStats(store, weekStart(now), now);
+  s.wkd = weekDays(now).map((k) => int(days[k], LIMITS.today));
+  s.wb = wk.best; s.we = wk.weekend; s.w100 = wk.w100; s.wtr = byId(wk.tr); s.wf = byId(wk.first);
+  const prev = new Date(weekStart(now).getTime() - 3 * DAY);
+  const pw = weekStats(store, weekStart(prev), weekStart(now).getTime() - 1);
+  s.pw = { wk: dayKey(weekStart(prev)), week: int(weekDays(prev).reduce((a, k) => a + (Number(days[k]) || 0), 0), LIMITS.week), w100: pw.w100, gz: pw.first.gizmo || 0, we: pw.weekend, d: weekDays(prev).map((k) => int(days[k], LIMITS.today)) };
+  s.play = int(store.game, LIMITS.best);
+  s.sess = int(sessionChests(store.games || [], s.play, now.getTime()), LIMITS.today);
   return s;
+}
+
+/** { id: n } -> [n per treasure, in TREASURE_IDS order] (lists keep the database rules short). */
+const byId = (m) => TREASURE_IDS.map((id) => m[id] || 0);
+/** [n per treasure] -> { id: n } (only ids above 0). */
+const fromIds = (l, max, ids = TREASURE_IDS) => (Array.isArray(l) ? Object.fromEntries(ids.map((id, i) => [id, int(l[i], max)]).filter(([, v]) => v > 0)) : {});
+
+/** { id: count } of a treasure list, only ids that occur. */
+function countBy(list) {
+  const m = {};
+  for (const x of list) if (TREASURE_IDS.includes(x.id)) m[x.id] = Math.min(LIMITS.treasures, (m[x.id] || 0) + 1);
+  return m;
+}
+
+/**
+ * One week's numbers for the challenges, from saved games and treasures between from (Monday 00:00) and to:
+ * best game, best weekend game, when the week's saved games reached 100 chests (0 = not yet), treasures and
+ * when each first dropped. Times are ms.
+ */
+export function weekStats(store, from, to) {
+  const a = from.getTime(), b = Number(to);
+  const games = (store.games || []).filter((g) => g.t >= a && g.t <= b).sort((x, y) => x.t - y.t);
+  let sum = 0, w100 = 0, best = 0, weekend = 0;
+  for (const g of games) {
+    const n = int(g.n, LIMITS.best);
+    best = Math.max(best, n);
+    const d = new Date(g.t).getDay();
+    if (d === 0 || d === 6) weekend = Math.max(weekend, n);
+    sum += g.n;
+    if (!w100 && sum >= 100) w100 = Math.min(g.t, TIME_MAX);
+  }
+  const tr = (store.treasures || []).filter((x) => x.t >= a && x.t <= b);
+  const first = {};
+  for (const x of tr) if (TREASURE_IDS.includes(x.id) && (!first[x.id] || x.t < first[x.id])) first[x.id] = Math.min(x.t, TIME_MAX);
+  return { best, weekend, w100, tr: countBy(tr), first };
+}
+
+/** Chests of the evening being played: the running game plus saved games less than 30 min apart, back from now. */
+export function sessionChests(games, running, now) {
+  let sum = running, edge = now;
+  for (let i = games.length - 1; i >= 0; i--) {
+    if (edge - games[i].t > SESSION_GAP) break;
+    sum += games[i].n;
+    edge = games[i].t - (games[i].d || 0);
+  }
+  return sum;
 }
 
 /** A member as the leaderboard shows it: today / this week only count when they are from today / this week. */
 export function boardRow(m, now = new Date()) {
   const fresh = m.day === dayKey(now);
   const freshWk = m.wk === dayKey(weekStart(now));
-  const row = { uid: m.uid, name: m.name, updated: m.updated || 0 };
+  const row = { uid: m.uid, name: m.name, updated: m.updated || 0, wk: m.wk || "" };
   for (const k of STAT_KEYS) row[k] = Number(m[k]) || 0;
   if (!fresh) row.today = 0;
   if (!freshWk) row.week = 0;
+  // 1.7 fields (members still on 1.6 have none of them)
+  const map = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+  row.tr = fromIds(m.tr, LIMITS.treasures); row.bdg = fromIds(m.bdg, LIMITS.treasures, BADGES);
+  const list7 = (l) => [0, 1, 2, 3, 4, 5, 6].map((i) => int(Array.isArray(l) ? l[i] : 0, LIMITS.today));
+  row.wkd = freshWk ? list7(m.wkd) : list7(null);
+  row.wb = freshWk ? Number(m.wb) || 0 : 0;
+  row.we = freshWk ? Number(m.we) || 0 : 0;
+  row.w100 = freshWk ? Number(m.w100) || 0 : 0;
+  row.wtr = freshWk ? fromIds(m.wtr, LIMITS.treasures) : {};
+  row.wf = freshWk ? fromIds(m.wf, TIME_MAX) : {};
+  // last week: their "previous week" numbers, or, when they haven't played since, what was then their current week
+  const lw = dayKey(weekStart(new Date(weekStart(now).getTime() - 3 * DAY)));
+  const pw = map(m.pw);
+  row.last = m.wk === lw ? { week: Number(m.week) || 0, w100: Number(m.w100) || 0, gz: fromIds(m.wf, TIME_MAX).gizmo || 0, we: Number(m.we) || 0, d: list7(m.wkd) }
+    : pw.wk === lw ? { week: Number(pw.week) || 0, w100: Number(pw.w100) || 0, gz: Number(pw.gz) || 0, we: Number(pw.we) || 0, d: list7(pw.d) }
+    : null;
+  // playing now: their numbers changed in the last 20 minutes and a game or an evening is going on
+  row.live = fresh && now.getTime() - row.updated < 20 * 60000 && (Number(m.play) > 0 || Number(m.sess) > 0) ? Number(m.sess) || 0 : -1;
   return row;
 }
 
@@ -77,24 +159,29 @@ export function rank(rows, by) {
 
 // ---------- Firestore REST values ----------
 
+const toValue = (v) =>
+  typeof v === "number" ? { integerValue: String(Math.trunc(v)) }
+  : typeof v === "boolean" ? { booleanValue: v }
+  : Array.isArray(v) ? { arrayValue: { values: v.map(toValue) } }
+  : v && typeof v === "object" ? { mapValue: { fields: toFields(v) } }
+  : { stringValue: String(v) };
+const fromValue = (v) =>
+  "integerValue" in v ? Number(v.integerValue)
+  : "doubleValue" in v ? Number(v.doubleValue)
+  : "stringValue" in v ? v.stringValue
+  : "booleanValue" in v ? v.booleanValue
+  : "timestampValue" in v ? Date.parse(v.timestampValue) || 0
+  : "arrayValue" in v ? (v.arrayValue.values || []).map(fromValue)
+  : "mapValue" in v ? fromFields(v.mapValue.fields)
+  : null;
 export function toFields(obj) {
   const f = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (typeof v === "number") f[k] = { integerValue: String(Math.trunc(v)) };
-    else if (typeof v === "boolean") f[k] = { booleanValue: v };
-    else f[k] = { stringValue: String(v) };
-  }
+  for (const [k, v] of Object.entries(obj)) f[k] = toValue(v);
   return f;
 }
 export function fromFields(fields = {}) {
   const o = {};
-  for (const [k, v] of Object.entries(fields)) {
-    if ("integerValue" in v) o[k] = Number(v.integerValue);
-    else if ("doubleValue" in v) o[k] = Number(v.doubleValue);
-    else if ("stringValue" in v) o[k] = v.stringValue;
-    else if ("booleanValue" in v) o[k] = v.booleanValue;
-    else if ("timestampValue" in v) o[k] = Date.parse(v.timestampValue) || 0;
-  }
+  for (const [k, v] of Object.entries(fields)) o[k] = fromValue(v);
   return o;
 }
 
@@ -267,6 +354,28 @@ export class FriendsApi {
   renameGroup(code, name) {
     return this._commit([{ update: { name: this._name(`groups/${code}`), fields: toFields({ name }) }, updateMask: { fieldPaths: ["name"] }, currentDocument: { exists: true } }]);
   }
+
+  /** The group's duels: [{ id, type, a, b, day, created }]. */
+  async challenges(code) {
+    const j = await this._req("GET", `/groups/${code}/challenges?pageSize=100`);
+    return (j.documents || []).map((d) => ({ id: d.name.split("/").pop(), ...fromFields(d.fields) }));
+  }
+
+  /** We challenge member b to a duel on day (YYYY-MM-DD). Returns its id. */
+  async createDuel(code, b, day) {
+    await this._auth();
+    const id = newCode() + newCode();
+    await this._commit([{
+      update: { name: this._name(`groups/${code}/challenges/${id}`), fields: toFields({ type: "duel", a: this.uid, b, day }) },
+      updateTransforms: [{ fieldPath: "created", setToServerValue: "REQUEST_TIME" }],
+      currentDocument: { exists: false },
+    }]);
+    return id;
+  }
+
+  removeChallenge(code, id) {
+    return this._commit([{ delete: this._name(`groups/${code}/challenges/${id}`) }]);
+  }
 }
 
 /**
@@ -275,8 +384,10 @@ export class FriendsApi {
  * conf: { name, session, groups: [{ code, name, owner }], active }
  */
 export class FriendsHub {
-  constructor({ cfg, conf, save, stats, log, onState, fetch, session, onSession, pushMs = 20000, refreshMs = 60000 }) {
+  constructor({ cfg, conf, save, stats, log, onState, notify, fetch, session, onSession, pushMs = 20000, refreshMs = 60000, now = () => new Date() }) {
     this.conf = conf;
+    this.notify = notify || (() => {}); // ({ kind: "winner", group, names, n }) once per group and week
+    this.now = now;
     this.save = save || (() => {});
     this.stats = stats; // (name) => friendStats(...)
     this.log = log || { warn() {}, info() {} };
@@ -307,6 +418,9 @@ export class FriendsHub {
       .filter((g, i, a) => g.code && a.findIndex((x) => x.code === g.code) === i)
       .slice(0, MAX_GROUPS);
     if (!c.groups.some((g) => g.code === c.active)) c.active = c.groups[0]?.code || "";
+    // badges won (counts) and the keys of wins already counted or announced
+    const b = c.badges && typeof c.badges === "object" ? c.badges : {};
+    c.badges = { n: Object.fromEntries(BADGES.map((id) => [id, int(b.n?.[id], LIMITS.treasures)]).filter(([, v]) => v > 0)), got: (Array.isArray(b.got) ? b.got : []).filter((k) => typeof k === "string").slice(-200) };
   }
 
   get on() {
@@ -323,6 +437,7 @@ export class FriendsHub {
       active: this.conf.active,
       max: MAX_GROUPS,
       board: b,
+      badges: this.conf.badges.n,
       busy: this.busy,
       error: this.error,
       notice: this.notice,
@@ -352,7 +467,7 @@ export class FriendsHub {
   }
 
   _mine() {
-    return this.stats(this.conf.name);
+    return { ...this.stats(this.conf.name), bdg: BADGES.map((id) => this.conf.badges.n[id] || 0) };
   }
 
   setName(name) {
@@ -454,14 +569,15 @@ export class FriendsHub {
     const code = this.conf.active;
     if (!code || !this.api.ready || this.stopped) { this._emit(); return; }
     try {
-      const [list, g] = await Promise.all([this.api.members(code), this.api.getGroup(code).catch((e) => (e.kind === "notFound" ? null : Promise.reject(e)))]);
+      const [list, g, duels] = await Promise.all([this.api.members(code), this.api.getGroup(code).catch((e) => (e.kind === "notFound" ? null : Promise.reject(e))), this.api.challenges(code)]);
       if (!g) throw new FriendsError("notFound", "group deleted");
       const grp = this.conf.groups.find((x) => x.code === code);
       if (grp && g) {
         const n = cleanName(g.name, 30);
         if ((n && n !== grp.name) || (g.owner && g.owner !== grp.owner)) { grp.name = n || grp.name; grp.owner = g.owner || grp.owner; this.save(); }
       }
-      this.board = { code, at: Date.now(), rows: list.map((m) => boardRow(m)) };
+      const now = this.now(), rows = list.map((m) => boardRow(m, now));
+      this.board = { code, at: Date.now(), rows, challenges: this._challenges(code, rows, duels, now) };
       if (this.error === "offline") this.error = "";
     } catch (e) {
       // removed from the group by its owner (the group is there, but we can't read it), or the group is gone
@@ -477,6 +593,56 @@ export class FriendsHub {
     } finally {
       this._emit();
     }
+  }
+
+  /** Challenges of the open group for the page, plus badges won and last week's winner announced (once each). */
+  _challenges(code, rows, duels, now) {
+    const list = duels.filter((d) => d.type === "duel").map((d) => ({ id: d.id, a: d.a, b: d.b, day: d.day, ...duelResult(d, rows, now) }));
+    const me = this.api.uid, got = this.conf.badges.got;
+    let changed = false;
+    for (const w of badgesWon(rows, list, me, code, now)) {
+      if (got.includes(w.key)) continue;
+      got.push(w.key);
+      this.conf.badges.n[w.id] = Math.min(LIMITS.treasures, (this.conf.badges.n[w.id] || 0) + 1);
+      changed = true;
+    }
+    const last = lastWeek(rows);
+    const seen = `${code}:seen:${dayKey(weekStart(now))}`;
+    if (last.winner.uids.length && !got.includes(seen)) {
+      got.push(seen);
+      changed = true;
+      const g = this.conf.groups.find((x) => x.code === code);
+      this.notify({ kind: "winner", group: g?.name || showCode(code), names: rows.filter((r) => last.winner.uids.includes(r.uid)).map((r) => r.name), n: last.winner.v, me: last.winner.uids.includes(me) });
+    }
+    if (changed) {
+      this.conf.badges.got = got.slice(-200);
+      this.save();
+      this.lastSent = "";
+      this.changed();
+    }
+    // duels that can't be counted any more are removed by one of the two players
+    for (const d of list) if (d.old && (d.a === me || d.b === me)) this.api.removeChallenge(code, d.id).catch((e) => this.log.warn(`friends duel cleanup: ${e?.message || e}`));
+    return { week: weekChallenges(rows), last, duels: list.filter((d) => !d.old), party: party(rows) };
+  }
+
+  /** Challenge a member of the open group to a duel today. */
+  duel(uid) {
+    const code = this.conf.active;
+    if (!code || !uid || uid === this.api.uid || !this.board?.rows.some((r) => r.uid === uid)) return Promise.resolve(false);
+    return this._do("duel", async () => {
+      await this.api.createDuel(code, uid, dayKey(this.now()));
+      await this.refresh();
+    });
+  }
+
+  /** Call off a duel (either player, or the group's owner). */
+  cancelDuel(id) {
+    const code = this.conf.active;
+    if (!code || !/^[A-Z2-9]{16}$/.test(String(id))) return Promise.resolve(false);
+    return this._do("duel", async () => {
+      await this.api.removeChallenge(code, id);
+      await this.refresh();
+    });
   }
 
   /** True only when we surely are no longer in the group (never because of a network or rules problem). */

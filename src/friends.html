@@ -81,7 +81,28 @@ p{margin:0 0 12px;color:var(--mut)}
 .foot .sp{flex:1;min-width:240px}
 .set{margin-top:22px;padding-top:16px;border-top:1px solid var(--sep);display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .set .row{display:flex;gap:8px}
-@media (max-width:760px){.grid2,.set{grid-template-columns:1fr}}
+.banner{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));font-size:13px}
+.banner.live{background:color-mix(in srgb,#3fb950 10%,var(--card));border-color:color-mix(in srgb,#3fb950 35%,var(--line))}
+.banner b{font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:#3fb950;flex:none;box-shadow:0 0 0 3px #3fb95033}
+.crown{flex:none}
+.who .n .nm{cursor:pointer;overflow:hidden;text-overflow:ellipsis}.who .n .nm:hover{text-decoration:underline}
+.h3{margin:22px 0 8px;font-size:14px;font-weight:600}
+.chal{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.chal .card{padding:12px 14px;min-width:0}.chal .k{font-size:12px;color:var(--mut)}.chal .w{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chal .s{font-size:12px;color:var(--mut2)}
+.duels{display:flex;flex-direction:column;gap:6px}
+.duel{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.duel .vs{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.duel .sc{font-weight:600}
+.duel .x{width:auto;padding:0 8px}
+.duelNew{display:flex;gap:8px;align-items:center;margin-top:8px}
+.duelNew select{height:32px;background:var(--field);color:var(--txt);border:1px solid var(--bd);border-radius:6px;padding:0 8px;font:inherit}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:20}.modal.on{display:flex}
+.mbox{width:min(520px,92vw);max-height:88vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px}
+.mbox .hd{display:flex;align-items:center;gap:12px}.mbox .av{width:44px;height:44px;border-radius:50%;background:var(--acc);color:var(--accTxt);display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.mbox h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.pn div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.pn b{display:block;font-size:17px}.pn span{font-size:12px;color:var(--mut)}
+.pl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pl span{padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px}
+@media (max-width:760px){.grid2,.set{grid-template-columns:1fr}.chal{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -119,7 +140,14 @@ p{margin:0 0 12px;color:var(--mut)}
 </div>
 <div class="msg" id="bMsg"></div>
 <div class="seg" id="seg"></div>
+<div class="banner" id="winBox" style="display:none"><span class="crown">👑</span><span id="winTxt"></span></div>
+<div class="banner live" id="partyBox" style="display:none"><span class="dot"></span><span id="partyTxt"></span></div>
 <div class="list" id="list"></div>
+<div class="h3" id="t-chal"></div>
+<div class="chal" id="chal"></div>
+<div class="h3" id="t-duels"></div>
+<div class="duels" id="duels"></div>
+<div class="duelNew"><select id="duelWho"></select><button class="btn" id="duelGo"></button><span class="sub" id="t-duelHelp"></span></div>
 <div class="set">
 <div><div class="lbl" id="t-nick2"></div><div class="row"><input class="inp" id="nick2" maxlength="20" spellcheck="false"><button class="btn" id="nickSave"></button></div></div>
 <div id="renameBox"><div class="lbl" id="t-rename"></div><div class="row"><input class="inp" id="gRename" maxlength="30" spellcheck="false"><button class="btn" id="renameSave"></button></div></div>
@@ -128,12 +156,24 @@ p{margin:0 0 12px;color:var(--mut)}
 </section>
 
 </main>
+<div class="modal" id="pModal"><div class="mbox" role="dialog" aria-modal="true">
+<div class="hd"><div class="av" id="pAv"></div><h2 id="pName"></h2><button class="btn ghost" id="pClose">✕</button></div>
+<div class="pn" id="pNums"></div>
+<div class="h3" id="t-pTr"></div><div class="pl" id="pTr"></div>
+<div class="h3" id="t-pBdg"></div><div class="pl" id="pBdg"></div>
+</div></div>
 <script>
 (function(){
 var D={
-cs:{title:"Žebříček s kámoši",toStats:"← Statistiky",sh:"Porovnávej chestky s kámoši",sp:"Vytvoř skupinu a pošli kámošům kód, nebo se připoj kódem, který ti poslali. Funguje v aplikaci Chest Counter i ve Stream Deck pluginu, jen s lidmi, kteří znají kód.",
+cs:{chal:"Výzvy tohoto týdne",duels:"Duely",duelGo:"⚔ Vyzvat na duel dnes",duelHelp:"Kdo dneska otevře víc chestek, vyhraje.",duelNone:"Zatím žádný duel.",today:"dnes",vs:"vs",
+c100:"První na 100 chestek",cGiz:"Lov na Gizmo",cWkd:"Nejlepší hra víkendu",cGoal:"Společný cíl",nobody:"Zatím nikdo",leads:"vede {n}",wkdWait:"sobota a neděle",chests:"chestek",
+win:"Vítěz minulého týdne: <b>{n}</b> ({c} chestek)",winMe:"Minulý týden jsi vyhrál ty ({c} chestek)! 👏",party:"Právě hraje {n} · dnes večer spolu <b>{c}</b> chestek",live:"hraje teď",
+pTr:"Poklady",pBdg:"Odznaky",pNone:"zatím žádné",pTotal:"chestek celkem",pGames:"her",pBest:"nejlepší hra",pDay:"nejlepší den",pWeek:"tento týden",pLvl:"level",
+bdg:{winner:"👑 Vítěz týdne",first100:"🏁 První na 100",gizmo:"🔺 Lovec Gizma",weekend:"🎉 Král víkendu",duel:"⚔ Vyhraný duel"},
+tr:{gold:"👑 Zlatý outfit",shop:"🪙 Token",vehicle:"🚗 Vozidlo",pickaxe:"⛏️ Krumpáč",jam:"🎵 Jam Track",loading:"🖼️ Loading screen",gizmo:"🔺 Gizmo"},
+title:"Žebříček s kámoši",toStats:"← Statistiky",sh:"Porovnávej chestky s kámoši",sp:"Vytvoř skupinu a pošli kámošům kód, nebo se připoj kódem, který ti poslali. Funguje v aplikaci Chest Counter i ve Stream Deck pluginu, jen s lidmi, kteří znají kód.",
 nick:"Tvoje přezdívka (uvidí ji jen lidi ve skupině)",nickPh:"např. Alex",
-privacy:"<b>Co se sdílí:</b> přezdívka a součty: chestky celkem, dnes a tento týden, počet her, nejlepší hra a den, tokeny, poklady a level. Jednotlivé hry, poznámky, časy ani nic jiného z počítače neodchází. Dokud se nepřidáš do skupiny, nesdílí se nic. Bez e-mailu a hesla.",privLink:"Zásady ochrany soukromí",
+privacy:"<b>Co se sdílí:</b> přezdívka a součty: chestky celkem, dnes a tento týden, počet her, nejlepší hra a den, tokeny, poklady (kolik kterých) a level. Kvůli výzvám ještě za tento a minulý týden: chestky po dnech, nejlepší hra (i o víkendu), kdy jsi dal 100 chestek a kdy ti poprvé padl který poklad, jestli zrovna hraješ a kolik chestek máš dnes večer, a tvoje odznaky. Jednotlivé hry, poznámky, drop spoty ani nic jiného z počítače neodchází. Dokud se nepřidáš do skupiny, nesdílí se nic. Bez e-mailu a hesla.",privLink:"Zásady ochrany soukromí",
 newH:"Nová skupina",newP:"Dostaneš kód, který pošleš kámošům.",gNamePh:"Název, třeba Squad",create:"Vytvořit",
 joinH:"Připojit se ke skupině",joinP:"Zadej kód od kámoše (8 znaků).",codePh:"ABCD-2345",join:"Připojit",back:"Zpět na žebříček",add:"+ Skupina",
 code:"Kód",copy:"Kopírovat",copied:"Zkopírováno",refresh:"Obnovit",members:function(n){return n===1?"1 člen":n>1&&n<5?n+" členové":n+" členů"},updated:"aktualizováno ",
@@ -147,9 +187,15 @@ ago:function(ms){var m=Math.round(ms/60000);if(m<1)return "právě teď";if(m<60
 busy:{create:"Vytvářím skupinu…",join:"Připojuji…",leave:"Odcházím ze skupiny…",kick:"Odebírám…",rename:"Ukládám…"},
 err:{offline:"Nepodařilo se spojit se serverem (jsi online?). Zkusím to znovu.",notFound:"Skupina s tímhle kódem neexistuje. Zkontroluj ho.",badCode:"Kód má 8 znaků, třeba ABCD-2345.",denied:"Server požadavek odmítl. Zkus to za chvíli znovu.",config:"Žebříčky nejsou v téhle verzi nastavené.",auth:"Přihlášení k serveru se nepovedlo. Zkus to za chvíli znovu.",exists:"Zkus to prosím znovu.",other:"Něco se pokazilo, zkus to znovu."},
 removed:"Vlastník skupiny tě z ní odebral.",needNick:"Nejdřív napiš přezdívku.",needGroup:"Napiš název skupiny.",max:"Můžeš být nejvýš v 5 skupinách."},
-en:{title:"Friends leaderboard",toStats:"← Stats",sh:"Compare chests with your friends",sp:"Create a group and send your friends the code, or join with a code they sent you. It works in the Chest Counter app and the Stream Deck plugin, only with people who know the code.",
+en:{chal:"This week's challenges",duels:"Duels",duelGo:"⚔ Duel today",duelHelp:"Whoever opens more chests today wins.",duelNone:"No duels yet.",today:"today",vs:"vs",
+c100:"First to 100 chests",cGiz:"Gizmo hunt",cWkd:"Best game of the weekend",cGoal:"Group goal",nobody:"Nobody yet",leads:"{n} leads",wkdWait:"Saturday and Sunday",chests:"chests",
+win:"Last week's winner: <b>{n}</b> ({c} chests)",winMe:"You won last week ({c} chests)! 👏",party:"{n} playing now · <b>{c}</b> chests together tonight",live:"playing now",
+pTr:"Treasures",pBdg:"Badges",pNone:"none yet",pTotal:"chests in total",pGames:"games",pBest:"best game",pDay:"best day",pWeek:"this week",pLvl:"level",
+bdg:{winner:"👑 Winner of the week",first100:"🏁 First to 100",gizmo:"🔺 Gizmo hunter",weekend:"🎉 Weekend king",duel:"⚔ Duel won"},
+tr:{gold:"👑 Gold Outfit",shop:"🪙 Token",vehicle:"🚗 Vehicle",pickaxe:"⛏️ Pickaxe",jam:"🎵 Jam Track",loading:"🖼️ Loading Screen",gizmo:"🔺 Gizmo"},
+title:"Friends leaderboard",toStats:"← Stats",sh:"Compare chests with your friends",sp:"Create a group and send your friends the code, or join with a code they sent you. It works in the Chest Counter app and the Stream Deck plugin, only with people who know the code.",
 nick:"Your nickname (only people in your groups see it)",nickPh:"e.g. Alex",
-privacy:"<b>What is shared:</b> your nickname and totals: chests overall, today and this week, number of games, best game and day, tokens, treasures and level. Single games, notes, times or anything else never leave your computer. Nothing is shared until you join a group. No e-mail, no password.",privLink:"Privacy policy",
+privacy:"<b>What is shared:</b> your nickname and totals: chests overall, today and this week, number of games, best game and day, tokens, treasures (how many of each) and level. For the challenges also, for this and last week: chests per day, best game (and best weekend game), when you reached 100 chests and when each treasure first dropped, whether you are playing right now and tonight's chests, and your badges. Single games, notes, drop spots or anything else never leave your computer. Nothing is shared until you join a group. No e-mail, no password.",privLink:"Privacy policy",
 newH:"New group",newP:"You get a code to send to your friends.",gNamePh:"Name, e.g. Squad",create:"Create",
 joinH:"Join a group",joinP:"Enter the code from your friend (8 characters).",codePh:"ABCD-2345",join:"Join",back:"Back to the leaderboard",add:"+ Group",
 code:"Code",copy:"Copy",copied:"Copied",refresh:"Refresh",members:function(n){return n===1?"1 member":n+" members"},updated:"updated ",
@@ -177,7 +223,7 @@ function arm(btn,label,fn){
   btn.classList.add("armed");btn.textContent=T.sure;btn._t=setTimeout(function(){btn.classList.remove("armed");btn.textContent=label},4000)}
 
 function texts(){
-  [["toStats","toStats"],["t-title","title"],["t-sh","sh"],["t-sp","sp"],["t-nick","nick"],["t-newH","newH"],["t-newP","newP"],["t-joinH","joinH"],["t-joinP","joinP"],["create","create"],["join","join"],["back","back"],["t-code","code"],["copy","copy"],["refresh","refresh"],["t-nick2","nick2"],["nickSave","save"],["renameSave","save"],["t-rename","rename"],["shareNote","share"],["privLink","privLink"]].forEach(function(x){$(x[0]).textContent=T[x[1]]});
+  [["t-chal","chal"],["t-duels","duels"],["duelGo","duelGo"],["t-duelHelp","duelHelp"],["t-pTr","pTr"],["t-pBdg","pBdg"],["toStats","toStats"],["t-title","title"],["t-sh","sh"],["t-sp","sp"],["t-nick","nick"],["t-newH","newH"],["t-newP","newP"],["t-joinH","joinH"],["t-joinP","joinP"],["create","create"],["join","join"],["back","back"],["t-code","code"],["copy","copy"],["refresh","refresh"],["t-nick2","nick2"],["nickSave","save"],["renameSave","save"],["t-rename","rename"],["shareNote","share"],["privLink","privLink"]].forEach(function(x){$(x[0]).textContent=T[x[1]]});
   if(!$("leave").classList.contains("armed"))$("leave").textContent=T.leave;
   if(!$("off").classList.contains("armed"))$("off").textContent=T.off;
   $("nick").placeholder=T.nickPh;$("gName").placeholder=T.gNamePh;$("code").placeholder=T.codePh;
@@ -187,6 +233,48 @@ function texts(){
 }
 
 function message(box,txt,kind){box.textContent=txt||"";box.className="msg"+(txt?" on "+(kind||"err"):"")}
+
+// stream mode: friends get "Player 2, 3…" by their place in total chests, so the names stay the same on every list
+function nameOf(uid){var rows=(S.board&&S.board.rows)||[],r=rows.filter(function(x){return x.uid===uid})[0];if(!r)return "?";
+  if(uid===S.uid&&S.me)return S.me.name;if(!S.stream)return r.name;
+  var order=rows.slice().sort(function(a,c){return c.total-a.total||String(a.uid).localeCompare(String(c.uid))});return T.player+" "+(order.indexOf(r)+1)}
+function names(uids){return uids.map(nameOf).join(", ")}
+function dayName(ms){return new Date(ms).toLocaleDateString(lang==="cs"?"cs-CZ":"en-US",{weekday:"short",day:"numeric",month:"numeric"})}
+function renderChallenges(C,rows,g,mine){
+  var box=$("chal");box.textContent="";var on=!!C;
+  ["t-chal","chal","t-duels","duels"].forEach(function(id){$(id).style.display=on?"":"none"});$("duelWho").parentNode.style.display=on&&rows.length>1?"":"none";
+  $("winBox").style.display="none";$("partyBox").style.display="none";
+  if(!on)return;
+  var W=C.week,L=C.last,P=C.party;
+  if(L.winner.uids.length){$("winBox").style.display="";bold($("winTxt"),L.winner.uids.indexOf(S.uid)>=0&&L.winner.uids.length===1?T.winMe.replace("{c}",fmt(L.winner.v)):T.win.replace("{n}",names(L.winner.uids)).replace("{c}",fmt(L.winner.v)))}
+  if(P.uids.length){$("partyBox").style.display="";bold($("partyTxt"),T.party.replace("{n}",names(P.uids)).replace("{c}",fmt(P.chests)))}
+  function card(k,w,s2,pct){var c=el("div","card");c.appendChild(el("div","k",k));c.appendChild(el("div","w",w));if(s2)c.appendChild(el("div","s",s2));
+    if(pct!=null){var bar=el("div","bar"),f=el("i");f.style.width=Math.min(100,pct)+"%";bar.appendChild(f);c.appendChild(bar)}box.appendChild(c)}
+  var f=W.first100;card(T.c100,f.uids.length?"🏁 "+names(f.uids):f.lead.uids.length?T.leads.replace("{n}",names(f.lead.uids)):T.nobody,f.uids.length?dayName(f.v):f.lead.uids.length?fmt(f.lead.v)+" / 100":"",f.uids.length?null:Math.min(100,f.lead.v));
+  card(T.cGiz,W.gizmo.uids.length?"🔺 "+names(W.gizmo.uids):T.nobody,W.gizmo.uids.length?dayName(W.gizmo.v):"");
+  card(T.cWkd,W.weekend.uids.length?names(W.weekend.uids):T.nobody,W.weekend.uids.length?fmt(W.weekend.v)+" "+T.chests:T.wkdWait);
+  card(T.cGoal+" "+fmt(W.goal.target),fmt(W.goal.sum)+" / "+fmt(W.goal.target),"",W.goal.sum/W.goal.target*100);
+  var D=$("duels");D.textContent="";
+  if(!C.duels.length)D.appendChild(el("div","sub",T.duelNone));
+  C.duels.forEach(function(d){var r=el("div","duel");r.appendChild(el("span",null,"⚔"));
+    var vs=el("span","vs",nameOf(d.a)+" "+T.vs+" "+nameOf(d.b)+" · "+(d.over?dayName(new Date(d.day+"T12:00:00").getTime()):T.today));r.appendChild(vs);
+    r.appendChild(el("span","sc num",d.an+" : "+d.bn+(d.winner?"  👑 "+nameOf(d.winner):"")));
+    if(d.a===S.uid||d.b===S.uid||mine){var x=el("button","x","✕");x.style.visibility="visible";x.addEventListener("click",function(){arm(x,"✕",function(){send({cmd:"duelCancel",id:d.id})})});r.appendChild(x)}
+    D.appendChild(r)});
+  var sel=$("duelWho"),cur=sel.value;sel.textContent="";rows.forEach(function(r){if(r.uid===S.uid)return;var o=el("option",null,nameOf(r.uid));o.value=r.uid;sel.appendChild(o)});if(cur)sel.value=cur;
+}
+function openProfile(uid){
+  var r=((S.board&&S.board.rows)||[]).filter(function(x){return x.uid===uid})[0];if(!r)return;
+  if(uid===S.uid&&S.me){var m=S.me;r=Object.assign({},r,{total:m.total,games:m.games,best:m.best,bestDay:m.bestDay,level:m.level,week:m.week})}
+  $("pAv").textContent=r.level;$("pName").textContent=nameOf(uid);
+  var N=$("pNums");N.textContent="";[[r.total,T.pTotal],[r.games,T.pGames],[r.week,T.pWeek],[r.best,T.pBest],[r.bestDay,T.pDay],[r.level,T.pLvl]].forEach(function(x){var d=el("div");d.appendChild(el("b","num",fmt(x[0])));d.appendChild(el("span",null,x[1]));N.appendChild(d)});
+  function pills(box,map,labels){box.textContent="";var any=false;Object.keys(labels).forEach(function(k){if(map[k]>0){any=true;box.appendChild(el("span",null,labels[k]+(map[k]>1?" ×"+map[k]:"")))}});if(!any)box.appendChild(el("span",null,T.pNone))}
+  pills($("pTr"),r.tr||{},T.tr);pills($("pBdg"),uid===S.uid?(S.badges||{}):(r.bdg||{}),T.bdg);
+  $("pModal").classList.add("on")}
+$("pClose").addEventListener("click",function(){$("pModal").classList.remove("on")});
+$("pModal").addEventListener("click",function(e){if(e.target===$("pModal"))$("pModal").classList.remove("on")});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")$("pModal").classList.remove("on")});
+$("duelGo").addEventListener("click",function(){var u=$("duelWho").value;if(u)send({cmd:"duel",uid:u})});
 
 function render(){
   if(!S)return;
@@ -218,12 +306,17 @@ function render(){
   $("gSub").textContent=T.members(rows.length)+" · "+T.updated+T.ago(Date.now()-b.at)+(S.stream?" · "+T.streamOn:"");
   if(!rows.length){list.appendChild(el("div","empty",T.empty));return}
   rows.sort(function(a,c){return c[metric]-a[metric]||c.total-a.total||String(a.name).localeCompare(String(c.name))});
+  var C=b.challenges||null,crown=C?C.last.winner.uids:[];
+  renderChallenges(C,rows,g,mine);
   var top=Math.max(1,rows[0][metric]),place=0,prev=null;
   rows.forEach(function(r,i){
     if(r[metric]!==prev){place=i+1;prev=r[metric]}
     var row=el("div","r"+(r.uid===S.uid?" me":""));
     row.appendChild(el("div","pos"+(place<=3&&r[metric]>0?" p"+place:""),String(place)));
-    var who=el("div","who"),n=el("div","n");n.appendChild(el("span",null,S.stream&&r.uid!==S.uid?T.player+" "+(i+1):r.name));
+    var who=el("div","who"),n=el("div","n");
+    if(r.live>=0){var dt=el("span","dot");dt.title=T.live;n.appendChild(dt)}
+    var nm=el("span","nm",nameOf(r.uid));nm.addEventListener("click",function(){openProfile(r.uid)});n.appendChild(nm);
+    if(crown.indexOf(r.uid)>=0)n.appendChild(el("span","crown","👑"));
     if(r.uid===S.uid)n.appendChild(el("span","tag",T.you));
     if(g.owner&&r.uid===g.owner)n.appendChild(el("span","tag o",T.owner));
     who.appendChild(n);

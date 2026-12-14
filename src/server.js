@@ -44,7 +44,9 @@ export class StatsServer {
     try { s.discord = host.discordReady ? !!host.discordReady() : null; } catch { s.discord = null; }
     // plugin extras: its Settings tab and the friends' leaderboard
     try { s.settings = host.settings ? host.settings() : null; } catch { s.settings = null; }
-    s.friends = !!(host.friends && host.friends());
+    const f = host.friends && host.friends();
+    s.friends = !!f;
+    s.badges = f ? f.badges() : null; // badges won in friends' challenges (Profile)
     return s;
   }
 

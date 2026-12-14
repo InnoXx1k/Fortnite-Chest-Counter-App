@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Fortnite Chest Counter desktop app. Last updated: December 14, 2026 (bug reports).*
+*Fortnite Chest Counter desktop app. Last updated: December 14, 2026 (friends' challenges, end of play).*
 
 Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub, plus Twitch, Discord and friends' leaderboards if you turn them on yourself.
 
@@ -50,8 +50,10 @@ Leaderboards are off until you create or join a group in *Friends leaderboard*. 
 - the **nickname** you type (it does not have to be your real name)
 - these **totals**: chests overall, today and this week, number of saved games, most chests in one game and in one day, tokens, treasures logged, and your level
 - the date of "today" and of the current week, so friends see today's number only on the same day
+- since app 1.7, for the **challenges** (first to 100 chests, Gizmo hunt, best weekend game, group goal, duels, winner of the week): how many of each treasure you have logged; for this week and last week, your chests per day, your best game and best weekend game, the time your saved games reached 100 chests and the time each treasure first dropped; whether a game is running right now (its chest count) and tonight's chests; and the badges you have won
+- **duels** you start: who challenged whom, and the day
 
-Single games, game notes, times, tags, hotkeys, Twitch or Discord details and anything else stay on your computer.
+Single games, game notes, drop spots, tags, hotkeys, Twitch or Discord details and anything else stay on your computer. In *Stream mode* (Settings), the leaderboard on your screen shows "Player 2, 3…" instead of your friends' nicknames and hides the group code; this changes only what your screen shows.
 
 How it works:
 
@@ -60,6 +62,7 @@ How it works:
 - A group can be opened only with its **8-character code**. Groups cannot be listed or searched. Only members of a group can see its leaderboard, and everyone can change only their own numbers. The group's creator can remove members.
 - Your numbers are sent about 20 seconds after they change and are shown to the members of your groups. The developer can technically see the stored nicknames and numbers in the Firebase console, but does not use them for anything else.
 - The Stream Deck plugin uses the same groups and shares the same data in the same way.
+- Badges are counted on your computer from the group's numbers and then shared like your other numbers. Duels can be called off by either player or the group's creator; duels from before last week are deleted automatically by the players' apps.
 - **Leave a group** to delete your numbers from it. *Turn sharing off* leaves all your groups and deletes your numbers from each of them. To delete the anonymous account too, email the address below.
 
 Google's privacy terms for Firebase apply to the storage (<https://firebase.google.com/support/privacy>).
@@ -69,7 +72,7 @@ Google's privacy terms for Firebase apply to the storage (<https://firebase.goog
 Everything except the friends' leaderboards stays on your computer, so the developer never receives it. For the leaderboards, this is the information required by the EU General Data Protection Regulation (GDPR):
 
 - **Controller:** the developer, InnoXx1k, a private individual in the Czech Republic. Contact: **innoxgamescz@gmail.com**.
-- **What and why:** your nickname, the totals listed above, the random id of your anonymous account and the groups you are in, used only to show the leaderboards of your groups. When the app or plugin connects, Google also sees your IP address, as with any internet connection.
+- **What and why:** your nickname, the totals and weekly challenge numbers listed above, your duels, the random id of your anonymous account and the groups you are in, used only to show the leaderboards of your groups. When the app or plugin connects, Google also sees your IP address, as with any internet connection.
 - **Legal basis:** Art. 6(1)(b) GDPR: the data is needed to provide the leaderboard you chose to join. Nothing is shared until you join a group, and you don't have to: without it, you just can't use the leaderboards.
 - **Who receives it:** the members of your groups (nickname and numbers), and Google as the developer's processor (Firebase, under Google's Data Processing and Security Terms for Firebase).
 - **Outside the EU:** the leaderboard data is stored in the EU (`eur3`), but Google may process data in other countries, and Firebase Authentication runs in data centres in the USA. Google is certified under the EU-U.S. Data Privacy Framework.
@@ -109,7 +112,7 @@ Backups and CSV exports are files you save yourself. They contain your chest and
 
 ## Children
 
-Apart from the optional leaderboards, the app collects no personal data from anyone, including children. Leaderboards share only a nickname of your choice and totals, and only with people who have your group's code.
+Apart from the optional leaderboards, the app collects no personal data from anyone, including children. Leaderboards share only a nickname of your choice, totals and weekly challenge numbers, and only with people who have your group's code.
 
 ## Changes
 

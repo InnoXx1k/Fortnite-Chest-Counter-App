@@ -264,6 +264,7 @@ export class Extras {
       },
       command: (p) => this._friendsCommand(p),
       watch: (on) => hub.watch(on),
+      badges: () => hub.state().badges,
     };
   }
 
@@ -279,6 +280,8 @@ export class Extras {
     else if (c === "leave") f.leave(String(p.code || ""));
     else if (c === "leaveAll") f.leaveAll();
     else if (c === "kick") f.kick(String(p.code || ""), String(p.uid || ""));
+    else if (c === "duel") f.duel(String(p.uid || ""));
+    else if (c === "duelCancel") f.cancelDuel(String(p.id || ""));
     else if (c === "rename") f.renameGroup(String(p.code || ""), p.name);
   }
 

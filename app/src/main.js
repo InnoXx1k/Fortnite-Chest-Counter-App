@@ -826,6 +826,7 @@ setHost({
     payload: () => { const st = friends.state(); return { ...st, me: myFriendStats(st.name), stream: !!config.streamMode, theme: themeOf(config), lang: deck.isCs() ? "cs" : "en" }; },
     command: friendsCommand,
     watch: (on) => friends.watch(on),
+    badges: () => friends.state().badges,
   },
 });
 function startFriends() {
@@ -840,8 +841,17 @@ function startFriends() {
     onSession: keepFriendsSession,
     stats: myFriendStats,
     log: { warn: (m) => log("warn", m), info: (m) => log("info", m) },
+    // last week's winner of a group, once a week (the leaderboard also shows it with a crown)
+    notify: (x) => {
+      if (x.kind !== "winner" || !Notification.isSupported()) return;
+      const t = T();
+      new Notification({ title: t.winnerTitle(x.group), body: x.me ? t.winnerMe(x.n) : t.winnerBody(x.names.join(", "), x.n), icon: ICON }).show();
+    },
     onState: (st) => {
       deck.server.friendsBroadcast();
+      // badges show in the stats page's Profile
+      const bk = JSON.stringify(st.badges);
+      if (bk !== startFriends.badges) { startFriends.badges = bk; deck.server.broadcast(); }
       // the side panel only shows whether sharing is on
       const on = st.groups.length > 0;
       if (on !== startFriends.on) { startFriends.on = on; deck.pushState(); }
@@ -849,6 +859,9 @@ function startFriends() {
   });
   startFriends.on = friends.on;
   friends.changed(); // fresh numbers for the groups shortly after start
+  // a look at the open group now and then, so last week's winner and won badges show up without opening it
+  setTimeout(() => friends.on && friends.refresh(), 30000);
+  setInterval(() => friends.on && friends.refresh(), 3 * 3600000);
 }
 function friendsCommand(p) {
   if (!friends || !p || typeof p !== "object") return;
@@ -861,6 +874,8 @@ function friendsCommand(p) {
   else if (c === "leave") friends.leave(String(p.code || ""));
   else if (c === "leaveAll") friends.leaveAll();
   else if (c === "kick") friends.kick(String(p.code || ""), String(p.uid || ""));
+  else if (c === "duel") friends.duel(String(p.uid || ""));
+  else if (c === "duelCancel") friends.cancelDuel(String(p.id || ""));
   else if (c === "rename") friends.renameGroup(String(p.code || ""), p.name);
 }
 function openFriends() {
