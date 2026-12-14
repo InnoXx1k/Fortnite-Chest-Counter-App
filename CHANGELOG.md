@@ -5,6 +5,9 @@ The app is versioned separately from the Stream Deck plugin. The shared counting
 ## 1.7.0
 - **Data check at start**: if `data.json` is damaged (for example after a power cut in the middle of a save), the app restores the last good copy (or the newest daily backup) by itself, keeps the damaged file aside as `data.json.broken-…` and tells you what happened. Before, it silently fell back to the last copy or started empty.
 - The running game was already saved on every chest, so it survives a crash or power cut. This is now covered by a test.
+- **Records in History**: a game that broke a record back then gets a mark (🏆 game record, 🔥 day record, 📈 week record, 💰 treasure record, ⚡ fastest game), like the treasure chips.
+- **Pick several games** in History (☑ Select): merge them into one game (chests, length, notes and treasures add up, for a game saved by mistake halfway), delete them, change their tag or move them to a season at once.
+- **Undo**: after saving, deleting, merging or editing games in bulk, an Undo bar shows for 10 seconds. Saving a game by mistake (holding +1 too long) is one click to take back.
 
 ## 1.6.5
 - **New Settings page**: Settings now open as their own page in the main window, like Windows 11 Settings, with a search box and sections on the left (General, Hotkeys, Mini window, Look, Sounds, Tags, Friends leaderboard, Discord and stream, Data and backups, Updates, About). Toggle switches instead of checkboxes, themes picked by their preview. Open them with the **Settings** button in the left panel; the panel no longer has the long fold-out list.

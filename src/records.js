@@ -61,3 +61,42 @@ export function records(data) {
     pace: paces.length ? top2(paces) : null,
   };
 }
+
+/**
+ * Which saved games set a record at the time they were played (for the marks in History).
+ * game / pace / loot: the game beat every earlier game. day / week: the last saved game of a day
+ * (week) whose total beat every earlier day (week). The same minimums as the celebrations apply.
+ * Returns { [game id]: ["game", "day", …] }.
+ */
+export function recordMarks(data) {
+  const games = [...(data.games || [])].sort((a, b) => a.t - b.t);
+  const loot = lootPerGame(data.treasures);
+  const out = {};
+  const mark = (t, k) => { (out[t] ||= []).push(k); };
+  let bestN = 0, bestLoot = 0, paces = [];
+  for (const g of games) {
+    if (g.n > bestN) { if (bestN >= RECORD_MIN.game) mark(g.t, "game"); bestN = g.n; }
+    const l = loot[g.t] || 0;
+    if (l > bestLoot) { if (bestLoot >= RECORD_MIN.loot) mark(g.t, "loot"); bestLoot = l; }
+    const p = gamePace(g);
+    if (p != null) {
+      if (paces.length >= PACE_MIN_GAMES && p > Math.max(...paces)) mark(g.t, "pace");
+      paces.push(p);
+    }
+  }
+  // the last saved game of each day / week
+  const lastOf = (keyOf) => { const m = {}; for (const g of games) m[keyOf(g)] = g.t; return m; };
+  const dayOf = (g) => dayKey(new Date(g.t));
+  const lastDay = lastOf(dayOf), lastWeek = lastOf((g) => weekKey(dayOf(g)));
+  const progressive = (totals, min, last, kind) => {
+    let best = 0;
+    for (const k of Object.keys(totals).sort()) {
+      const v = totals[k];
+      if (v > best) { if (best >= min && last[k]) mark(last[k], kind); best = v; }
+    }
+  };
+  progressive(data.days || {}, RECORD_MIN.day, lastDay, "day");
+  progressive(weekTotals(data.days), RECORD_MIN.week, lastWeek, "week");
+  for (const t of Object.keys(out)) out[t].sort((a, b) => RECORD_KINDS.indexOf(a) - RECORD_KINDS.indexOf(b));
+  return out;
+}
