@@ -293,6 +293,15 @@ body.compactStats #p-overview>[data-card=sum]{display:none}
 body.compactStats #p-overview .pace{gap:8px}
 .ins{margin:8px 0 0;padding:0;list-style:none}
 .ins li{padding:6px 0;border-top:1px solid var(--line);font-size:14.5px}.ins li:first-child{border-top:0}
+#p-profile>.card{margin-bottom:14px}
+body:not([data-tab=overview]) #ovEdit,body:not([data-tab=overview]) #cmpBtn{display:none}
+.profTop{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.profAv{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:800;color:#1a1408;background:var(--gold);flex:none}
+.profWho{display:flex;flex-direction:column;gap:2px;min-width:160px;flex:1}.profWho b{font-size:20px}
+.profNums{display:flex;gap:22px;flex-wrap:wrap}.profNums div{display:flex;flex-direction:column}.profNums b{font-size:20px;font-variant-numeric:tabular-nums}.profNums span{font-size:12.5px;color:var(--mut)}
+.profTr{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:12px}
+.profTr div{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line)}.profTr div.no{opacity:.45}
+.profTr b{font-variant-numeric:tabular-nums}.profTr small{display:block;color:var(--mut);font-size:12px}
 .calc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;color:var(--mut)}
 .calc input{width:64px;background:#0d0f22;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:3px 6px;font:inherit;font-size:13.5px;margin-right:4px}
 .calc b{color:var(--gold)}
@@ -310,6 +319,7 @@ body.compactStats #p-overview .pace{gap:8px}
   <button class="tab" data-tab="quests" id="tb-quests"></button>
   <button class="tab" data-tab="rewards" id="tb-rewards"></button>
   <button class="tab" data-tab="history" id="tb-history"></button>
+  <button class="tab" data-tab="profile" id="tb-profile"></button>
   <button class="tab wtab" data-tab="wrapped" id="tb-wrapped"></button>
   <button class="tab" data-tab="friends" id="tb-friends" style="display:none"></button>
   <button class="tab" data-tab="settings" id="tb-settings" style="display:none"></button>
@@ -453,6 +463,31 @@ body.compactStats #p-overview .pace{gap:8px}
 <div class="mut" style="margin-top:12px" id="thelp"></div>
 </section>
 
+<section class="pane" id="p-profile">
+<div class="card wide profTop">
+  <div class="profAv" id="profAv"></div>
+  <div class="profWho"><b id="profName"></b><span class="mut" id="profSince"></span></div>
+  <div class="profNums" id="profNums"></div>
+</div>
+<div class="card">
+  <div class="lbl" id="l-profRec"></div>
+  <div id="profRec"></div>
+</div>
+<div class="card">
+  <div class="lbl" id="l-profTr"></div>
+  <div class="profTr" id="profTr"></div>
+</div>
+<div class="card wide">
+  <div class="hdr"><div class="lbl" id="l-seas"></div><div class="mut" id="seasSub"></div></div>
+  <div class="seas" id="seas"></div>
+  <div class="mut" id="seasNone"></div>
+  <details class="seasEd"><summary id="seasEdT"></summary>
+    <div class="mut" id="seasHelp" style="margin-top:6px;font-size:13px"></div>
+    <div class="seasAdd"><input type="text" id="seasName" maxlength="40"><input type="date" id="seasStart"><button id="seasAddBtn"></button></div>
+    <div class="seasMine" id="seasMine"></div>
+  </details>
+</div>
+</section>
 <section class="pane" id="p-wrapped">
 <div class="card">
   <div class="hdr"><div class="lbl" id="l-wr"></div><div class="sumTop"><select id="wrP"></select><span id="wrCustom" style="display:none;gap:6px;align-items:center"><input type="date" class="dm" id="wrFrom"><span>–</span><input type="date" class="dm" id="wrTo"></span></div></div>
@@ -475,7 +510,8 @@ body.compactStats #p-overview .pace{gap:8px}
 <div class="card wide">
   <div class="lbl" id="l-games"></div>
   <div class="gsum"><div><b id="gcount">0</b><span id="l-gcount"></span></div><div><b id="gbest">0</b><span id="l-gbest"></span></div><div><b id="gavg">0</b><span id="l-gavg"></span></div></div>
-  <div class="gfilter"><input type="search" id="gFilter"><span class="mut" id="gFound"></span><button class="selBtn" id="selBtn"></button></div>
+  <div class="gfilter"><input type="search" id="gFilter"><span class="mut" id="gFound"></span><button class="selBtn" id="selBtn"></button><button class="selBtn" id="csvBtn"></button><input type="file" id="csvFile" accept=".csv,text/csv" style="display:none"></div>
+  <div class="mut" id="csvNote" style="font-size:13px"></div>
   <div class="gtags" id="gTags"></div>
   <div id="glist"></div>
   <div class="selBar" id="selBar"><b id="selN"></b><button id="selAll"></button><button id="selMerge"></button><select id="selTag"></select><select id="selSeas"></select><button class="del" id="selDel"></button></div>
@@ -487,16 +523,6 @@ body.compactStats #p-overview .pace{gap:8px}
   <div class="hours" id="hours"></div>
   <div class="mut" id="hoursNote" style="margin-top:8px;font-size:13px"></div>
 </details>
-<div class="card wide">
-  <div class="hdr"><div class="lbl" id="l-seas"></div><div class="mut" id="seasSub"></div></div>
-  <div class="seas" id="seas"></div>
-  <div class="mut" id="seasNone"></div>
-  <details class="seasEd"><summary id="seasEdT"></summary>
-    <div class="mut" id="seasHelp" style="margin-top:6px;font-size:13px"></div>
-    <div class="seasAdd"><input type="text" id="seasName" maxlength="40"><input type="date" id="seasStart"><button id="seasAddBtn"></button></div>
-    <div class="seasMine" id="seasMine"></div>
-  </details>
-</div>
 <div class="card wide">
   <div class="lbl" id="l-obs"></div>
   <div class="tools"><input type="text" id="obsUrl" readonly><button id="obsCopy"></button><a class="btn" id="obsTest" target="_blank"></a></div>
@@ -591,10 +617,10 @@ for(var k2 in T2)T[k2]=T2[k2];
 var T3=cs?{settings:"Nastavení",friends:"Žebříček",stTags:"Tagy her",stTagNow:"Teď hraješ: {t}",stTagPh:"Nový tag, např. Ranked",stTagAdd:"+ Přidat",stTagUse:"Hraju",stTagOn:"✓ Hraju",stTagDel:"Smazat",stTagHelp:"Každá uložená hra dostane tag, který máš právě vybraný. Na Stream Decku ho přepneš klávesou Game Tag. Smazáním tagu se žádné hry nesmažou. Solo nejde smazat.",stLook:"Vzhled stránky",themes:{mica:"Mica (výchozí)",dark:"Grafit",black:"Černý (OLED)",blue:"Půlnoční modrý",light:"Světlý"},stSnd:"Vlastní zvuky",sndN:{tick:"+1 chestka",minus:"−1 chestka",drop:"Malý poklad (gizmo, jam track, loading screen)",rare:"Krumpáč / batoh",fanfare:"Rekord / milník",vehicle:"Vozidlo",gold:"Zlatý outfit",token:"Token"},sndDef:"výchozí",sndMine:"vlastní",sndPick:"Vybrat…",sndPlay:"▶",sndReset:"Výchozí",sndBad:"Tenhle soubor nejde použít. Vyber mp3, wav, ogg nebo m4a do 5 MB.",stSndHelp:"Nahraď kterýkoli zvuk vlastním souborem (mp3, wav, ogg, m4a, max. 5 MB). Hraje na téhle stránce i v OBS overlay (po jeho obnovení).",stDc:"Discord",stDcOn:"✓ webhook nastavený",stDcOff:"nenastaveno",stDcPh:"https://discord.com/api/webhooks/…",stDcSave:"Uložit",stDcTest:"Vyzkoušet",stDcBad:"Tohle není adresa Discord webhooku.",stDcOk:"Uloženo ✓",dcTest:"✅ Chest Counter je propojený s Discordem.",stDcHelp:"Souhrn dne pošleš jedním klikem (Přehled → Souhrn dne → Na Discord). Webhook vytvoříš na Discordu: Nastavení serveru → Integrace → Webhooky → Nový webhook → Kopírovat URL webhooku. Prázdné pole a Uložit webhook smaže.",stBak:"Denní zálohy",stBakOn:"Každý den uložit zálohu do složky (posledních 30 dní)",stBakSave:"Uložit složku",stBakNow:"Zálohovat teď",stBakLast:"poslední: {t}",stBakNone:"zatím žádná",stBakOk:"Záloha uložena ✓",stBakBad:"Zálohu se nepodařilo uložit. Zkontroluj složku (celá cesta, např. C:\\Zalohy).",stBakHelp:"Stejný soubor jako Export a záloha → Záloha (JSON), jde z něj vše obnovit. Ukládá se minutu po změně. Když běží i desktopová aplikace, zálohuje ona.",stDir:"Nastavení pluginu a vlastní zvuky jsou v {d}",saved:"Uloženo ✓",bad:"Nepodařilo se"}
 :{settings:"Settings",friends:"Leaderboard",stTags:"Game tags",stTagNow:"Playing now: {t}",stTagPh:"New tag, e.g. Ranked",stTagAdd:"+ Add",stTagUse:"Play",stTagOn:"✓ Playing",stTagDel:"Delete",stTagHelp:"Every saved game gets the tag you have picked right now. On the Stream Deck, switch it with the Game Tag key. Deleting a tag deletes no games. Solo can't be deleted.",stLook:"Page look",themes:{mica:"Mica (default)",dark:"Graphite",black:"Black (OLED)",blue:"Midnight blue",light:"Light"},stSnd:"Own sounds",sndN:{tick:"+1 chest",minus:"−1 chest",drop:"Small treasure (gizmo, Jam Track, loading screen)",rare:"Pickaxe / back bling",fanfare:"Record / milestone",vehicle:"Vehicle",gold:"Gold outfit",token:"Token"},sndDef:"default",sndMine:"custom",sndPick:"Pick…",sndPlay:"▶",sndReset:"Default",sndBad:"This file can't be used. Pick an mp3, wav, ogg or m4a up to 5 MB.",stSndHelp:"Replace any sound with your own file (mp3, wav, ogg, m4a, up to 5 MB). It plays on this page and in the OBS overlay (after it refreshes).",stDc:"Discord",stDcOn:"✓ webhook set",stDcOff:"not set",stDcPh:"https://discord.com/api/webhooks/…",stDcSave:"Save",stDcTest:"Test",stDcBad:"This is not a Discord webhook address.",stDcOk:"Saved ✓",dcTest:"✅ Chest Counter is connected to Discord.",stDcHelp:"Send the day summary in one click (Overview → Day summary → To Discord). Create the webhook on Discord: Server Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Save an empty field to remove it.",stBak:"Daily backups",stBakOn:"Save a backup to a folder every day (last 30 days kept)",stBakSave:"Save folder",stBakNow:"Back up now",stBakLast:"last: {t}",stBakNone:"none yet",stBakOk:"Backup saved ✓",stBakBad:"The backup could not be saved. Check the folder (full path, e.g. C:\\Backups).",stBakHelp:"The same file as Export & backup → Backup (JSON); everything can be restored from it. Saved a minute after a change. While the desktop app runs too, the app makes the backups.",stDir:"Plugin settings and own sounds are in {d}",saved:"Saved ✓",bad:"Didn't work"};
 var T4=cs?{sel:"☑ Vybrat",selDone:"Hotovo",selN:"Vybráno: {n}",selAll:"Vybrat vše",selNone:"Zrušit výběr",merge:"Spojit do jedné hry",mergeTip:"Sečte chestky, délku, poznámky a poklady do nejnovější vybrané hry",tagTo:"Změnit tag…",tagNone:"bez tagu",seasTo:"Přesunout do sezóny…",seasAuto:"podle data",del:"🗑 Smazat",delSure:"Opravdu smazat {n}?",undo:"Zpět",
-undoL:{end:"Hra uložena",delete:"Hra smazána",deleteMany:"Hry smazány",merge:"Hry spojeny",tag:"Tag změněn",season:"Sezóna změněna"},
+undoL:{end:"Hra uložena",delete:"Hra smazána",deleteMany:"Hry smazány",merge:"Hry spojeny",tag:"Tag změněn",season:"Sezóna změněna",import:"Hry naimportovány"},
 recM:{game:"🏆 Rekord hry",day:"🔥 Denní rekord",week:"📈 Týdenní rekord",loot:"💰 Rekord v pokladech",pace:"⚡ Nejrychlejší hra"},recTip:"Tahle hra tehdy překonala rekord"}
 :{sel:"☑ Select",selDone:"Done",selN:"Selected: {n}",selAll:"Select all",selNone:"Clear selection",merge:"Merge into one game",mergeTip:"Adds chests, length, notes and treasures into the newest selected game",tagTo:"Change tag…",tagNone:"no tag",seasTo:"Move to season…",seasAuto:"by date",del:"🗑 Delete",delSure:"Really delete {n}?",undo:"Undo",
-undoL:{end:"Game saved",delete:"Game deleted",deleteMany:"Games deleted",merge:"Games merged",tag:"Tag changed",season:"Season changed"},
+undoL:{end:"Game saved",delete:"Game deleted",deleteMany:"Games deleted",merge:"Games merged",tag:"Tag changed",season:"Season changed",import:"Games imported"},
 recM:{game:"🏆 Game record",day:"🔥 Day record",week:"📈 Week record",loot:"💰 Treasure record",pace:"⚡ Fastest game"},recTip:"This game broke a record back then"};
 for(var k3 in T3)T[k3]=T3[k3];
 function $(id){return document.getElementById(id)}
@@ -657,6 +683,7 @@ function rw(o){return "+"+fmt.format(o.xp)+" XP"}
 // tabs
 function showTab(k){
   if(!$("p-"+k))k="overview";
+  document.body.dataset.tab=k;
   document.querySelectorAll(".tab").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===k)});
   document.querySelectorAll(".pane").forEach(function(p){p.classList.toggle("on",p.id==="p-"+k)});
   try{history.replaceState(null,"","#"+k)}catch(e){}
@@ -1348,15 +1375,24 @@ txt("l-sum",T.sum);txt("tb-wrapped","✨ "+T.wrapped);txt("l-wr",T.wr);txt("wrSa
 /* ---------- Wrapped: story-style cards for a month, a year or any range ---------- */
 var WR={data:null,slide:0,key:"",loading:false,sel:""};
 var WRP=[["#ff4fd8","#7c5cff","#1b1446"],["#ffb020","#ff5e62","#2a0f2e"],["#22d3ee","#3b82f6","#0b1540"],["#facc15","#f97316","#2a1405"],["#4ade80","#10b981","#05261c"],["#a78bfa","#ec4899","#200d33"],["#f472b6","#facc15","#2b0f24"],["#7c5cff","#22d3ee","#0c1030"]];
-function wrQuery(){var v=$("wrP").value;if(v==="custom"&&!WR.custom)v="";if(v==="custom"){var f=$("wrFrom").value,t=$("wrTo").value;return f&&t?"from="+f+"&to="+t:null}return v?"p="+v:""}
+/** seasons that have chests: [{v:"S"+start,name,from,to}], newest first */
+function wrSeasons(st){if(!st)return [];var all=seasonMap(st),starts=Object.keys(all).sort(),days=st.days||{},out=[];
+  starts.forEach(function(f,i){var to=i+1<starts.length?key(new Date(new Date(starts[i+1]+"T12:00:00").getTime()-864e5)):"9999-12-31";
+    if(Object.keys(days).some(function(k){return days[k]>0&&k>=f&&k<=to}))out.push({v:"S"+f,name:all[f],from:f,to:to})});return out.reverse()}
+function wrQuery(){var v=$("wrP").value;if(v==="custom"&&!WR.custom)v="";if(v==="custom"){var f=$("wrFrom").value,t=$("wrTo").value;return f&&t?"from="+f+"&to="+t:null}
+  if(v.charAt(0)==="S"){var se=wrSeasons(WR.s).filter(function(x){return x.v===v})[0];if(!se)v="";else return "from="+se.from+"&to="+(se.to>key(new Date())?key(new Date()):se.to)}return v?"p="+v:""}
 function wrLoad(){var q=wrQuery();if(q===null)return;WR.loading=true;
   var asked=$("wrP").value;fetch("/api/wrapped?"+q+(demo?"&demo=1":"")).then(function(r){return r.json()}).then(function(d){WR.loading=false;WR.data=d;wrPeriods(d.periods);if(asked&&asked!=="custom"&&$("wrP").value!==asked){wrLoad();return}WR.slide=Math.min(WR.slide,wrSlides().length-1);wrDraw()}).catch(function(e){WR.loading=false;if(window.console)console.error(e)})}
-function wrPeriods(p){var sel=$("wrP"),k=JSON.stringify(p)+cs;if(sel.pk===k)return;sel.pk=k;var cur=sel.value;sel.textContent="";
-  p.months.forEach(function(m){var o=document.createElement("option");o.value=m;var d=new Date(m+"-15T12:00:00");o.textContent=d.toLocaleDateString(loc,{month:"long",year:"numeric"});sel.appendChild(o)});
-  p.years.forEach(function(y){var o=document.createElement("option");o.value=y;o.textContent=T.wrYear+" "+y;sel.appendChild(o)});
+function wrWeekName(v){var f=function(k){return new Date(k+"T12:00:00").toLocaleDateString(loc,{day:"numeric",month:"numeric"})},a=v.slice(1),b=key(new Date(new Date(a+"T12:00:00").getTime()+6*864e5));return T5.wrWeek+" "+f(a)+" – "+f(b)}
+function wrPeriods(p){var sel=$("wrP"),seas=wrSeasons(WR.s),k=JSON.stringify(p)+JSON.stringify(seas)+cs;if(sel.pk===k)return;sel.pk=k;var cur=sel.value;sel.textContent="";
+  function grp(label,items,val,name){if(!items.length)return;var g=document.createElement("optgroup");g.label=label;items.forEach(function(x){var o=document.createElement("option");o.value=val(x);o.textContent=name(x);g.appendChild(o)});sel.appendChild(g)}
+  grp(T5.wrWeeks,p.weeks||[],function(w){return w},wrWeekName);
+  grp(T5.wrMonths,p.months,function(m){return m},function(m){return new Date(m+"-15T12:00:00").toLocaleDateString(loc,{month:"long",year:"numeric"})});
+  grp(T5.wrSeasons,seas,function(x){return x.v},function(x){return x.name});
+  grp(T5.wrYears,p.years,function(y){return y},function(y){return T.wrYear+" "+y});
   var o=document.createElement("option");o.value="custom";o.textContent=T.wrCustom;sel.appendChild(o);
   if(cur&&(cur!=="custom"||WR.custom)&&[].some.call(sel.options,function(x){return x.value===cur}))sel.value=cur;else sel.value=p.months[0]||p.years[0]||"custom";$("wrCustom").style.display=sel.value==="custom"?"inline-flex":"none"}
-function wrTouch(s){var k=(demo?"d":"r")+":"+s.total+":"+(s.games||[]).length+":"+((s.treasure&&s.treasure.anyFound)||0);if(k===WR.key)return;WR.key=k;wrLoad()}
+function wrTouch(s){WR.s=s;var k=(demo?"d":"r")+":"+s.total+":"+(s.games||[]).length+":"+((s.treasure&&s.treasure.anyFound)||0);if(k===WR.key)return;WR.key=k;wrLoad()}
 $("wrP").onchange=function(){WR.custom=$("wrP").value==="custom";$("wrCustom").style.display=$("wrP").value==="custom"?"inline-flex":"none";WR.slide=0;wrLoad()};
 $("wrFrom").onchange=$("wrTo").onchange=function(){WR.slide=0;wrLoad()};
 function wrSlides(){var w=WR.data&&WR.data.w;if(!w||!w.chests)return ["empty"];return ["intro","chests","best","treasures","luck","style","persona","summary"]}
@@ -1367,6 +1403,8 @@ document.addEventListener("keydown",function(e){if(!$("p-wrapped").classList.con
 function wrLabel(){var r=WR.data&&WR.data.range;if(!r)return "";var v=$("wrP").value;
   if(/^\d{4}-\d{2}$/.test(v))return new Date(v+"-15T12:00:00").toLocaleDateString(loc,{month:"long",year:"numeric"});
   if(/^\d{4}$/.test(v))return T.wrYear+" "+v;
+  if(/^W\d/.test(v))return wrWeekName(v);
+  if(v.charAt(0)==="S"){var se=wrSeasons(WR.s).filter(function(x){return x.v===v})[0];if(se)return se.name}
   var f=function(k){return new Date(k+"T12:00:00").toLocaleDateString(loc,{day:"numeric",month:"numeric",year:"numeric"})};return f(r.from)+" – "+f(r.to)}
 function wrCat(id){var c=((last&&last.treasure&&last.treasure.cats)||[]).filter(function(x){return x.id===id})[0];return c}
 function wrDraw(){
@@ -1471,7 +1509,10 @@ function renderMilestones(s){
   if(!r.done.length){var e=document.createElement("div");e.className="msNone";e.textContent=T.msNoMs;L.appendChild(e)}
   r.done.slice(-8).forEach(function(m){var c=document.createElement("div");c.className="msChip";c.textContent=fmt.format(m);var sm=document.createElement("small");sm.textContent=when[m]?new Date(when[m]+"T12:00:00").toLocaleDateString(loc,{day:"numeric",month:"numeric",year:"2-digit"}):"🎉";c.appendChild(sm);L.appendChild(c)});
   var c2=document.createElement("div");c2.className="msChip todo";c2.textContent=fmt.format(r.next);var sm2=document.createElement("small");sm2.textContent="🔒";c2.appendChild(sm2);L.appendChild(c2);
-  var R=$("msRec");R.textContent="";var rs=s.records||{},any=false;
+  recRows($("msRec"),s.records);
+}
+/** record rows (best game, day, week, loot, pace) into el: Overview milestones card and Profile */
+function recRows(R,rs){R.textContent="";rs=rs||{};var any=false;
   var dfmt=function(x){return x.toLocaleDateString(loc,{day:"numeric",month:"numeric",year:"2-digit"})};
   ["game","day","week","loot","pace"].forEach(function(k){
     var r=rs[k],L2=T.recL[k],row=document.createElement("div");row.className="msRec"+(r?"":" none");
@@ -1496,13 +1537,13 @@ function langCheck(s){
     fetch("/api/lang",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({lang:l})}).then(function(r){if(!r.ok)throw 0;langCheck({lang:l})}).catch(function(){try{localStorage.setItem("cc-lang",l)}catch(e){}location.reload()})};
 });
 /* ---------- 1.7 Overview: own layout, compact mode, explanations ---------- */
-var T5=cs?{edit:"✎ Upravit",editDone:"✓ Hotovo",compact:"▤ Kompaktní",compactTip:"Karty ve dvou sloupcích, menší mezery, bez souhrnu dne",editTip:"Přeskládat nebo schovat karty na Přehledu",ovHint:"Přetáhni karty za ⠿, 👁 kartu schová nebo zase ukáže.",ovReset:"Obnovit výchozí",ovDone:"Hotovo",hide:"Schovat",show:"Ukázat",grip:"Přetáhni",
+var T5=cs?{wrWeek:"Týden",wrWeeks:"Týdny",wrMonths:"Měsíce",wrSeasons:"Sezóny",wrYears:"Roky",edit:"✎ Upravit",editDone:"✓ Hotovo",compact:"▤ Kompaktní",compactTip:"Karty ve dvou sloupcích, menší mezery, bez souhrnu dne",editTip:"Přeskládat nebo schovat karty na Přehledu",ovHint:"Přetáhni karty za ⠿, 👁 kartu schová nebo zase ukáže.",ovReset:"Obnovit výchozí",ovDone:"Hotovo",hide:"Schovat",show:"Ukázat",grip:"Přetáhni",
 tips:{"l-total":"Všechny chestky, co jsi kdy započítal (i ty z rozehrané hry).","l-today":"Chestky od půlnoci podle hodin v počítači.","l-session":"Chestky v rozehrané hře. Uložíš ji podržením +1 nebo tlačítkem Uložit hru.","l-tokens":"Jestli ti už padl Pirate Shop Access (token na 14 dní free item shopu).","l-tstat":"Poklady jsou vzácné dropy z chestek, co sis zapsal. Odhad se počítá ze šancí na záložce Poklady.","l-pace":"Tempo = chestky za minutu hry. Měří se od první chestky hry do jejího uložení; hry kratší než minuta se nepočítají.","l-ms":"Milníky jsou kulatá čísla celkového počtu (50, 100, 250, pak každých 500). Rekordy se počítají vždy z tvých dat, takže smazání hry je může změnit.","l-level":"XP dostáváš za achievementy a splněné úkoly. Level roste s XP.","l-next":"Achievement, ke kterému máš nejblíž.","l-qsum":"Denní a týdenní úkoly se plní samy z chestek a uložených her.","l-sess":"Hry odehrané v jednom kuse (mezi hrami méně než 30 minut) tvoří jednu session.","l-ins":"Krátké postřehy z tvých her. Ukážou se, jen když je dost dat, aby dávaly smysl."},
 sess:"Session",sessNow:"právě hraješ",sessLast:"poslední session",sessGames:"her",sessChests:"chestek",sessTime:"odehráno",sessPace:"chestek/min",sessNone:"Session se ukáže po první uložené hře.",
 ins:"Postřehy",insLong:"Ve hrách nad {m} min máš průměrně {a} chestek, v kratších {b}.",insDay:"Nejvíc ti to jde {d}: průměrně {a} chestek za herní den, celkově {b}.",insTag:"Nejvíc chestek na hru máš v tagu {t}: {a}, celkově {b}.",insEvening:"Večer po 20:00 máš průměrně {a} chestek na hru, přes den {b}.",insFew:"Postřehy se ukážou, až bude víc odehraných her.",
 msWhen:" · asi {d}",seasNew:"Začala nová sezóna {n}! Hry se teď počítají do ní.",seasCmp:"Porovnat sezóny",seasOk:"OK",
 calcA:"🧮 Kdybych hrál",calcU:"chestek denně",calcOut:"→ s 50% šancí: {list}",calcItem:"{n} za ≈ {d}",calcNone:"Šance jsou na nule nebo už máš všechno."}
-:{edit:"✎ Edit",editDone:"✓ Done",compact:"▤ Compact",compactTip:"Cards in two columns, smaller gaps, no day summary",editTip:"Rearrange or hide the cards on the Overview",ovHint:"Drag cards by ⠿, 👁 hides or shows a card.",ovReset:"Reset to default",ovDone:"Done",hide:"Hide",show:"Show",grip:"Drag",
+:{wrWeek:"Week",wrWeeks:"Weeks",wrMonths:"Months",wrSeasons:"Seasons",wrYears:"Years",edit:"✎ Edit",editDone:"✓ Done",compact:"▤ Compact",compactTip:"Cards in two columns, smaller gaps, no day summary",editTip:"Rearrange or hide the cards on the Overview",ovHint:"Drag cards by ⠿, 👁 hides or shows a card.",ovReset:"Reset to default",ovDone:"Done",hide:"Hide",show:"Show",grip:"Drag",
 tips:{"l-total":"Every chest you ever counted (the running game included).","l-today":"Chests since midnight by your computer's clock.","l-session":"Chests in the running game. Save it by holding +1 or with Save game.","l-tokens":"Whether Pirate Shop Access dropped (a token for 14 days of free item shop).","l-tstat":"Treasures are the rare drops you logged. The estimate uses the odds on the Treasures tab.","l-pace":"Pace = chests per minute of play, from a game's first chest until it's saved; games under a minute don't count.","l-ms":"Milestones are round totals (50, 100, 250, then every 500). Records are always computed from your data, so deleting a game can change them.","l-level":"You get XP for achievements and finished quests. Your level grows with XP.","l-next":"The achievement you are closest to.","l-qsum":"Daily and weekly quests fill up by themselves from chests and saved games.","l-sess":"Games played in one go (less than 30 minutes between them) make one session.","l-ins":"Short findings from your games. They only show when there is enough data for them to mean something."},
 sess:"Session",sessNow:"playing now",sessLast:"last session",sessGames:"games",sessChests:"chests",sessTime:"played",sessPace:"chests/min",sessNone:"A session shows up after your first saved game.",
 ins:"Insights",insLong:"In games over {m} min you average {a} chests, in shorter ones {b}.",insDay:"You do best on {d}: {a} chests per day played on average, {b} overall.",insTag:"Your most chests per game are in {t}: {a}, overall {b}.",insEvening:"After 8 pm you average {a} chests per game, during the day {b}.",insFew:"Insights show up once you have played more games.",
@@ -1611,7 +1652,7 @@ function renderNewSeason(s){
   if(fresh)set($("seasTxt"),T5.seasNew.replace("{n}",all[st]));
 }
 $("seasOk").onclick=function(){if(last){lsSet("cc-season",seasonOf(seasonMap(last),key(new Date())))}$("seasBanner").classList.remove("on")};
-$("seasCmp").onclick=function(){$("seasOk").onclick();showTab("history");var e=$("seas");if(e)e.scrollIntoView({behavior:"smooth",block:"center"})};
+$("seasCmp").onclick=function(){$("seasOk").onclick();showTab("profile");var e=$("seas");if(e)e.scrollIntoView({behavior:"smooth",block:"center"})};
 txt("seasCmp",T5.seasCmp);txt("seasOk",T5.seasOk);
 /* token calculator: hidden in the folded prediction card */
 var calcN=lsGet("cc-calc",0);
@@ -1624,6 +1665,32 @@ function renderCalc(s){
 }
 $("calcN").oninput=function(){var v=Math.floor(Number(this.value));if(v>0&&v<=2000){calcN=v;lsSet("cc-calc",v)}if(last)renderCalc(last)};
 txt("calcA",T5.calcA);txt("calcU",T5.calcU);
+/* ---------- Profile: one page about you (records, treasures, seasons); friends get the same page in the leaderboard ---------- */
+var T6=cs?{csv:"⤓ Import CSV",csvTip:"Přidá hry ze souboru CSV (datum;chestky;délka v min). Stejné hry se nepřidají dvakrát.",csvOk:"Přidáno her: {a} z {f}.",csvBad:" Nečitelných řádků: {b}.",csvNone:"V souboru nejsou žádné nové hry.",csvErr:"Soubor se nepodařilo načíst.",tab:"Profil",me:"Můj profil",since:"hraje od {d}",lvl:"level",chests:"chestek",games:"her",days:"dní hraní",avg:"chestek na hru",rec:"Rekordy",tr:"Poklady",none:"zatím nic",first:"poprvé {d}",count:"{n}×"}
+:{csv:"⤓ Import CSV",csvTip:"Adds games from a CSV file (date;chests;length in min). The same games are not added twice.",csvOk:"Games added: {a} of {f}.",csvBad:" Unreadable lines: {b}.",csvNone:"No new games in the file.",csvErr:"Couldn't read the file.",tab:"Profile",me:"My profile",since:"playing since {d}",lvl:"level",chests:"chests",games:"games",days:"days played",avg:"chests per game",rec:"Records",tr:"Treasures",none:"none yet",first:"first {d}",count:"{n}×"};
+txt("tb-profile",T6.tab);txt("csvBtn",T6.csv);$("csvBtn").title=T6.csvTip;
+$("csvBtn").onclick=function(){if(!demo)$("csvFile").click()};
+$("csvFile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var rd=new FileReader();
+  rd.onload=function(){fetch("/api/import",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({csv:rd.result})}).then(function(r){if(!r.ok)throw r;return r.json()})
+    .then(function(x){set($("csvNote"),(x.added?T6.csvOk.replace("{a}",x.added).replace("{f}",x.found):T6.csvNone)+(x.bad?T6.csvBad.replace("{b}",x.bad):""))}).catch(function(){set($("csvNote"),T6.csvErr)})};
+  rd.readAsText(f)};
+txt("l-profRec",T6.rec);txt("l-profTr",T6.tr);
+var profKey="";
+function renderProfile(s){
+  var k=JSON.stringify([s.total,(s.games||[]).length,s.level.level,s.records,s.treasure.anyFound,cs]);if(k===profKey)return;profKey=k;
+  var days=Object.keys(s.days||{}).filter(function(d){return s.days[d]>0}).sort(),games=s.games||[];
+  set($("profAv"),s.level.level);set($("profName"),T6.me);
+  set($("profSince"),days.length?T6.since.replace("{d}",new Date(days[0]+"T12:00:00").toLocaleDateString(loc,{day:"numeric",month:"numeric",year:"numeric"})):"");
+  var N=$("profNums");N.textContent="";
+  [[s.total,T6.chests],[games.length,T6.games],[days.length,T6.days],[games.length?Math.round(games.reduce(function(a,g){return a+g.n},0)/games.length*10)/10:0,T6.avg]].forEach(function(x){
+    var d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");b.textContent=fmt.format(x[0]);sp.textContent=x[1];d.appendChild(b);d.appendChild(sp);N.appendChild(d)});
+  recRows($("profRec"),s.records);
+  var R=$("profTr");R.textContent="";
+  s.treasure.cats.forEach(function(c){var d=document.createElement("div");if(!c.found)d.className="no";
+    var i=document.createElement("span");i.textContent=c.icon;var w=document.createElement("span"),b=document.createElement("b");b.textContent=nm(c)+(c.found?" · "+T6.count.replace("{n}",c.found):"");
+    var sm=document.createElement("small");sm.textContent=c.first?T6.first.replace("{d}",new Date(c.first).toLocaleDateString(loc,{day:"numeric",month:"numeric",year:"2-digit"})):T6.none;
+    w.appendChild(b);w.appendChild(sm);d.appendChild(i);d.appendChild(w);R.appendChild(d)});
+}
 function render(s){
   if(langCheck(s))return;
   fxCheck(s);evCheck(s);sndCheck(s);
@@ -1653,6 +1720,7 @@ function render(s){
   renderSession(s);
   renderInsights(s);
   renderNewSeason(s);
+  renderProfile(s);
   renderHours(s);
   renderApp(s);
   renderSettings(s);

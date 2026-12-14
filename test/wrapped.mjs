@@ -18,7 +18,9 @@ const data = {
   ],
   odds: {},
 };
-assert.deepEqual(wrappedPeriods(data), { months: ["2026-12", "2026-11"], years: ["2026"] });
+assert.deepEqual(wrappedPeriods(data), { weeks: ["W2026-12-07", "W2026-11-30"], months: ["2026-12", "2026-11"], years: ["2026"] });
+assert.deepEqual(periodRange("W2026-12-10"), { from: "2026-12-07", to: "2026-12-13" });
+assert.equal(wrapped(data, periodRange("W2026-11-30").from, periodRange("W2026-11-30").to).chests, 65);
 assert.deepEqual(periodRange("2026-12"), { from: "2026-12-01", to: "2026-12-31" });
 assert.deepEqual(periodRange("2026-02"), { from: "2026-02-01", to: "2026-02-28" });
 assert.deepEqual(periodRange("2026"), { from: "2026-01-01", to: "2026-12-31" });

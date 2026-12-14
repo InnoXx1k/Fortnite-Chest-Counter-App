@@ -16,6 +16,9 @@ The app is versioned separately from the Stream Deck plugin. The shared counting
 - **Next milestone** now says roughly when you get there at your pace.
 - **New season** banner for the first weeks of a season, with a jump to the season comparison. Season list updated up to Infinite S1 (5. 12. 2026).
 - **Token calculator** inside the folded Treasure prediction card: how long to a token, Gizmo, vehicle or gold at your pace.
+- **Profile** (new tab): level, chests, games, days played, records, every treasure with how many and when it first dropped, and the season comparison (moved here from History).
+- **Wrapped for any period**: pick a week, a month, a season or a year (or your own dates). Fixed: your own date range showed the newest month instead.
+- **Import games from CSV** (History → ⤓ Import CSV): adds games from our own CSV export or any sheet with a date and a chests column (`;` or `,`). The same games are never added twice, and Undo takes the import back. Data from the old Stream Deck plugin still comes in with Settings → Data → Load data from the Stream Deck plugin, or as a backup file.
 
 ## 1.6.5
 - **New Settings page**: Settings now open as their own page in the main window, like Windows 11 Settings, with a search box and sections on the left (General, Hotkeys, Mini window, Look, Sounds, Tags, Friends leaderboard, Discord and stream, Data and backups, Updates, About). Toggle switches instead of checkboxes, themes picked by their preview. Open them with the **Settings** button in the left panel; the panel no longer has the long fold-out list.

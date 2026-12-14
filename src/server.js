@@ -15,6 +15,7 @@ import { xlsx } from "./xlsx.js";
 import { dayKey } from "./time.js";
 import { demoSnapshot, lastDemoData } from "./demo.js";
 import { wrapped, wrappedPeriods, periodRange } from "./wrapped.js";
+import { parseGamesCsv } from "./csvimport.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const stamp = (t) => { const d = new Date(t); return `${dayKey(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -216,7 +217,7 @@ export class StatsServer {
       const q = new URLSearchParams((req.url || "").split("?")[1] || "");
       const data = q.get("demo") === "1" ? lastDemoData() : this.store.data();
       const periods = wrappedPeriods(data);
-      const range = periodRange(q.get("p") || periods.months[0], q.get("from"), q.get("to"));
+      const range = q.get("from") ? periodRange(null, q.get("from"), q.get("to")) : periodRange(q.get("p") || periods.months[0]);
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ periods, range, w: range ? wrapped(data, range.from, range.to) : null }));
     } else if (req.method === "GET" && url === "/api/demo") {
@@ -319,6 +320,13 @@ export class StatsServer {
           else if (p.cmd === "features") tw.setFeatures(p.features);
           else if (p.cmd === "clientId") ok = tw.setClientId(p.clientId);
           else ok = false;
+        } else if (url === "/api/import" && typeof p.csv === "string") {
+          // games from a CSV file are added to the data (the JSON backup below replaces it)
+          const r = parseGamesCsv(p.csv);
+          const added = this.store.importGames(r.games);
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ added, found: r.games.length, bad: r.bad }));
+          return;
         } else if (url === "/api/import") {
           ok = this.store.importData(p);
         } else if (url === "/api/add") {
