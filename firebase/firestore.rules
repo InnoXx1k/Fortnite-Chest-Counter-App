@@ -63,13 +63,18 @@ service cloud.firestore {
         && (!('pw' in d) || lastWeek(d.pw))
         && (!('play' in d) || num(d.play, 300))
         && (!('sess' in d) || num(d.sess, 2000))
-        && (!('bdg' in d) || ints(d.bdg, 5));
+        && (!('bdg' in d) || ints(d.bdg, 5))
+        // 1.7.5: avatar (initials + colour) and this season's chests (season start day)
+        && (!('ini' in d) || (d.ini is string && d.ini.size() <= 2))
+        && (!('av' in d) || num(d.av, 7))
+        && (!('ss' in d) || dateKey(d.ss))
+        && (!('sc' in d) || num(d.sc, 999999));
     }
 
     // Chests are counted by hand, so the numbers get sane upper limits and must agree with each other.
     function validStats(d) {
       return d.keys().hasOnly(['v', 'name', 'total', 'day', 'today', 'wk', 'week', 'games', 'best', 'bestDay', 'tokens', 'treasures', 'level', 'updated',
-          'tr', 'wkd', 'wb', 'we', 'w100', 'wtr', 'wf', 'pw', 'play', 'sess', 'bdg'])
+          'tr', 'wkd', 'wb', 'we', 'w100', 'wtr', 'wf', 'pw', 'play', 'sess', 'bdg', 'ini', 'av', 'ss', 'sc'])
         && d.keys().hasAll(['v', 'name', 'total', 'day', 'today', 'wk', 'week', 'games', 'best', 'bestDay', 'tokens', 'treasures', 'level', 'updated'])
         && num(d.v, 100)
         && text(d.name, 20)

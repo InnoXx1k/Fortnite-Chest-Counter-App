@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "icons": "node tools/icons.mjs",
-    "test": "node test/unit.mjs && node test/rewards.mjs && node test/records.mjs && node test/wrapped.mjs && node test/notes.mjs && node test/history.mjs && node test/csvimport.mjs && node test/endplay.mjs && node test/mini.mjs && node test/datacheck.mjs && node test/tags.mjs && node test/xlsx.mjs && node test/friends.mjs && node test/challenges.mjs && node test/sync.mjs && node test/twitch.mjs && node test/run.mjs",
+    "test": "node test/unit.mjs && node test/rewards.mjs && node test/records.mjs && node test/wrapped.mjs && node test/notes.mjs && node test/history.mjs && node test/csvimport.mjs && node test/endplay.mjs && node test/mini.mjs && node test/datacheck.mjs && node test/tags.mjs && node test/xlsx.mjs && node test/friends.mjs && node test/challenges.mjs && node test/sync.mjs && node test/twitch.mjs && node test/mods.mjs && node test/run.mjs",
     "pack": "npm run build && streamdeck validate com.fonko.chestcounter.sdPlugin && streamdeck pack com.fonko.chestcounter.sdPlugin -o dist --force",
     "app": "npm --prefix app start",
     "app:dist": "npm --prefix app run dist"

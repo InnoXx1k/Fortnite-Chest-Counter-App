@@ -43,6 +43,7 @@ export class MiniWindow {
     });
     this.win.setAlwaysOnTop(true, "screen-saver");
     this.win.setVisibleOnAllWorkspaces?.(true);
+    this.clickThrough();
     this.win.loadFile(this.ctx.file);
     this.win.once("ready-to-show", () => this.win?.showInactive());
     this.win.webContents.on("did-finish-load", () => this.update());
@@ -53,6 +54,11 @@ export class MiniWindow {
   close() {
     if (this.win) this.win.destroy();
     this.win = null;
+  }
+
+  /** Click-through: clicks go to the game under the window (it can't be dragged meanwhile). */
+  clickThrough() {
+    if (this.win) this.win.setIgnoreMouseEvents(!!this.ctx.config.miniClick);
   }
 
   update() {
@@ -120,8 +126,8 @@ return c.toDataURL("image/png")}</script>`;
 
 // ---------- Windows notifications ----------
 
-export function notifyFor(info, t, icon) {
-  if (!Notification.isSupported()) return;
+/** [title, body] pairs for a store change: milestones, records and rare treasures. */
+export function noticesFor(info, t) {
   const out = [];
   for (const e of info.events || []) {
     if (e.kind === "milestone") out.push([t.nMilestone(e.n), t.nMilestoneSub]);
@@ -131,7 +137,23 @@ export function notifyFor(info, t, icon) {
     const c = TREASURES.find((x) => x.id === info.treasure);
     if (c?.rare) out.push(t.nTreasure(c));
   }
-  for (const [title, body] of out) new Notification({ title, body, icon, silent: false }).show();
+  return out;
+}
+
+/** Windows notifications (quiet hours: without a sound). */
+export function notifyAll(list, icon, silent) {
+  if (!Notification.isSupported()) return;
+  for (const [title, body] of list) new Notification({ title, body, icon, silent: !!silent }).show();
+}
+
+// ---------- notification center (in the app) ----------
+
+export const MAX_NOTICES = 50;
+/** Adds a notice to the list (newest first), keeps the last 50. kind: record | milestone | treasure | winner | mod | evening | update */
+export function pushNotice(list, kind, title, body, now = Date.now()) {
+  const n = { t: now, kind: String(kind).slice(0, 12), title: String(title || "").slice(0, 120), body: String(body || "").slice(0, 240) };
+  const out = [n, ...(Array.isArray(list) ? list : [])].filter((x) => x && Number(x.t) > 0);
+  return out.slice(0, MAX_NOTICES);
 }
 
 // ---------- daily backups ----------

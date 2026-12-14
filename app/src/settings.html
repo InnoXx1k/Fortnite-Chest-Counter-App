@@ -47,6 +47,7 @@ h3{font-size:13px;font-weight:600;margin:22px 0 8px}
 .seg button.on{background:var(--acc);color:var(--accTxt);font-weight:600}
 .cap{height:30px;min-width:120px;max-width:220px;padding:0 10px;border-radius:5px;background:var(--field);border:1px solid var(--bd);font-weight:700;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cap.empty{color:var(--mut);font-weight:400}.cap.rec{border-color:var(--acc);color:var(--acc)}
+.inp.tm{width:124px}
 .inp{height:30px;width:260px;padding:0 10px;border-radius:5px;background:var(--field);border:1px solid var(--bd);outline:none}
 .inp:focus{border-color:var(--acc)}.inp::placeholder{color:var(--mut2)}
 input[type=range]{width:200px;accent-color:var(--acc)}
@@ -81,6 +82,8 @@ input[type=range]{width:200px;accent-color:var(--acc)}
 <div class="row" id="autoRow"><span class="ic" data-i="power"></span><div class="tx"><b data-t="auto"></b><small data-t="autoD"></small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div>
 <div class="row" id="gameRow"><span class="ic" data-i="pad"></span><div class="tx"><b data-t="openGame"></b><small data-t="openGameTip"></small></div><label class="sw"><input type="checkbox" id="openGame"><i></i></label></div>
 <div class="row" id="endRow"><span class="ic" data-i="check"></span><div class="tx"><b data-t="endPlay"></b><small data-t="endPlayD"></small></div><label class="sw"><input type="checkbox" id="endPlay"><i></i></label></div></div>
+<div class="grp"><h3 data-t="g_perf"></h3>
+<div class="row" id="saverRow"><span class="ic" data-i="power"></span><div class="tx"><b data-t="saver"></b><small data-t="saverD"></small></div><label class="sw"><input type="checkbox" id="saver"><i></i></label></div></div>
 <div class="grp"><h3 data-t="g_notify"></h3>
 <div class="row"><span class="ic" data-i="bell"></span><div class="tx"><b data-t="notify"></b><small data-t="notifyD"></small></div><label class="sw"><input type="checkbox" id="notify"><i></i></label></div></div>
 <div class="grp"><h3 data-t="g_help"></h3>
@@ -93,14 +96,15 @@ input[type=range]{width:200px;accent-color:var(--acc)}
 <div class="grp"><h3 data-t="g_hotkeys"></h3>
 <div class="row"><span class="ic" data-i="plus"></span><div class="tx"><b data-t="plus"></b><small data-t="plusD"></small></div><div class="ct"><button class="cap empty" id="cap-plus"></button><button class="b" id="x-plus">✕</button></div></div>
 <div class="row"><span class="ic" data-i="minus"></span><div class="tx"><b data-t="minus"></b><small data-t="minusD"></small></div><div class="ct"><button class="cap empty" id="cap-minus"></button><button class="b" id="x-minus">✕</button></div></div>
-<div class="row"><span class="ic" data-i="info"></span><div class="tx"><small data-t="note"></small><small class="warn hide" id="status"></small></div></div></div>
+<div class="row"><span class="ic" data-i="info"></span><div class="tx"><small data-t="note"></small><small class="warn hide" id="status"></small><small class="warn hide" id="hkWarn"></small></div></div></div>
 </section>
 
 <section data-s="mini">
 <h1 data-t="s_mini"></h1><p class="sub" data-t="u_mini"></p>
 <div class="grp"><h3 data-t="g_mini"></h3>
 <div class="row"><span class="ic" data-i="window"></span><div class="tx"><b data-t="mini"></b><small data-t="miniD"></small></div><label class="sw"><input type="checkbox" id="mini"><i></i></label></div>
-<div class="row"><span class="ic" data-i="drop"></span><div class="tx"><b data-t="miniOpT"></b><small id="miniOpV"></small></div><input type="range" id="miniOp" min="0" max="90" step="5"></div></div>
+<div class="row"><span class="ic" data-i="drop"></span><div class="tx"><b data-t="miniOpT"></b><small id="miniOpV"></small></div><input type="range" id="miniOp" min="0" max="90" step="5"></div>
+<div class="row"><span class="ic" data-i="window"></span><div class="tx"><b data-t="miniClick"></b><small data-t="miniClickD"></small></div><label class="sw"><input type="checkbox" id="miniClick"><i></i></label></div></div>
 <div class="grp"><h3 data-t="miniShow"></h3><div class="chks" id="miniItems"></div></div>
 </section>
 
@@ -114,6 +118,9 @@ input[type=range]{width:200px;accent-color:var(--acc)}
 <section data-s="sounds">
 <h1 data-t="s_sounds"></h1><p class="sub" data-t="sndNote"></p>
 <div class="grp"><h3 data-t="g_sounds"></h3><div id="snds"></div></div>
+<div class="grp"><h3 data-t="g_quiet"></h3>
+<div class="row"><span class="ic" data-i="sound"></span><div class="tx"><b data-t="quiet"></b><small data-t="quietD"></small></div><label class="sw"><input type="checkbox" id="quiet"><i></i></label></div>
+<div class="row"><span class="ic" data-i="list"></span><div class="tx"><b data-t="quietWhen"></b></div><div class="ct"><input class="inp tm" type="time" id="qFrom"><span>–</span><input class="inp tm" type="time" id="qTo"></div></div></div>
 </section>
 
 <section data-s="tags">
@@ -145,6 +152,9 @@ input[type=range]{width:200px;accent-color:var(--acc)}
 <div class="row"><span class="ic" data-i="save"></span><div class="tx"><b data-t="backup"></b><small id="bkLast"></small></div><label class="sw"><input type="checkbox" id="backup"><i></i></label></div>
 <div class="row"><span class="ic" data-i="folder"></span><div class="tx"><b data-t="bkFolder"></b><small class="path" id="bkPath"></small></div><div class="ct"><button class="b" data-cmd="backupDir" data-t="bkDir"></button><button class="b" data-cmd="backupOpen" data-t="open"></button></div></div>
 <div class="row"><span class="ic" data-i="check"></span><div class="tx"><b data-t="bkNowT"></b></div><div class="ct"><button class="b" data-cmd="backupNow" data-t="bkNow"></button></div></div></div>
+<div class="grp"><h3 data-t="g_move"></h3>
+<div class="row"><span class="ic" data-i="download"></span><div class="tx"><b data-t="moveOut"></b><small data-t="moveOutD"></small></div><div class="ct"><button class="b" data-cmd="moveExport" data-t="moveOutB"></button></div></div>
+<div class="row"><span class="ic" data-i="folder"></span><div class="tx"><b data-t="moveIn"></b><small data-t="moveInD"></small></div><div class="ct"><button class="b" data-cmd="moveImport" data-t="moveInB"></button></div></div></div>
 <div class="grp"><h3 data-t="g_data"></h3>
 <div class="row"><span class="ic" data-i="download"></span><div class="tx"><b data-t="imp"></b><small data-t="impD"></small></div><div class="ct"><button class="b" data-cmd="import" data-t="load"></button></div></div>
 <div class="row"><span class="ic" data-i="folder"></span><div class="tx"><b data-t="folder"></b></div><div class="ct"><button class="b" data-cmd="folder" data-t="open"></button></div></div>
@@ -161,7 +171,7 @@ input[type=range]{width:200px;accent-color:var(--acc)}
 <section data-s="about">
 <h1 data-t="s_about"></h1><p class="sub" data-t="u_about"></p>
 <div class="grp"><h3>Fortnite Chest Counter</h3>
-<div class="row"><span class="ic" data-i="info"></span><div class="tx"><b data-t="verT"></b><small id="ver"></small></div></div>
+<div class="row"><span class="ic" data-i="info"></span><div class="tx"><b data-t="verT"></b><small id="ver"></small></div><div class="ct"><button class="b" data-cmd="changelog" data-t="changelog"></button></div></div>
 <div class="row"><span class="ic" data-i="link"></span><div class="tx"><b>GitHub</b><small data-t="ghD"></small></div><div class="ct"><button class="b" data-url="https://github.com/InnoXx1k/Fortnite-Chest-Counter-App" data-t="open"></button></div></div>
 <div class="row"><span class="ic" data-i="bug"></span><div class="tx"><b data-t="bug"></b><small data-t="bugD"></small></div><div class="ct"><button class="b" data-cmd="bugReport" data-t="bugBtn"></button></div></div>
 <div class="row"><span class="ic" data-i="info"></span><div class="tx"><small data-t="legal"></small></div></div></div>
@@ -197,7 +207,12 @@ s_data:"Data a zálohy",u_data:"Zálohy, import a tvoje data",bk:"Zálohy",backu
 g_data:"Data",imp:"Načíst data ze Stream Deck pluginu",impD:"Plugin musí běžet",folder:"Složka s daty",reset:"Vynulovat vše",resetD:"Smaže všechny hry a poklady",resetB:"Vynulovat",sure:"Opravdu? Klikni znovu",
 s_updates:"Aktualizace",u_updates:"Nové verze aplikace",g_updates:"Verze",upTitle:"Aktualizace aplikace",updates:"Automaticky stahovat aktualizace",updatesD:"Stáhne se na pozadí, nainstaluje se po potvrzení",upCheck:"Zkontrolovat",upNo:"Automatické aktualizace fungují jen v nainstalované verzi (instalátor). Tahle verze ze zipu se neaktualizuje sama.",
 upChecking:"Kontroluji…",upLatest:"Máš nejnovější verzi.",upDown:"Stahuji verzi {v}… {p} %",upReady:"Verze {v} je stažená.",upErr:"Aktualizace teď nejde zkontrolovat (bez internetu nebo GitHub neodpovídá).",upBtn:"Restartovat a aktualizovat",upAvail:"Je dostupná nová verze {v}.",upDl:"Stáhnout a aktualizovat",upGet:"Stáhnout z GitHubu",upManual:"Je dostupná nová verze {v}. Stáhni nový zip z GitHubu, data zůstanou.",
-s_about:"O aplikaci",u_about:"Verze, zdrojový kód a podpora",verT:"Verze",ghD:"Zdrojový kód, novinky a hlášení chyb",legal:"Neoficiální fanouškovský projekt, není spojený s Epic Games, Inc."},
+s_about:"O aplikaci",u_about:"Verze, zdrojový kód a podpora",verT:"Verze",changelog:"Všechny novinky",ghD:"Zdrojový kód, novinky a hlášení chyb",
+g_perf:"Výkon",saver:"Úsporný režim, když běží Fortnite",saverD:"Hlavní okno vypne animace a efekty, dokud hraješ. Mini okno zůstane přesně jak je.",
+miniClick:"Proklikávací mini okno",miniClickD:"Kliknutí projdou do hry pod oknem. Okno pak nejde přetáhnout, takže ho nejdřív posuň a pak tohle zapni.",
+g_quiet:"Tiché hodiny",quiet:"Tiché hodiny",quietD:"V tomhle čase appka nehraje zvuky (ani v OBS overlayi) a upozornění Windows jsou bez zvuku",quietWhen:"Od – do",
+hkSame:"Klávesa +1 a −1 je stejná, jedna z nich nebude fungovat.",hkGame:"Klávesa {k} se ve Fortnite běžně používá. Přidej Ctrl nebo Alt, ať nepřičítáš chestky omylem.",
+g_move:"Přesun na nový počítač",moveOut:"Uložit vše do souboru",moveOutD:"Data, nastavení, klávesy a tvoje zvuky v jednom souboru (.ccmove). Bez Discord webhooku a přihlášení.",moveOutB:"Uložit…",moveIn:"Načíst soubor z původního počítače",moveInD:"Nahradí data i nastavení tady, předtím je zazálohuje. Appka se restartuje.",moveInB:"Načíst…",legal:"Neoficiální fanouškovský projekt, není spojený s Epic Games, Inc."},
 en:{back:"Back to stats",search:"Search settings",noHit:"Nothing like that in the settings.",open:"Open",run:"Start",copy:"Copy",copied:"Copied ✓",load:"Load",add:"Add",
 nav:{general:"General",keys:"Hotkeys",mini:"Mini window",look:"Look",sounds:"Sounds",tags:"Tags",friends:"Friends leaderboard",stream:"Discord and stream",data:"Data and backups",updates:"Updates",about:"About"},
 s_general:"General",u_general:"Language, startup and notifications",g_lang:"Language",lang:"App language",langD:"Applies to the whole app",g_start:"Startup",auto:"Start with Windows",autoD:"The app runs quietly in the tray by the clock",endPlay:"Summary when you close Fortnite",endPlayD:"Saves the running game and shows how your evening went. Like the startup option, it only reads the list of programs.",streamMode:"Stream mode",streamModeD:"Hides your friends' names and the group code in the leaderboard, so you can show it on stream",openGame:"Show the app when you start Fortnite",openGameTip:"Only reads the list of running programs (like Task Manager) and never touches the game. Works while the app runs in the background.",
@@ -216,7 +231,12 @@ s_data:"Data and backups",u_data:"Backups, import and your data",bk:"Backups",ba
 g_data:"Data",imp:"Load data from the Stream Deck plugin",impD:"The plugin must be running",folder:"Data folder",reset:"Reset all",resetD:"Deletes every game and treasure",resetB:"Reset",sure:"Sure? Click again",
 s_updates:"Updates",u_updates:"New versions of the app",g_updates:"Version",upTitle:"App updates",updates:"Download updates automatically",updatesD:"Downloads in the background, installs when you confirm",upCheck:"Check",upNo:"Automatic updates work only in the installed version (setup). This zip version doesn't update itself.",
 upChecking:"Checking…",upLatest:"You have the latest version.",upDown:"Downloading version {v}… {p} %",upReady:"Version {v} is downloaded.",upErr:"Can't check for updates right now (offline or GitHub doesn't answer).",upBtn:"Restart and update",upAvail:"A new version {v} is available.",upDl:"Download and update",upGet:"Download from GitHub",upManual:"A new version {v} is available. Download the new zip from GitHub, your data stays.",
-s_about:"About",u_about:"Version, source code and support",verT:"Version",ghD:"Source code, news and bug reports",legal:"Unofficial fan project, not affiliated with Epic Games, Inc."}};
+s_about:"About",u_about:"Version, source code and support",verT:"Version",changelog:"Full changelog",ghD:"Source code, news and bug reports",
+g_perf:"Performance",saver:"Low-resource mode while Fortnite runs",saverD:"The main window turns off animations and effects while you play. The mini window stays exactly as it is.",
+miniClick:"Click-through mini window",miniClickD:"Clicks go to the game under the window. It can't be dragged then, so move it first and then switch this on.",
+g_quiet:"Quiet hours",quiet:"Quiet hours",quietD:"No app sounds at this time (also in the OBS overlay) and Windows notifications stay silent",quietWhen:"From – to",
+hkSame:"The +1 and −1 hotkeys are the same; one of them won't work.",hkGame:"Fortnite uses {k} a lot. Add Ctrl or Alt so you don't add chests by mistake.",
+g_move:"Move to a new PC",moveOut:"Save everything to a file",moveOutD:"Data, settings, hotkeys and your sounds in one file (.ccmove). No Discord webhook or sign-ins.",moveOutB:"Save…",moveIn:"Load the file from your old PC",moveInD:"Replaces the data and settings here, after backing them up. The app restarts.",moveInB:"Load…",legal:"Unofficial fan project, not affiliated with Epic Games, Inc."}};
 var lang="",T=D.en,lastS=null,cur="general",recording=null,hk={plus:null,minus:null},uiKey="",dcLast=null;
 function $(id){return document.getElementById(id)}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -256,6 +276,10 @@ $("endPlay").addEventListener("change",function(){cc.app("endOfPlay",this.checke
 $("streamMode").addEventListener("change",function(){cc.app("streamMode",this.checked)});
 $("notify").addEventListener("change",function(){cc.app("notify",this.checked)});
 $("mini").addEventListener("change",function(){cc.app("mini",this.checked)});
+$("miniClick").addEventListener("change",function(){cc.app("miniClick",this.checked)});
+$("saver").addEventListener("change",function(){cc.app("saver",this.checked)});
+function quietSend(){cc.app("quiet",{on:$("quiet").checked,from:$("qFrom").value,to:$("qTo").value})}
+$("quiet").addEventListener("change",quietSend);$("qFrom").addEventListener("change",quietSend);$("qTo").addEventListener("change",quietSend);
 $("backup").addEventListener("change",function(){cc.app("backup",this.checked)});
 $("updates").addEventListener("change",function(){cc.app("updates",this.checked)});
 $("upGo").addEventListener("click",function(){cc.app(this.dataset.cmd)});
@@ -384,11 +408,16 @@ function apply(s){
   if(s.platform!=="win32"){st.textContent=T.mac;st.classList.remove("hide")}
   else if(s.hotkeyStatus==="error"){st.textContent=T.err;st.classList.remove("hide")}
   else st.classList.add("hide");
+  var hw=$("hkWarn"),iss=s.hotkeyIssues||[];
+  hw.textContent=iss.map(function(x){return x.kind==="same"?T.hkSame:T.hkGame.replace("{k}",x.key)}).filter(function(x,i,a){return a.indexOf(x)===i}).join(" ");
+  hw.classList.toggle("hide",!iss.length||s.platform!=="win32");
   $("auto").checked=!!s.autostart;$("autoRow").classList.toggle("off",!s.canAutostart);
   $("openGame").checked=!!s.openWithGame;$("gameRow").classList.toggle("off",!s.canWatchGame);
   $("endPlay").checked=!!s.endOfPlay;$("endRow").classList.toggle("off",!s.canWatchGame);$("streamMode").checked=!!s.streamMode;
   $("notify").checked=!!s.notify;
-  $("mini").checked=!!s.mini;miniItems(s);
+  $("mini").checked=!!s.mini;miniItems(s);$("miniClick").checked=!!s.miniClick;
+  $("saver").checked=!!s.saver;$("saverRow").classList.toggle("off",!s.canWatchGame);
+  var q=s.quiet||{};$("quiet").checked=!!q.on;if(document.activeElement!==$("qFrom"))$("qFrom").value=q.from||"22:00";if(document.activeElement!==$("qTo"))$("qTo").value=q.to||"08:00";
   if(document.activeElement!==$("miniOp")){$("miniOp").value=100-s.miniOpacity;$("miniOpV").textContent=(100-s.miniOpacity)+" %"}
   $("backup").checked=!!s.backup;$("bkPath").textContent=s.backupDir||"";
   $("bkLast").textContent=(s.backupLast?T.bkLast+new Date(s.backupLast).toLocaleString(lang==="cs"?"cs-CZ":"en-GB"):T.bkNever)+T.bkKeep;

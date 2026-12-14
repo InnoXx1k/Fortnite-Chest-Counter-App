@@ -5,7 +5,7 @@
 <title>Fortnite Chest Counter overlay</title>
 <style>
 /* Transparent page for an OBS Browser Source. Options in the URL:
-   ?lang=cs|en  ?scale=1.5  ?pos=bl|br|tl|tr  ?only=game  ?test=gizmo|record|milestone (shows a celebration)  ?sound=1  ?volume=0..100 */
+   ?lang=cs|en  ?scale=1.5  ?pos=bl|br|tl|tr  ?only=game  ?test=gizmo|record|milestone (shows a celebration)  ?sound=1  ?volume=0..100  ?chal=1 (friends' challenges: race to 100, group goal, your duel) */
 html,body{margin:0;background:transparent;overflow:hidden;width:100vw;height:100vh}
 body{font:600 16px/1.25 "Segoe UI",system-ui,Arial,sans-serif;color:#fff}
 .box{position:absolute;display:flex;align-items:center;gap:14px;padding:12px 18px 12px 14px;border-radius:18px;
@@ -75,6 +75,7 @@ body.shake .cel .card{animation:popIn var(--dur) cubic-bezier(.2,1.4,.4,1) forwa
     <div class="row"><span id="lTotal"></span> <b id="total">0</b> · <span id="lToday"></span> <b id="today">0</b></div>
     <div class="row drop" id="drop"></div>
     <div class="row" id="dry"></div>
+    <div class="row" id="chal" style="display:none"></div>
   </div>
 </div>
 <div class="cel" id="cel"><canvas id="fw"></canvas><div class="rays"></div><div class="rays2"></div><div class="card"><div class="ico" id="cIco"></div><div class="t1" id="cT1"></div><div class="t2" id="cT2"></div><div class="t3" id="cT3"></div></div></div>
@@ -88,6 +89,7 @@ var HL=(location.hash.match(/l=(cs|en)/)||[])[1];
 var lang=(q.get("lang")||HL||LSL||navigator.language||"en").toLowerCase();var cs=lang.indexOf("cs")===0;
 var T=cs?{game:"Chestky ve hře",total:"Celkem",today:"Dnes",last:"Poslední poklad:",none:"Zatím žádný poklad",dry:"Bez pokladu:",ch:"chestek",drop:"Padlo!",rare:"Vzácný drop!",recK:{game:["Nový rekord hry!","{n} chestek","v jedné hře · předtím {p}","🏆"],day:["Denní rekord!","{n} chestek","za dnešek · předtím {p}","🔥"],week:["Týdenní rekord!","{n} chestek","za tento týden · předtím {p}","📈"],loot:["Rekord v pokladech!","{n} pokladů","v jedné hře · předtím {p}","💰"],pace:["Nejrychlejší hra!","{n} chestek/min","předtím {p}","⚡"]},rec:"Nový rekord hry!",recN:"{n} chestek",recSub:"v jedné hře · předtím {p}",ms:"Milník!",msN:"{n}. chestka",msSub:"celkem otevřených chestek",jack:"JACKPOT!",tokSub:"🛒 14 dní free item shop",ago:"před",min:"min",h:"h",d:"d",now:"právě teď"}
 :{game:"Chests this game",total:"Total",today:"Today",last:"Last treasure:",none:"No treasure yet",dry:"Without treasure:",ch:"chests",drop:"Dropped!",rare:"Rare drop!",recK:{game:["New game record!","{n} chests","in one game · was {p}","🏆"],day:["Daily record!","{n} chests","today · was {p}","🔥"],week:["Weekly record!","{n} chests","this week · was {p}","📈"],loot:["Treasure record!","{n} treasures","in one game · was {p}","💰"],pace:["Fastest game!","{n} chests/min","was {p}","⚡"]},rec:"New game record!",recN:"{n} chests",recSub:"in one game · was {p}",ms:"Milestone!",msN:"Chest #{n}",msSub:"chests opened in total",jack:"JACKPOT!",tokSub:"🛒 14 days of free item shop",ago:"",min:"min ago",h:"h ago",d:"d ago",now:"just now"};
+var TC=cs?{race:"🏁 Na 100:",lead:"vede",won:"🏁 100 má",goal:"🎯 Cíl skupiny",duel:"⚔ Duel"}:{race:"🏁 To 100:",lead:"lead",won:"🏁 100 reached",goal:"🎯 Group goal",duel:"⚔ Duel"};
 function $(id){return document.getElementById(id)}
 $("lGame").textContent=T.game;$("lTotal").textContent=T.total;$("lToday").textContent=T.today;
 var box=$("box"),scale=Math.max(.3,Math.min(4,Number(q.get("scale"))||1));
@@ -107,6 +109,9 @@ function render(s){
   var t=s.treasure||{},l=t.last,d=$("drop");d.textContent="";
   if(l&&cats[l.id]){var c=cats[l.id];var dot=document.createElement("span");dot.className="c";dot.style.setProperty("--c",c.color);d.appendChild(dot);d.appendChild(document.createTextNode(T.last+" "+c.icon+" "+nm(c)+" · "+ago(l.added||l.t)))}
   else d.textContent=T.none;
+  var C=q.get("chal")==="1"&&s.chal,ce=$("chal");ce.style.display=C?"":"none";
+  if(C){var parts=[C.first100.done?TC.won:TC.race+" "+fmt.format(Math.min(100,C.week))+"/100"+(C.first100.lead>C.week?" ("+TC.lead+" "+fmt.format(C.first100.lead)+")":""),TC.goal+" "+fmt.format(C.goal.sum)+"/"+fmt.format(C.goal.target)];
+    if(C.duel)parts.push(TC.duel+" "+C.duel.me+" : "+C.duel.them);ce.textContent=parts.join(" · ")}
   $("dry").textContent=t.any?T.dry+" "+fmt.format(t.any.since)+" "+T.ch:"";
   var k=l?(l.added||l.t)+":"+l.id+":"+t.anyFound:"none:"+(t.anyFound||0);
   // celebrate only a new drop (not an undo, not the first load)
@@ -129,7 +134,7 @@ function showEvent1(e){
 /* optional sounds: &sound=1 (OBS can send the page audio to the stream), &volume=0..100 */
 var sound=q.get("sound")==="1";
 if(window.CCSound){var vq=parseFloat(q.get("volume"));CCSound.setVolume(vq>=0&&vq<=100?vq/100:.5)}
-function play(k){if(!sound||!window.CCSound)return;try{CCSound.play(k)}catch(e){}}
+function play(k){if(!sound||!window.CCSound||(state&&state.quiet))return;try{CCSound.play(k)}catch(e){}}
 var celT=null;
 function celebrate(c){
   var el=$("cel"),tok=!!c.token,dur=tok?12000:c.rare?8000:4500;

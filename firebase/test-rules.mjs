@@ -42,7 +42,7 @@ await A.removeMember(g.code);
 await fail(A.members(g.code), "denied");
 // 1.7: weekly numbers, badges and duels
 const wk = { tr: [0, 0, 0, 0, 0, 0, 3], wkd: [1, 2, 3, 4, 5, 0, 5], wb: 12, we: 9, w100: 1797000000000, wtr: [0, 0, 0, 0, 0, 0, 1], wf: [0, 0, 0, 0, 0, 0, 1797000000000],
-  pw: { wk: "2026-11-30", week: 50, w100: 0, gz: 0, we: 3, d: [0, 0, 0, 0, 0, 0, 0] }, play: 3, sess: 15, bdg: [0, 0, 0, 0, 2] };
+  pw: { wk: "2026-11-30", week: 50, w100: 0, gz: 0, we: 3, d: [0, 0, 0, 0, 0, 0, 0] }, play: 3, sess: 15, bdg: [0, 0, 0, 0, 2], ini: "AL", av: 3, ss: "2026-12-05", sc: 40 };
 const g2 = await A.createGroup("Výzvy", st("Alex", wk));
 await B.joinGroup(g2.code, st("Pepa")); // a 1.6 member without the new numbers still works
 await fail(C.joinGroup(g2.code, st("X", { ...wk, wkd: [1, 2, 3] })), "denied");
@@ -52,8 +52,13 @@ await fail(C.joinGroup(g2.code, st("X", { ...wk, w100: -1 })), "denied");
 await fail(C.joinGroup(g2.code, st("X", { ...wk, bdg: [1, 2] })), "denied");
 await fail(C.joinGroup(g2.code, st("X", { ...wk, pw: { wk: "2026-11-30" } })), "denied");
 await fail(C.joinGroup(g2.code, st("X", { ...wk, sess: 5000 })), "denied");
+// 1.7.5: avatar and season chests
+await fail(C.joinGroup(g2.code, st("X", { ...wk, ini: "ABC" })), "denied");
+await fail(C.joinGroup(g2.code, st("X", { ...wk, av: 8 })), "denied");
+await fail(C.joinGroup(g2.code, st("X", { ...wk, ss: "loni" })), "denied");
 const mm = await A.members(g2.code);
 assert.deepEqual(mm.find((x) => x.uid === A.uid).wkd, wk.wkd);
+assert.equal(mm.find((x) => x.uid === A.uid).ini, "AL"); assert.equal(mm.find((x) => x.uid === A.uid).sc, 40);
 const duel = await A.createDuel(g2.code, B.uid, "2026-12-13");
 assert.equal((await B.challenges(g2.code)).length, 1);
 await C._auth();

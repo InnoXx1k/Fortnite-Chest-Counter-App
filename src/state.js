@@ -1,6 +1,6 @@
 import { host } from "./host.js";
 import { dayKey } from "./time.js";
-import { records, recordMarks, weekKey, weekTotals, lootPerGame, gamePace, RECORD_MIN, PACE_MIN_GAMES } from "./records.js";
+import { records, recordMarks, recordProgress, weekKey, weekTotals, lootPerGame, gamePace, RECORD_MIN, PACE_MIN_GAMES } from "./records.js";
 import { TREASURES, earnedRewards, questView, achView, levelFor, treasureView } from "./rewards.js";
 
 export { dayKey };
@@ -71,6 +71,17 @@ function cleanHotkey(h) {
   };
 }
 
+// Profile look (1.7.5): initials + colour for the avatar (also shown to friends), up to 3 showcased records
+export const AVATAR_COLORS = ["#f5c542", "#38bdf8", "#a78bfa", "#f472b6", "#4ade80", "#fb923c", "#f87171", "#94a3b8"];
+const SHOW_KEYS = ["game", "day", "week", "loot", "pace"];
+export function cleanMe(m) {
+  const o = m && typeof m === "object" ? m : {};
+  const ini = typeof o.ini === "string" ? [...o.ini.replace(/[^\p{L}\p{N}]/gu, "")].slice(0, 2).join("").toUpperCase() : "";
+  const col = Number.isInteger(o.col) && o.col >= 0 && o.col < AVATAR_COLORS.length ? o.col : 0;
+  const show = Array.isArray(o.show) ? [...new Set(o.show.filter((k) => SHOW_KEYS.includes(k)))].slice(0, 3) : [];
+  return { ini, col, show };
+}
+
 function cleanTwitch(t) {
   if (!t || typeof t !== "object") return {};
   const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -80,6 +91,10 @@ function cleanTwitch(t) {
     for (const k of ["command", "drops", "records", "bets"]) if (typeof t.features[k] === "boolean") out.features[k] = t.features[k];
   }
   if (t.lang === "cs" || t.lang === "en") out.lang = t.lang;
+  if (t.mods && typeof t.mods === "object") {
+    const list = Array.isArray(t.mods.list) ? t.mods.list.map((x) => String(x).toLowerCase().replace(/^@/, "")).filter((x) => /^[a-z0-9_]{2,25}$/.test(x)) : [];
+    out.mods = { mods: t.mods.mods !== false, vip: !!t.mods.vip, list: [...new Set(list)].slice(0, 30) };
+  }
   if (t.wins && typeof t.wins === "object") {
     out.wins = {};
     for (const [k, v] of Object.entries(t.wins).slice(0, 500)) if (Number.isInteger(v) && v > 0) out.wins[String(k).slice(0, 40)] = v;
@@ -99,7 +114,8 @@ export class Store {
     this.gameTag = ""; // tag the next saved game gets (set by the desktop app, not saved in the data)
     this.gameNote = ""; // note for the game being played, moves to the game when it is saved
     this.gameSpot = ""; // drop spot of the game being played (optional), moves to the game too
-    this.seasons = []; // the user's own seasons (the built-in ones live on the stats page)
+    this.seasons = []; // the user's own seasons (built-in ones: seasons.js)
+    this.me = cleanMe(null);
     this.games = [];
     // rare drops the user logged: { t, id, chest, game } (chest = total at that moment;
     // game = time id of the saved game, -1 = the game being played now, absent = no game)
@@ -154,6 +170,7 @@ export class Store {
       twitch: this.twitch,
       lang: this.lang,
       seasons: this.seasons,
+      me: this.me,
       rev: this.rev || 0,
       syncBase: this.syncBase || 0,
     };
@@ -192,6 +209,7 @@ export class Store {
       this.gameNote = cleanNote(s.gameNote);
       this.gameSpot = cleanSpot(s.gameSpot);
       this.seasons = cleanSeasons(s.seasons);
+      this.me = cleanMe(s.me);
       // sync.js: when the data last changed, and which desktop-app data the plugin's copy came from
       this.rev = Number(s.rev) > 0 ? Number(s.rev) : 0;
       this.syncBase = Number(s.syncBase) > 0 ? Number(s.syncBase) : 0;
@@ -401,6 +419,8 @@ export class Store {
       gameNote: this.gameNote,
       gameSpot: this.gameSpot,
       seasons: this.seasons,
+      me: this.me,
+      recProg: recordProgress(this),
       pace: this.pace(),
       quests: questView(this),
       rewards: this._earned.slice(-50),
@@ -591,6 +611,14 @@ export class Store {
     return true;
   }
 
+  /** Profile look: { ini, col, show } (any part). */
+  setMe(p) {
+    if (this.remote) { this.remote.post("/api/me", p); return true; }
+    this.me = cleanMe({ ...this.me, ...(p && typeof p === "object" ? p : {}) });
+    this._changed({ me: true });
+    return true;
+  }
+
   /** Sets the tag of a saved game (solo / duo / …). Empty removes it. */
   setGameTag(t, tag) {
     const g = this.games.find((x) => x.t === Number(t));
@@ -633,6 +661,22 @@ export class Store {
     const treasures = this.treasures.filter((x) => x.game === g.t).map((x) => ({ ...x }));
     if (!this.deleteGame(g.t)) return null;
     return { game: { ...g }, treasures };
+  }
+
+  /**
+   * Takes the newest saved game back into play (a moderator's !save undone). Only while no new game runs.
+   */
+  reopenGame(t) {
+    const g = this.games.at(-1);
+    if (this.remote || !g || g.t !== Number(t) || this.game > 0) return false;
+    this.games.pop();
+    this.game = g.n;
+    this.gameStart = g.d ? g.t - g.d : Date.now();
+    this.gameNote = g.note || "";
+    this.gameSpot = g.spot || "";
+    for (const x of this.treasures) if (x.game === g.t) x.game = -1;
+    this._changed({ undo: true });
+    return true;
   }
 
   /**

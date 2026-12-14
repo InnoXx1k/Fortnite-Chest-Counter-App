@@ -2,7 +2,7 @@
 
 *Fortnite Chest Counter desktop app. Last updated: December 14, 2026 (friends' challenges, end of play).*
 
-Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub, plus Twitch, Discord and friends' leaderboards if you turn them on yourself.
+Short version: the app collects nothing. Your data stays on your computer, and nothing is sent to the developer or to anyone else. The only network connections are update checks on GitHub and the season list from GitHub, plus Twitch, Discord and friends' leaderboards if you turn them on yourself.
 
 ## What the app stores
 
@@ -11,7 +11,9 @@ The app stores the following on your computer, in `%APPDATA%\Fortnite Chest Coun
 - your chest counts, games, days and records
 - the treasures you logged and any odds you set
 - your settings, such as language, sounds and keyboard hotkeys
-- if you connect Twitch: your Twitch Client ID, channel name and sign-in token
+- if you connect Twitch: your Twitch Client ID, channel name and sign-in token, and who may use moderator commands
+- your profile look: the initials and colour of your avatar and the records you showcase
+- in `app.json`: the last 50 entries of the notification center (records, milestones, rare treasures, winner of the week, evening summaries, moderator actions) and your quiet hours
 - if you set up Discord: your Discord webhook URL (in `app.json` in the same folder)
 - if you join a friends' group: your nickname, your groups' codes and names, and the random id of your anonymous leaderboard account with its sign-in token (encrypted by Windows, in `app.json`)
 
@@ -32,12 +34,13 @@ Twitch is off until you connect it. When you connect:
 - It asks only for the `chat:read` and `chat:edit` permissions.
 - Your token is stored only on your computer and is never included in backups or exports.
 - It reads chat messages only to answer the app's commands (such as `!chests` and `!tip`). It does not save chat messages. Viewer names are kept in memory only for the current guessing game.
+- Moderator commands (app 1.7.5, such as `!chest +1` or `!save`): to decide who may use them, the app reads the badges Twitch sends with each chat message (streamer, moderator, VIP). The log of moderator actions with its Undo buttons (name, time and what they did, last 30) is kept in memory only, and a short entry goes to the notification center on your computer.
 
 Twitch's own privacy policy applies to your use of Twitch. You can disconnect in the app at any time, or remove access on Twitch under Settings → Connections.
 
 ## Discord (optional)
 
-Discord is off until you paste your own Discord webhook URL in Settings. The app then sends a day summary (a picture of your stats and a short text) to that webhook **only when you click the button** to send it. Nothing is sent automatically, and nothing goes to the developer. Discord's own privacy policy applies to what you post there. Remove the webhook URL in Settings to turn it off.
+Discord is off until you paste your own Discord webhook URL in Settings. The app then sends a day summary (a picture of your stats and a short text; if you are in a friends' group, also its challenge results with your friends' nicknames: last week's winner, the race to 100, the group goal and finished duels) to that webhook **only when you click the button** to send it. Nothing is sent automatically, and nothing goes to the developer. Discord's own privacy policy applies to what you post there. Remove the webhook URL in Settings to turn it off.
 
 ## Bug reports (optional)
 
@@ -52,6 +55,7 @@ Leaderboards are off until you create or join a group in *Friends leaderboard*. 
 - the date of "today" and of the current week, so friends see today's number only on the same day
 - since app 1.7, for the **challenges** (first to 100 chests, Gizmo hunt, best weekend game, group goal, duels, winner of the week): how many of each treasure you have logged; for this week and last week, your chests per day, your best game and best weekend game, the time your saved games reached 100 chests and the time each treasure first dropped; whether a game is running right now (its chest count) and tonight's chests; and the badges you have won
 - **duels** you start: who challenged whom, and the day
+- since app 1.7.5: the **initials and colour** of your avatar (if you set them), and the start day of the current season with your chests since then (for the season leaderboard)
 
 Single games, game notes, drop spots, tags, hotkeys, Twitch or Discord details and anything else stay on your computer. In *Stream mode* (Settings), the leaderboard on your screen shows "Player 2, 3…" instead of your friends' nicknames and hides the group code; this changes only what your screen shows.
 
@@ -92,6 +96,14 @@ If *Show the app when you start Fortnite* or *Summary when you close Fortnite* i
 ## Stream Deck plugin
 
 When the Chest Counter Stream Deck plugin (1.6 or newer) runs too, the two talk to each other over the same local server (127.0.0.1 only): the plugin hands its data to the app and its key presses go to the app. Nothing leaves your computer.
+
+## Season list (1.7.5)
+
+Once a day the app downloads `seasons.json` from the app's public GitHub repository (`raw.githubusercontent.com`), so new Fortnite seasons show up without an update. It sends nothing about you; GitHub sees a normal download request (like for updates).
+
+## Moving to a new PC (1.7.5)
+
+Settings → Data → Save everything to a file writes one `.ccmove` file with your data, settings, hotkeys and own sounds, wherever you choose. It contains no Discord webhook, no Twitch sign-in and no friends' leaderboard sign-in. Keep it private like a backup.
 
 ## Updates
 
