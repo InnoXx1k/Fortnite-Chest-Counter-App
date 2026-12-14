@@ -8,6 +8,14 @@ The app is versioned separately from the Stream Deck plugin. The shared counting
 - **Records in History**: a game that broke a record back then gets a mark (🏆 game record, 🔥 day record, 📈 week record, 💰 treasure record, ⚡ fastest game), like the treasure chips.
 - **Pick several games** in History (☑ Select): merge them into one game (chests, length, notes and treasures add up, for a game saved by mistake halfway), delete them, change their tag or move them to a season at once.
 - **Undo**: after saving, deleting, merging or editing games in bulk, an Undo bar shows for 10 seconds. Saving a game by mistake (holding +1 too long) is one click to take back.
+- **Overview your way**: ✎ Edit (Overview) moves cards by dragging the ⠿ handle and hides them with the eye; Reset puts it back.
+- **Compact mode** (▤ Compact button, off by default): Overview cards in two columns, without the day summary.
+- **Explanations**: hover a number's ⓘ to see what it means.
+- **Evening session**: games played in one go (less than 30 min apart) are grouped, with chests, games, time and pace.
+- **Insights**: short sentences like "longer games give more chests", shown only when there are enough games for it to be true.
+- **Next milestone** now says roughly when you get there at your pace.
+- **New season** banner for the first weeks of a season, with a jump to the season comparison. Season list updated up to Infinite S1 (5. 12. 2026).
+- **Token calculator** inside the folded Treasure prediction card: how long to a token, Gizmo, vehicle or gold at your pace.
 
 ## 1.6.5
 - **New Settings page**: Settings now open as their own page in the main window, like Windows 11 Settings, with a search box and sections on the left (General, Hotkeys, Mini window, Look, Sounds, Tags, Friends leaderboard, Discord and stream, Data and backups, Updates, About). Toggle switches instead of checkboxes, themes picked by their preview. Open them with the **Settings** button in the left panel; the panel no longer has the long fold-out list.
